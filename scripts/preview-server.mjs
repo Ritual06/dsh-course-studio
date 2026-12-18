@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const profile = process.env.DSH_PROFILE_DIR || 'C:/Users/27237/.dsh/profiles/desktop';
 const port = Number(process.env.PREVIEW_PORT || 5189);
+const umdDir = process.argv[2] || process.env.REACT_UMD_DIR || null;
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
@@ -35,8 +36,8 @@ const server = createServer(async (req, res) => {
   if (pathname === '/preview.html') return send(res, 200, path.join(root, 'scripts', 'preview.html'));
   if (/^\/scripts\/[a-z0-9._-]+$/i.test(pathname)) return send(res, 200, path.join(root, pathname.replace(/^\//, '')));
   if (pathname === '/client.js') return send(res, 200, path.join(root, 'client.js'));
-  if (pathname === '/react.js') return send(res, 200, path.join(profile, 'node_modules', 'react', 'umd', 'react.production.min.js'));
-  if (pathname === '/react-dom.js') return send(res, 200, path.join(profile, 'node_modules', 'react-dom', 'umd', 'react-dom.production.min.js'));
+  if (pathname === '/react.js') return send(res, 200, path.join(umdDir || path.join(profile, 'node_modules'), 'react', 'umd', 'react.production.min.js'));
+  if (pathname === '/react-dom.js') return send(res, 200, path.join(umdDir || path.join(profile, 'node_modules'), 'react-dom', 'umd', 'react-dom.production.min.js'));
   if (pathname.startsWith('/course-studio/api/content/')) {
     const rel = pathname.slice('/course-studio/api/content/'.length);
     const target = path.resolve(root, 'content', rel);
