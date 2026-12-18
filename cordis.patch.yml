@@ -1,0 +1,46 @@
+# 学习模式 · v3.10
+# 客户端用 enhance-lesson 围栏把导师回复画成聊天内嵌讲解卡。
+# 宿主行保持空操作，导师提示词、技能、判分工具仍只在专属预设内加载。
+- insert:
+    - id: dsh-course-studio-visual-host
+      name: dsh-course-studio
+    - id: preset-image-enhancement
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: image-enhancement
+        name: 学习模式
+        description: 深度系统课学习导师：读取真实课程讲义与长期记忆，用完整机制、反例、数值算例、对比边界和考试落点讲透考点；按章练习、统一交卷与判分，订正全对并同意后再推进。
+        order: 0
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: !!js process.getBuiltinModule('node:fs').readFileSync(process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('dsh-course-studio/package.json')), 'prompts', 'coach.md'), 'utf8').trim()
+              complete: true
+              includeRuntimeContext: false
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              read: true
+              readImage: true
+              write: false
+              edit: false
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('dsh-course-studio/package.json')), 'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: course-tutor-runtime
+            name: dsh-course-studio/runtime-v32
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'

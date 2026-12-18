@@ -1,0 +1,55 @@
+{
+  "name": "dsh-course-studio",
+  "version": "3.12.0",
+  "private": true,
+  "description": "学习模式：图解优先的学习讲义——可拖动时间轴、可点流程图、对比表与 KaTeX 公式的聊天内嵌视觉讲解 DSH 独立 Agent 预设，配套课程状态、自动记忆与资料入库。",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./client-host": "./client-host.js",
+    "./runtime": "./runtime.js",
+    "./runtime-v32": "./runtime-v32.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client-host.js",
+    "client.js",
+    "src/client-body.js",
+    "scripts/build-client.mjs",
+    "runtime.js",
+    "runtime-v32.js",
+    "cordis.patch.yml",
+    "lib",
+    "prompts",
+    "skills",
+    "docs",
+    "vendor",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    },
+    "manifestVersion": 1
+  },
+  "scripts": {
+    "build:client": "node scripts/build-client.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

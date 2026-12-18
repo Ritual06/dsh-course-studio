@@ -1,0 +1,1329 @@
+/**
+ * DSH Course Studio · v3.4
+ * 普通聊天消息里的 enhance-lesson JSON 围栏 → 单栏讲义与过程步骤
+ * 所有交互都发生在本机浏览器内存；不直接判分、不改写学习记录。
+ */
+function createPlugin(require) {
+  const React = require('react');
+  const { useState, useRef } = React;
+  const h = React.createElement;
+
+  const CSS_LEGACY = `
+
+.csl-root{display:block;width:100%;max-width:none;margin:0;padding:0;border-radius:0;background:#181818;color:#eee;color-scheme:dark;font:15px/1.75 system-ui,"Microsoft YaHei","Microsoft YaHei UI",sans-serif;text-align:left;position:relative;isolation:isolate}
+.csl-paper{width:100%;max-width:760px;margin:0 auto;padding:20px 25px 44px}
+.csl-root *{box-sizing:border-box}
+.csl-shell{background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.csl-orb{display:none}
+.csl-hero{display:flex;flex-direction:column;padding:0;border:0;overflow:visible}
+.csl-eyebrow{order:2;margin:0 0 4px;color:#aaa;font-size:12px;font-weight:400;letter-spacing:0;text-transform:none}
+.csl-eyebrow:before{content:"●";margin-right:6px;color:var(--csl-a)}
+.csl-dot{display:none}
+.csl-title{order:1;margin:20px 0 4px;padding:0;color:#eee;font-size:24px;line-height:1.45;font-weight:700;letter-spacing:0;-webkit-text-fill-color:#eee}
+.csl-subtitle{order:3;margin:0;padding:0;color:#eee;font-size:15px;line-height:1.75;max-width:none;white-space:pre-wrap}
+.csl-tags{display:none}
+.csl-body{padding:0}
+.csl-overview{display:block}
+.csl-panel{background:transparent;border:0;border-radius:0;box-shadow:none}
+.csl-kicker{display:block;margin:20px 0 8px;color:#eee;font-size:19px;line-height:1.5;font-weight:700;letter-spacing:0;text-transform:none}
+.csl-kicker svg{display:none}
+.csl-thesis{padding:0;overflow:visible}
+.csl-thesis:before{display:none}
+.csl-thesis-text{margin:0;color:#eee;font-size:15px;line-height:1.75;font-weight:400;white-space:pre-wrap}
+.csl-formula{padding:0;overflow:visible}
+.csl-formula .csl-kicker{color:#eee}
+.csl-formula-expr{display:block;margin:24px auto;color:#eee;font:italic 21px Georgia,"Times New Roman",serif;line-height:1.6;font-weight:400;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}
+.csl-formula-note{margin:0;color:#eee;font-size:15px;line-height:1.75;white-space:pre-wrap}
+.csl-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin-top:10px;color:#aaa;font-size:12px}
+.csl-legend b{color:#ddd;font-weight:600;margin-right:5px}
+.csl-points{display:block;margin:0}
+.csl-point{display:block;margin:0;padding:0;border:0;background:transparent}
+.csl-point-icon{display:none}
+.csl-point-copy{display:block}
+.csl-point-title{margin:20px 0 8px;color:#eee;font-size:19px;line-height:1.5;font-weight:700;letter-spacing:0}
+.csl-point-text{margin:0;color:#eee;font-size:15px;line-height:1.75;white-space:pre-wrap}
+.csl-steps{display:flex;flex-direction:column;gap:9px;margin:9px 0 0;padding:0;list-style:none}
+.csl-step{display:flex;align-items:flex-start;gap:9px}
+.csl-step-no{flex:0 0 auto;min-width:17px;color:var(--csl-a);font-size:15px;line-height:1.75;font-weight:650;font-variant-numeric:tabular-nums}
+.csl-step-copy{flex:1;min-width:0}
+.csl-step-text{display:block;color:#eee;font-size:15px;line-height:1.75;white-space:pre-wrap}
+.csl-step-math{display:block;margin-top:2px;color:#dceaf0;font:14px/1.8 "Cascadia Mono",Consolas,"Courier New",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.csl-point-conclusion{margin:10px 0 0;color:#f4f4f4;font-size:15px;line-height:1.75;font-weight:600;white-space:pre-wrap}
+.csl-trap{display:block;margin:16px 0 0;padding:0;border:0;border-radius:0;background:transparent;color:#eee}
+.csl-trap-icon{display:none}
+.csl-trap-title{display:inline;color:#efa24c;font-size:15px;line-height:1.75;font-weight:650}
+.csl-trap-title:after{content:"："}
+.csl-trap-text{display:inline;color:#eee;font-size:15px;line-height:1.75;white-space:pre-wrap}
+.csl-lab{display:block;margin:28px 0 0;padding:20px 0 0;border:0;border-top:1px solid #303030;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.csl-lab-head{display:block;padding:0}
+.csl-lab-heading{display:block}
+.csl-lab-badge{display:none}
+.csl-lab-title{margin:0;color:#eee;font-size:19px;font-weight:700;line-height:1.5}
+.csl-lab-hint{margin:2px 0 8px;color:#aaa;font-size:12px;line-height:1.75}
+.csl-live{display:none}
+.csl-lab-grid{display:flex;flex-direction:column;gap:12px;padding:0}
+.csl-scene-wrap,.csl-plot-wrap{display:block;padding:0;border:0;border-radius:0;background:transparent}
+.csl-mini-label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 6px;color:#aaa;font-size:12px;font-weight:400;letter-spacing:0}
+.csl-scene{display:flex;gap:2px;height:38px;align-items:stretch;border-radius:5px;overflow:hidden}
+.csl-chip{position:relative;flex:1 1 0;min-width:0;border:0;border-radius:0;box-shadow:none}
+.csl-chip.clipped,.csl-chip.clip-high{box-shadow:inset 0 0 0 2px #efa24c}
+.csl-chip.clip-low{box-shadow:inset 0 0 0 2px #8ab4d8}
+.csl-chip-x{position:absolute;right:4px;top:4px;width:16px;height:16px;display:grid;place-items:center;border-radius:3px;background:#efa24c;color:#181818;font-size:10px;font-weight:750}
+.csl-chip.clip-low .csl-chip-x{background:#8ab4d8;color:#181818}
+.csl-scene-ticks{display:flex;gap:2px;margin-top:5px}
+.csl-scene-tick{flex:1 1 0;min-width:0;text-align:center;color:#aaa;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
+.csl-curve{display:block;width:100%;max-width:none;height:auto}
+.csl-controls{padding:14px 0 0}
+.csl-readout-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 3px}
+.csl-ev{display:flex;align-items:baseline;gap:5px}
+.csl-ev-number{color:#eee;font:650 22px/1.4 system-ui,"Microsoft YaHei",sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums;text-shadow:none}
+.csl-ev-unit{color:#bcbcbc;font-size:13px;font-weight:400;letter-spacing:0}
+.csl-mult{color:#bcbcbc;font-size:13px;font-variant-numeric:tabular-nums}
+.csl-mult b{color:#eee;font-weight:650}
+.csl-reset{appearance:none;margin-left:auto;padding:4px 13px;border:1px solid #505050;border-radius:20px;background:#424242;color:#eee;font:inherit;font-size:13px;line-height:1.6;cursor:pointer}
+.csl-reset:hover{border-color:#707070;color:#fff}
+.csl-range-wrap{padding:0}
+.csl-range{-webkit-appearance:auto;appearance:auto;width:100%;height:auto;margin:7px 0 5px;accent-color:#fff;cursor:pointer}
+.csl-ticks{display:flex;justify-content:space-between;gap:6px;padding:0;color:#aaa;font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums}
+.csl-status-row{padding:8px 0 0}
+.csl-status{display:block;padding:0;border:0;border-radius:0;background:transparent;color:#bcbcbc;font-size:12px;line-height:1.75}
+.csl-status.warn{border:0;background:transparent;color:#efb06a}
+.csl-status-icon{display:none}
+.csl-status strong{color:inherit}
+.csl-quiz{display:block;margin:28px 0 0;padding:20px 0 0;border:0;border-top:1px solid #303030;border-radius:0;background:transparent;overflow:visible}
+.csl-quiz-head{display:block;padding:0 0 6px}
+.csl-quiz-badge{display:none}
+.csl-quiz-title{margin:0;color:#eee;font-size:19px;font-weight:700;line-height:1.5}
+.csl-quiz-prompt{margin:4px 0 0;color:#bcbcbc;font-size:13px;line-height:1.75;white-space:pre-wrap}
+.csl-questions{display:flex;flex-direction:column;gap:24px;padding:0}
+.csl-question{display:block;margin:0;padding:0;border:0;border-radius:0;background:transparent}
+.csl-question-meta{display:flex;align-items:center;gap:7px;margin:0 0 7px}
+.csl-qno{display:inline;width:auto;height:auto;padding:0;border:0;border-radius:0;background:transparent;color:#eee;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+.csl-qno:after{content:"."}
+.csl-qtype{display:inline;padding:0;border:0;border-radius:0;color:#aaa;font-size:12px;font-weight:400;letter-spacing:0}
+.csl-qprompt{margin:0 0 10px;color:#eee;font-size:15px;line-height:1.75;font-weight:400;white-space:pre-wrap}
+.csl-options{display:flex;flex-direction:column;gap:7px}
+.csl-opt{appearance:none;display:flex;align-items:flex-start;gap:4px;width:100%;margin:0;padding:7px 11px;border:1px solid #393939;border-radius:8px;background:#242424;color:#eee;font:inherit;font-size:15px;line-height:1.75;text-align:left;cursor:pointer}
+.csl-opt:hover{border-color:#686868;background:#2c2c2c}
+.csl-opt:active{background:#353535}
+.csl-opt-key{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;width:auto;height:auto;padding:0;border:0;border-radius:0;background:transparent;color:inherit;font-size:inherit;font-weight:400;line-height:inherit}
+.csl-opt-key:before{content:"";display:inline-block;flex:0 0 auto;width:12px;height:12px;border:1px solid #999;border-radius:50%;background:transparent}
+.csl-opt[role="checkbox"] .csl-opt-key:before{border-radius:2px}
+.csl-opt-key:after{content:"."}
+.csl-opt.is-selected{border-color:#32a8cc;background:#25434d;color:#eee;box-shadow:none}
+.csl-opt.is-selected .csl-opt-key:before{border-color:#32a8cc;background:#32a8cc;box-shadow:inset 0 0 0 2px #25434d}
+.csl-opt-text{flex:1;min-width:0}
+.csl-num-input{appearance:none;width:100%;max-width:none;margin:0;padding:8px 10px;border:1px solid #777;border-radius:6px;background:#232323;color:#eee;font:inherit;font-size:15px;line-height:1.75;outline:none}
+.csl-num-input:focus{border-color:#32a8cc}
+.csl-num-input::placeholder{color:#888}
+.csl-quiz-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:20px;padding:14px 0 0;border-top:1px solid #303030}
+.csl-draft{flex:1;min-width:220px;color:#aaa;font-size:12px;line-height:1.75}
+.csl-draft b{color:#ddd;font-weight:650}
+.csl-answer-preview{display:block;margin-top:2px;color:#ddd;font-variant-numeric:tabular-nums;word-break:break-word}
+.csl-submit{appearance:none;padding:4px 13px;border:1px solid #32a8cc;border-radius:20px;background:#226176;color:#eee;font:inherit;font-size:15px;font-weight:400;line-height:1.75;white-space:nowrap;cursor:pointer}
+.csl-submit:hover:not(:disabled){background:#2a728b}
+.csl-submit:disabled{opacity:.42;cursor:not-allowed}
+.csl-submit svg{display:none}
+.csl-foot{display:none}
+.csl-loading{display:block;max-width:760px;margin:0 auto;padding:20px 25px;background:#181818;color:#aaa;font:15px/1.75 system-ui,"Microsoft YaHei",sans-serif}
+.csl-loading i{display:none}
+@media (max-width:680px){.csl-paper{padding:18px 20px 36px}.csl-title{font-size:22px}.csl-opt{padding:7px 9px}}
+`;
+
+  const CSS = `
+.csl-root{
+  --csl-ink:#ece7dd;--csl-strong:#f4efe5;--csl-muted:#a5adb5;--csl-line:rgba(226,232,238,.095);
+  --csl-blue:#8db8d5;--csl-red:#dd989e;
+  display:block;width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;
+  color:var(--csl-ink);color-scheme:dark;text-align:left;position:relative;isolation:isolate;
+  background:radial-gradient(900px 360px at 18% -12%,rgba(112,155,177,.085),transparent 68%),#181818;
+  font:16px/1.88 "Noto Sans SC","Source Han Sans SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+.csl-root *{box-sizing:border-box}
+.csl-paper{width:100%;max-width:820px;margin:0 auto;padding:36px 36px 48px}
+.csl-shell{background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.csl-hero{display:flex;flex-direction:column;padding:0 0 29px;margin:0 0 31px;border:0;border-bottom:1px solid var(--csl-line)}
+.csl-eyebrow{order:1;display:flex;align-items:center;gap:10px;margin:0 0 14px;color:var(--csl-a);font-size:12.5px;line-height:1.6;font-weight:650;letter-spacing:.12em;text-transform:none}
+.csl-eyebrow:before{content:"";display:inline-block;flex:0 0 auto;width:24px;height:1px;background:currentColor;opacity:.82}
+.csl-title{order:2;margin:0 0 11px;padding:0;color:var(--csl-strong);font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;font-size:32px;line-height:1.45;font-weight:650;letter-spacing:-.012em;text-wrap:balance;-webkit-text-fill-color:var(--csl-strong)}
+.csl-subtitle{order:3;margin:0;color:#adb5bd;font-size:16.5px;line-height:1.9;letter-spacing:.008em;max-width:720px;white-space:pre-wrap}
+.csl-body{display:block}
+.csl-overview,.csl-points{display:block}
+.csl-panel{background:transparent;border:0;border-radius:0;box-shadow:none}
+
+.csl-kicker{display:block;margin:0 0 10px;color:var(--csl-a);font-family:inherit;font-size:12.5px;line-height:1.7;font-weight:650;letter-spacing:.11em;text-transform:none}
+.csl-thesis{position:relative;margin:0 0 10px;padding:0 0 0 22px;border:0;border-left:2px solid var(--csl-a);overflow:visible}
+.csl-thesis:before{display:none}
+.csl-thesis .csl-kicker{color:var(--csl-a);margin-bottom:8px}
+.csl-thesis-text{margin:0;color:var(--csl-strong);font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;font-size:19px;line-height:1.95;font-weight:500;letter-spacing:.008em;white-space:pre-wrap}
+
+.csl-formula{margin:34px 0 0;padding:0;overflow:visible}
+.csl-formula .csl-kicker{color:var(--csl-a);margin-bottom:11px}
+.csl-formula-expr{display:block;margin:0;padding:27px 26px 25px;background:linear-gradient(180deg,#1f2226 0%,#1c1e22 100%);border:1px solid var(--csl-line);border-radius:18px;color:var(--csl-strong);text-align:center;white-space:normal;overflow-x:auto;overflow-y:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 16px 38px rgba(0,0,0,.16);scrollbar-width:thin}
+.csl-formula-expr .csl-math-display{display:block;padding:2px 0}
+.csl-formula-expr .csl-math-display+.csl-math-display{margin-top:10px;padding-top:13px;border-top:1px solid rgba(226,232,238,.07)}
+.csl-formula-expr .katex-display{margin:0;text-align:center}
+.csl-formula-expr .katex{font-size:1.42em;color:var(--csl-strong)}
+.csl-formula-note{margin:16px 4px 0;color:#e5e0d8;font-size:16px;line-height:1.95;white-space:pre-wrap}
+.csl-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:7px 24px;margin-top:15px;color:var(--csl-muted);font-size:13.5px;line-height:1.75}
+.csl-legend b{color:#dbe5ec;font-weight:650;margin-right:6px}
+.csl-legend .csl-symbol sub{font-size:.72em;vertical-align:-.24em;line-height:0}
+.csl-legend .csl-symbol .katex{font-size:1.06em;color:inherit}
+
+.csl-points{display:block;margin:0}
+.csl-point{display:block;margin:0;padding:36px 0 0;border:0;border-top:1px solid var(--csl-line);background:transparent}
+.csl-points>.csl-point:first-child{margin-top:35px}
+.csl-point+.csl-point{margin-top:39px}
+.csl-point-head{display:flex;align-items:flex-start;gap:14px;margin:0 0 15px}
+.csl-point-index{flex:0 0 auto;padding-top:6px;color:var(--csl-a);font:500 12px/1.8 "Cascadia Mono",Consolas,"SFMono-Regular",monospace;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.csl-point-copy{display:block}
+.csl-point-title{margin:0;color:var(--csl-strong);font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;font-size:22.5px;line-height:1.58;font-weight:600;letter-spacing:.002em;text-wrap:balance}
+.csl-point>.csl-point-copy>.csl-point-text{margin:0;color:var(--csl-ink);font-size:16.25px;line-height:2.02;letter-spacing:.012em;white-space:pre-wrap}
+.csl-point-index+.csl-point-title{align-self:flex-start}
+.csl-point-text{color:var(--csl-ink);font-size:16.25px;line-height:2.02;letter-spacing:.012em;white-space:pre-wrap}
+.csl-point-text+p,.csl-point>.csl-point-copy>.csl-point-conclusion{margin-top:18px}
+.csl-steps{display:flex;flex-direction:column;gap:16px;margin:23px 0 0;padding:0;list-style:none}
+.csl-step{display:grid;grid-template-columns:29px minmax(0,1fr);align-items:start;gap:14px}
+.csl-step-no{display:grid;place-items:center;width:28px;height:28px;margin-top:4px;border:1px solid rgba(190,203,214,.24);border-radius:50%;background:rgba(255,255,255,.022);color:var(--csl-a);font:600 12px/1 "Cascadia Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+.csl-step-copy{display:block;min-width:0}
+.csl-step-text{display:block;color:var(--csl-ink);font-size:16.25px;line-height:2.02;letter-spacing:.012em;white-space:pre-wrap}
+.csl-step-math{display:block;margin-top:9px;padding:13px 18px 12px;border:0;border-left:2px solid rgba(168,191,205,.32);border-radius:3px 12px 12px 3px;background:rgba(255,255,255,.032);color:var(--csl-strong);font-size:15px;line-height:1.9;white-space:normal;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.csl-step-math .katex-display{margin:0;text-align:left}
+.csl-step-math .katex{font-size:1.06em;color:var(--csl-strong)}
+.csl-step-math.is-fallback{font:14.5px/1.9 "Cascadia Mono",Consolas,"Courier New",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.csl-point-conclusion{margin:20px 0 0;padding:0 0 0 18px;border-left:2px solid var(--csl-a);color:#f2ecdf;font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;font-size:16.5px;line-height:1.95;font-weight:500;letter-spacing:.008em;white-space:pre-wrap}
+
+.csl-figure{display:block;margin:24px 0 4px;padding:0;border:1px solid rgba(226,232,238,.09);border-radius:16px;background:#0d1117;overflow:hidden;box-shadow:0 18px 42px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.04)}
+.csl-point>.csl-figure{margin-top:26px}
+.csl-figure img{display:block;width:100%;height:auto;max-width:100%;border:0}
+.csl-figure figcaption{display:block;margin:0;padding:11px 17px 12px;border-top:1px solid rgba(226,232,238,.08);background:#191c20;color:#aeb7bf;font-size:13px;line-height:1.78;letter-spacing:.015em}
+.csl-figure figcaption:empty{display:none}
+
+.csl-trap{display:block;margin:38px 0 0;padding:22px 24px 23px;border:0;border-left:2px solid #c78389;border-radius:3px 14px 14px 3px;background:linear-gradient(100deg,rgba(212,127,134,.095),rgba(212,127,134,.018) 78%);color:#f0e1df}
+.csl-trap-title{display:block;margin:0 0 7px;color:#e2a0a5;font-size:12.5px;line-height:1.7;font-weight:650;letter-spacing:.12em}
+.csl-trap-text{display:block;margin:0;color:#efdedd;font-size:16px;line-height:1.98;letter-spacing:.012em;white-space:pre-wrap}
+.csl-trap .csl-figure{border-color:rgba(221,152,158,.16);background:#171416}
+.csl-trap .csl-figure figcaption{border-top-color:rgba(221,152,158,.13);background:#1b1719;color:#bcaeb0}
+
+.csl-sem-blue{color:var(--csl-blue);font-weight:600;text-decoration:underline;text-decoration-color:rgba(141,184,213,.38);text-decoration-thickness:1px;text-underline-offset:4px}
+.csl-sem-red{color:var(--csl-red);font-weight:600;text-decoration:underline;text-decoration-color:rgba(221,152,158,.36);text-decoration-thickness:1px;text-underline-offset:4px}
+.csl-math-inline{display:inline-block;max-width:100%;margin:0 .08em;color:#f3eddf;font-size:1.06em;line-height:1.25;vertical-align:.04em;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.csl-math-inline::-webkit-scrollbar{display:none}
+.csl-math-inline .katex{font-size:1em;color:inherit}
+.csl-math-fallback{font:500 .92em/1.4 "Cascadia Mono",Consolas,monospace;color:#f3eddf}
+.csl-point-title .csl-sem-blue,.csl-point-title .csl-sem-red{text-decoration-thickness:1px;text-underline-offset:4px}
+.csl-root .katex{color:inherit}
+.csl-root .katex-display>.katex>.katex-html{white-space:nowrap}
+.csl-root .csl-formula-expr .katex-display>.katex:only-child{margin:0}
+
+/* 互动实验是一块有目的的“操作台”，而不是把整篇讲义拆成一叠卡片。 */
+.csl-lab{display:block;margin:38px 0 0;padding:23px 24px 21px;border:1px solid rgba(226,232,238,.09);border-radius:20px;background:linear-gradient(180deg,#1f2226 0%,#1b1d21 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 16px 38px rgba(0,0,0,.17);overflow:hidden}
+.csl-lab-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:0 0 3px}
+.csl-lab-heading{display:block}
+.csl-lab-badge{display:none}
+.csl-lab-title{margin:0;color:var(--csl-strong);font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;font-size:20px;line-height:1.55;font-weight:600}
+.csl-lab-hint{margin:5px 0 0;color:#a7afb7;font-size:13px;line-height:1.8}
+.csl-live{display:inline-flex;align-items:center;flex:0 0 auto;gap:6px;margin-top:4px;padding:3px 9px;border:1px solid rgba(160,191,207,.2);border-radius:999px;color:var(--csl-a);font-size:10.5px;line-height:1.7;font-weight:650;letter-spacing:.13em}
+.csl-live-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 7px currentColor}
+.csl-lab-grid{display:flex;flex-direction:column;gap:15px;padding:13px 0 0}
+.csl-scene-wrap,.csl-plot-wrap{display:block;padding:0;border:0;border-radius:0;background:transparent}
+.csl-mini-label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 6px;color:#a6aeb6;font-size:12px;line-height:1.65;font-weight:450;letter-spacing:.01em}
+.csl-scene{display:flex;gap:3px;height:38px;align-items:stretch;border:1px solid rgba(255,255,255,.07);border-radius:8px;overflow:hidden}
+.csl-chip{position:relative;flex:1 1 0;min-width:0;border:0;border-radius:0;box-shadow:none}
+.csl-chip.clipped,.csl-chip.clip-high{box-shadow:inset 0 0 0 2px #b47c4f}
+.csl-chip.clip-low{box-shadow:inset 0 0 0 2px #5985a4}
+.csl-chip-x{position:absolute;right:4px;top:4px;width:16px;height:16px;display:grid;place-items:center;border-radius:3px;background:#c68d5b;color:#181818;font-size:10px;font-weight:750}
+.csl-chip.clip-low .csl-chip-x{background:#7faac6;color:#161b20}
+.csl-scene-ticks{display:flex;gap:3px;margin-top:6px}
+.csl-scene-tick{flex:1 1 0;min-width:0;text-align:center;color:#9fa8b1;font-size:12px;line-height:1.55;font-variant-numeric:tabular-nums}
+.csl-curve{display:block;width:100%;max-width:none;height:auto;border-radius:8px;background:rgba(7,10,14,.38)}
+.csl-controls{padding:14px 0 0}
+.csl-readout-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px 13px;margin:0 0 4px}
+.csl-ev{display:flex;align-items:baseline;gap:5px}
+.csl-ev-number{color:var(--csl-strong);font:650 23px/1.4 "Noto Sans SC",system-ui,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-shadow:none}
+.csl-ev-unit{color:#aeb7bf;font-size:12.5px;font-weight:450;letter-spacing:0}
+.csl-mult{color:#aeb7bf;font-size:13px;font-variant-numeric:tabular-nums}
+.csl-mult b{color:var(--csl-strong);font-weight:650}
+.csl-reset{appearance:none;margin-left:auto;padding:5px 13px;border:1px solid rgba(192,207,217,.25);border-radius:999px;background:rgba(255,255,255,.028);color:#d9e0e5;font:inherit;font-size:12.5px;line-height:1.65;cursor:pointer;transition:border-color .16s,background .16s,color .16s}
+.csl-reset:hover{border-color:rgba(192,207,217,.45);background:rgba(255,255,255,.06);color:#fff}
+.csl-range-wrap{padding:0}
+.csl-range{-webkit-appearance:auto;appearance:auto;width:100%;height:auto;margin:8px 0 5px;accent-color:var(--csl-a);cursor:pointer}
+.csl-ticks{display:flex;justify-content:space-between;gap:6px;padding:0;color:#919ba5;font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums}
+.csl-status-row{padding:10px 0 0}
+.csl-status{display:block;padding:0;border:0;border-radius:0;background:transparent;color:#b6bec6;font-size:12.5px;line-height:1.8}
+.csl-status.warn{border:0;background:transparent;color:#e3b081}
+.csl-status-icon{display:none}
+.csl-status strong{color:inherit}
+
+/* 测验保持同一张纸上的文字节奏，不给每题套盒子。 */
+.csl-quiz{display:block;margin:39px 0 0;padding:31px 0 0;border:0;border-top:1px solid var(--csl-line);border-radius:0;background:transparent;overflow:visible}
+.csl-quiz-head{display:block;padding:0 0 7px}
+.csl-quiz-badge{display:none}
+.csl-quiz-title{margin:0;color:var(--csl-strong);font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif;font-size:22px;line-height:1.58;font-weight:600}
+.csl-quiz-prompt{margin:7px 0 0;color:#adb6be;font-size:13.5px;line-height:1.9;white-space:pre-wrap}
+.csl-questions{display:flex;flex-direction:column;gap:30px;padding:21px 0 0}
+.csl-question{display:block;margin:0;padding:0;border:0;border-radius:0;background:transparent}
+.csl-question-meta{display:flex;align-items:baseline;gap:8px;margin:0 0 7px}
+.csl-qno{display:inline;width:auto;height:auto;padding:0;border:0;border-radius:0;background:transparent;color:var(--csl-strong);font:600 16px/1.75 "Noto Sans SC",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.csl-qno:after{content:"."}
+.csl-qtype{display:inline;padding:0;border:0;border-radius:0;color:#929ba4;font-size:12px;font-weight:450;letter-spacing:.06em}
+.csl-qprompt{margin:0 0 12px;color:#efeae0;font-size:16.25px;line-height:1.98;font-weight:400;letter-spacing:.008em;white-space:pre-wrap}
+.csl-options{display:flex;flex-direction:column;gap:5px}
+.csl-opt{appearance:none;display:flex;align-items:flex-start;gap:6px;width:100%;margin:0;padding:9px 12px;border:1px solid transparent;border-radius:10px;background:rgba(255,255,255,.018);color:#dcd9d2;font:inherit;font-size:16px;line-height:1.9;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.csl-opt:hover{border-color:rgba(207,219,228,.15);background:rgba(255,255,255,.045);color:#f4efe5}
+.csl-opt:active{background:rgba(255,255,255,.075)}
+.csl-opt-key{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;width:auto;height:auto;padding:0;border:0;border-radius:0;background:transparent;color:inherit;font-size:inherit;font-weight:500;line-height:inherit}
+.csl-opt-key:before{content:"";display:inline-block;flex:0 0 auto;width:12px;height:12px;border:1px solid #7e8b95;border-radius:50%;background:transparent}
+.csl-opt[role="checkbox"] .csl-opt-key:before{border-radius:2.5px}
+.csl-opt-key:after{content:"."}
+.csl-opt.is-selected{border-color:rgba(141,184,213,.55);background:rgba(100,154,182,.14);color:#f2f6f8}
+.csl-opt.is-selected .csl-opt-key:before{border-color:var(--csl-blue);background:var(--csl-blue);box-shadow:inset 0 0 0 2px #1d3038}
+.csl-opt-text{flex:1;min-width:0}
+.csl-num-input{appearance:none;width:100%;max-width:none;margin:0;padding:10px 14px;border:1px solid rgba(186,201,211,.28);border-radius:10px;background:rgba(255,255,255,.025);color:#f1ece2;font:inherit;font-size:16px;line-height:1.75;outline:none;transition:border-color .15s,background .15s}
+.csl-num-input:focus{border-color:var(--csl-a);background:rgba(255,255,255,.04)}
+.csl-num-input::placeholder{color:#88929b}
+.csl-quiz-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:24px;padding:17px 0 0;border-top:1px solid var(--csl-line)}
+.csl-draft{flex:1;min-width:220px;color:#aab3bb;font-size:13.5px;line-height:1.85}
+.csl-draft b{color:#e8e2d8;font-weight:650}
+.csl-answer-preview{display:block;margin-top:2px;color:#d7dee4;font-variant-numeric:tabular-nums;word-break:break-word}
+.csl-submit{appearance:none;padding:9px 20px;border:1px solid #3b9ab1;border-radius:999px;background:#246071;color:#f3fbfd;font:inherit;font-size:14px;font-weight:550;line-height:1.65;white-space:nowrap;cursor:pointer;box-shadow:0 7px 19px rgba(13,53,66,.26);transition:background .16s,border-color .16s,transform .16s}
+.csl-submit:hover:not(:disabled){background:#2b7184;border-color:#56b5c9}
+.csl-submit:active:not(:disabled){transform:translateY(1px)}
+.csl-submit:disabled{opacity:1;background:#24292d;border-color:#48545c;color:#aeb8be;cursor:not-allowed;box-shadow:none}
+.csl-submit svg{display:inline-block;vertical-align:-2px}
+.csl-foot{display:none}
+.csl-loading{display:block;max-width:820px;margin:0 auto;padding:24px 36px;background:#181818;color:#aab3bb;font:15px/1.75 "Noto Sans SC",system-ui,sans-serif}
+.csl-loading i{display:none}
+@media (max-width:680px){
+  .csl-paper{padding:25px 20px 38px}
+  .csl-title{font-size:26px;line-height:1.5}
+  .csl-subtitle{font-size:15.5px}
+  .csl-thesis-text{font-size:17.5px}
+  .csl-formula-expr{padding:20px 16px;border-radius:14px}
+  .csl-formula-expr .katex{font-size:1.2em}
+  .csl-point-title{font-size:20.5px}
+  .csl-step{grid-template-columns:26px minmax(0,1fr);gap:11px}
+  .csl-step-no{width:26px;height:26px}
+  .csl-trap{padding:18px 17px 19px}
+  .csl-lab{padding:19px 17px 18px;border-radius:16px}
+  .csl-live{display:none}
+  .csl-opt{padding:8px 9px;font-size:15.5px}
+}
+` + (typeof KATEX_CSS === 'string' ? KATEX_CSS : '');
+
+  // v3.11：先让人看懂，再补充细节。新版图解组件和更像现代阅读器的排版覆盖旧长文样式。
+  const CSS_VISUAL = `
+.csl-root{background:#181818;color:#ececec;font:16px/1.72 "Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;letter-spacing:.003em}
+.csl-paper{max-width:780px;padding:28px 28px 42px}
+.csl-hero{padding-bottom:21px;margin-bottom:22px;border-bottom-color:rgba(255,255,255,.085)}
+.csl-eyebrow{margin-bottom:9px;font:650 12px/1.6 inherit;letter-spacing:.09em}
+.csl-title{margin-bottom:7px;color:#f5f5f5;font:700 28px/1.38 inherit;letter-spacing:-.012em}
+.csl-subtitle{max-width:710px;color:#b2b8bd;font-size:15px;line-height:1.64}
+.csl-thesis{padding:2px 0 2px 16px;margin-bottom:5px}
+.csl-thesis .csl-kicker,.csl-formula .csl-kicker,.csl-kicker{font:700 11.5px/1.6 inherit;letter-spacing:.09em;margin-bottom:5px}
+.csl-thesis-text{font:500 17px/1.62 inherit;color:#f0f2f3;letter-spacing:-.003em}
+.csl-formula{margin-top:22px}
+.csl-formula-expr{padding:16px 18px 15px;border-radius:12px;background:#1e2226;box-shadow:none}
+.csl-formula-expr .katex{font-size:1.2em}
+.csl-formula-note{margin-top:10px;color:#dfe3e6;font-size:15px;line-height:1.7}
+.csl-legend{font-size:12.5px}
+.csl-points>.csl-point:first-child{margin-top:24px}
+.csl-point{padding-top:25px;border-top-color:rgba(255,255,255,.085)}
+.csl-point+.csl-point{margin-top:25px}
+.csl-point-head{align-items:center;gap:10px;margin-bottom:9px}
+.csl-point-index{display:inline-grid;place-items:center;flex:0 0 auto;min-width:26px;height:23px;padding:0 6px;border:1px solid rgba(255,255,255,.15);border-radius:7px;background:rgba(255,255,255,.035);color:#9edcea;font:650 10.5px/1 "Cascadia Mono",Consolas,monospace;letter-spacing:.03em}
+.csl-point-title{font:650 19.5px/1.42 inherit;color:#f2f3f4;letter-spacing:-.006em}
+.csl-point>.csl-point-copy>.csl-point-text,.csl-point-text{margin:0;color:#e5e7e9;font-size:16px;line-height:1.74;letter-spacing:.001em}
+.csl-point-text+.csl-steps,.csl-point-text+.csl-visual,.csl-visual+.csl-steps{margin-top:15px}
+.csl-steps{gap:9px;margin-top:15px}
+.csl-step{grid-template-columns:24px minmax(0,1fr);gap:10px}
+.csl-step-no{width:24px;height:24px;margin-top:2px;border:0;background:rgba(255,255,255,.065);color:#aeb8c0;font:600 10.5px/1 "Cascadia Mono",Consolas,monospace}
+.csl-step-text{font-size:15.2px;line-height:1.68;color:#dce0e3}
+.csl-step-math{margin-top:6px;padding:9px 12px;border-left:2px solid var(--csl-a);background:rgba(255,255,255,.035);border-radius:0 8px 8px 0;font-size:14.5px}
+.csl-point-conclusion{margin:15px 0 0;padding:10px 13px 10px 15px;border-left:3px solid var(--csl-a);border-radius:0 10px 10px 0;background:linear-gradient(90deg,rgba(88,175,199,.12),rgba(88,175,199,.018));color:#eff7f9;font:500 15px/1.66 inherit}
+.csl-figure{margin:16px 0 2px;border-radius:14px;box-shadow:0 12px 28px rgba(0,0,0,.22)}
+.csl-figure figcaption{padding:9px 14px 10px;font-size:12.5px;line-height:1.65}
+.csl-trap{margin-top:24px;padding:15px 17px 16px;border-left-width:3px;border-radius:0 12px 12px 0}
+.csl-trap-title{margin-bottom:4px;font-size:11.5px;letter-spacing:.09em}
+.csl-trap-text{font-size:15.2px;line-height:1.7}
+.csl-lab{margin-top:26px}
+.csl-quiz{margin-top:28px;padding-top:24px}
+.csl-quiz-title{font:650 20px/1.4 inherit}
+.csl-qprompt{font-size:15.5px;line-height:1.68}
+.csl-opt{font-size:15.2px;line-height:1.66}
+.csl-submit{padding:8px 18px;font-size:13.5px}
+
+/* 图示是和正文形成问答关系的操作台，而不是一叠灰卡片。 */
+.csl-visual{display:block;margin:15px 0 0;padding:15px 17px 15px;border:1px solid rgba(255,255,255,.095);border-radius:15px;background:linear-gradient(180deg,#1f262b 0%,#1a2024 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.035);overflow:hidden}
+.csl-visual-head{display:block}
+.csl-visual-badge{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;padding:2px 8px;border:1px solid rgba(83,195,214,.25);border-radius:999px;background:rgba(50,168,204,.105);color:#8cdeea;font:650 10.5px/1.6 inherit;letter-spacing:.06em}
+.csl-visual-badge:before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#66d5e4;box-shadow:0 0 7px rgba(102,213,228,.65)}
+.csl-visual-title{margin:0;color:#f2f5f6;font:650 17px/1.42 inherit;letter-spacing:-.005em}
+.csl-visual-lead{margin:4px 0 0;color:#a8b4bd;font-size:13px;line-height:1.65}
+
+/* 时间轴：可拖动的资源甘特图。 */
+.csl-tl-tools{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}
+.csl-tl-clock{display:inline-flex;align-items:baseline;gap:6px;font-variant-numeric:tabular-nums}
+.csl-tl-clock b{color:#f4fbfd;font:650 22px/1.2 inherit;letter-spacing:-.02em}
+.csl-tl-clock span{color:#adc0cb;font-size:12px}
+.csl-tl-clockhint{color:#a9bdc8;font-size:12px}
+.csl-tl-legend{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;margin-top:8px;color:#c5d2da;font-size:11.5px;line-height:1.55}
+.csl-tl-legend-item{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.csl-tl-legend-dot{display:inline-block;width:8px;height:8px;border-radius:3px;background:#6b7b86;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.csl-tl-legend-dot.tone-compute{background:#2995b8}.csl-tl-legend-dot.tone-io{background:#d99748}.csl-tl-legend-dot.tone-wait{background:#d85f77}.csl-tl-legend-dot.tone-system{background:#9574d5}.csl-tl-legend-dot.tone-done{background:#36ae83}.csl-tl-legend-dot.tone-idle{background:#66727c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.csl-tl-tracks{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.csl-tl-track{display:block;padding:9px 11px 9px;border:1px solid rgba(255,255,255,.065);border-radius:11px;background:rgba(255,255,255,.024)}
+.csl-tl-track-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:5px}
+.csl-tl-track-name{color:#e8f0f4;font-size:13px;line-height:1.55;font-weight:650}
+.csl-tl-total{flex:0 0 auto;color:#77dbb3;font:600 12px/1.55 inherit;font-variant-numeric:tabular-nums}
+/* 时间点统一排在轨道外的标注层：上方标签居中对应竖线，互撞时自动分层，不再压住色块。 */
+.csl-tl-marker-rail{position:relative;margin:1px 0 0 62px;pointer-events:none}
+.csl-tl-marker-rail.is-shared{margin:2px 11px 0 73px}
+.csl-tl-marker-label{position:absolute;display:inline-flex;align-items:center;height:21px;max-width:42%;overflow:hidden;padding:0 7px;border:1px solid rgba(255,142,157,.36);border-radius:6px;background:rgba(115,37,52,.42);color:#ffd4da;font:600 11px/1.1 inherit;letter-spacing:.015em;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16);transform:translateX(-50%)}
+.csl-tl-marker-label.is-start{transform:none}
+.csl-tl-marker-label.is-end{transform:translateX(-100%)}
+.csl-tl-row{display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:8px;margin-top:6px}
+.csl-tl-rowlabel{overflow:hidden;color:#c8d6df;font-size:12.5px;font-weight:600;line-height:1.5;text-overflow:ellipsis;white-space:nowrap}
+.csl-tl-lane{position:relative;height:32px;border-radius:6px;background:rgba(255,255,255,.042)}
+.csl-tl-seg{position:absolute;top:0;display:flex;align-items:center;justify-content:center;height:32px;min-width:2px;padding:0 4px;overflow:hidden;border:1px solid transparent;border-radius:5px;color:#f6fafb;font-size:11.5px;font-weight:650;line-height:1.15;white-space:nowrap;opacity:.72;transition:opacity .16s ease,box-shadow .16s ease,filter .16s ease}
+.csl-tl-seg.is-active{opacity:1;z-index:2;box-shadow:0 0 0 1px rgba(255,255,255,.5),0 4px 13px rgba(0,0,0,.3);filter:saturate(1.08) brightness(1.12)}
+.csl-tl-seg.tone-compute{background:rgba(37,126,158,.52);border-color:rgba(92,196,222,.55);color:#e8faff}
+.csl-tl-seg.tone-io{background:rgba(190,118,50,.46);border-color:rgba(242,174,97,.52);color:#fff0da}
+.csl-tl-seg.tone-wait{background:rgba(188,69,91,.45);border-color:rgba(255,129,146,.53);color:#ffe3e6}
+.csl-tl-seg.tone-system{background:rgba(122,91,190,.5);border-color:rgba(177,142,232,.54);color:#f4edff}
+.csl-tl-seg.tone-done{background:rgba(43,144,108,.5);border-color:rgba(99,208,165,.5);color:#e1fbf1}
+.csl-tl-seg.tone-idle{background:rgba(255,255,255,.035);border:1px dashed rgba(255,255,255,.19);color:#b6c2ca;font-weight:500}
+.csl-tl-seg.is-active.tone-idle{border-color:rgba(255,255,255,.36);color:#e2eaef}
+.csl-tl-cursor{position:absolute;top:-2px;bottom:-2px;left:0;width:2px;margin-left:-1px;border-radius:1px;background:#f7fcfd;box-shadow:0 0 0 2px rgba(255,255,255,.15),0 0 9px rgba(255,255,255,.48);pointer-events:none;z-index:3}
+.csl-tl-marker{position:absolute;top:0;bottom:0;left:0;border-left:1px dashed rgba(255,142,157,.9);pointer-events:none;z-index:4}
+.csl-tl-axis{position:relative;height:17px;margin:5px 11px 0 73px}
+.csl-tl-axis span{position:absolute;top:0;color:#b8c9d3;font:11.5px/1.5 "Cascadia Mono",Consolas,monospace;font-variant-numeric:tabular-nums;white-space:nowrap;transform:translateX(-50%)}
+.csl-tl-axis span:first-child{transform:none}
+.csl-tl-axis span:last-child{transform:translateX(-100%)}
+.csl-tl-scrub{margin:8px 1px 0}
+.csl-tl-scrub-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 1px;color:#d0dce3;font-size:12px}
+.csl-tl-scrub-head span:last-child{color:#a6b8c3;font-size:11px}
+.csl-tl-range{appearance:auto;width:100%;height:22px;margin:0;accent-color:#57c4d3;cursor:pointer}
+.csl-tl-now{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
+.csl-tl-now:has(.csl-tl-status:only-child){grid-template-columns:minmax(0,1fr)}
+.csl-tl-status{padding:7px 10px 7px;border:1px solid rgba(255,255,255,.06);border-radius:8px;background:rgba(0,0,0,.16)}
+.csl-tl-status>b{display:block;margin-bottom:2px;color:#8fdce7;font-size:10.5px;line-height:1.55;font-weight:650;letter-spacing:.025em}
+.csl-tl-status>p{margin:0;color:#c1ccd3;font-size:12px;line-height:1.62}
+.csl-tl-status strong{font-weight:650}
+.csl-tl-status .tone-text-compute{color:#8ddcf0}.csl-tl-status .tone-text-io{color:#f4bd7b}.csl-tl-status .tone-text-wait{color:#ff98a8}.csl-tl-status .tone-text-system{color:#cbb2fd}.csl-tl-status .tone-text-done{color:#84e4be}.csl-tl-status .tone-text-idle{color:#8d9aa4}
+
+/* 流程：点任意一站，只显示当前这一站的解释。 */
+.csl-flow-track{display:flex;align-items:stretch;gap:0;margin-top:12px;padding-bottom:2px;overflow-x:auto;scrollbar-width:thin}
+.csl-flow-node{appearance:none;display:flex;align-items:center;justify-content:center;flex:1 1 0;gap:6px;min-width:86px;padding:9px 7px;border:1px solid rgba(255,255,255,.11);border-radius:10px;background:#20282d;color:#aab8c2;font:600 12.5px/1.35 inherit;text-align:left;cursor:pointer;transition:border-color .16s,background .16s,color .16s,box-shadow .16s}
+.csl-flow-node:hover{border-color:rgba(103,199,216,.42);color:#e4f3f7}
+.csl-flow-node.is-active{border-color:#5fc6d8;background:rgba(45,138,160,.3);color:#f4fcfe;box-shadow:0 0 0 3px rgba(76,183,203,.085)}
+.csl-flow-num{display:inline-grid;place-items:center;flex:0 0 auto;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.085);color:inherit;font:600 10px/1 "Cascadia Mono",Consolas,monospace}
+.csl-flow-node.is-active .csl-flow-num{background:#60c9d9;color:#0e2329}
+.csl-flow-arrow{display:grid;place-items:center;flex:0 0 18px;color:#607581;font-size:15px;line-height:1;user-select:none}
+.csl-flow-detail{margin-top:10px;padding:10px 13px 10px;min-height:52px;border:1px solid rgba(255,255,255,.065);border-left:2px solid #59c3d4;border-radius:0 9px 9px 0;background:rgba(255,255,255,.027)}
+.csl-flow-detail-text{margin:0;color:#e3e9ed;font-size:14.5px;line-height:1.67}
+.csl-flow-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.csl-flow-count{color:#84959f;font:10.5px/1.5 "Cascadia Mono",Consolas,monospace;letter-spacing:.03em}
+.csl-flow-nav{display:flex;gap:6px}
+.csl-flow-btn{appearance:none;padding:4px 10px;border:1px solid rgba(255,255,255,.15);border-radius:7px;background:rgba(255,255,255,.035);color:#d9e3e8;font:inherit;font-size:12px;line-height:1.55;cursor:pointer}
+.csl-flow-btn:hover:not(:disabled){border-color:rgba(97,197,214,.52);background:rgba(80,168,186,.13)}
+.csl-flow-btn:disabled{opacity:.32;cursor:default}
+
+/* 对比：真表格比用分号串起三行比较更容易扫读。 */
+.csl-cmp-scroll{margin-top:11px;overflow-x:auto;border:1px solid rgba(255,255,255,.07);border-radius:10px;scrollbar-width:thin}
+.csl-cmp-table{width:100%;min-width:430px;border-collapse:collapse;font-size:13px;line-height:1.6;text-align:left}
+.csl-cmp-table thead th{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.1);background:rgba(46,150,172,.115);color:#95d8e5;font-size:11.5px;line-height:1.6;font-weight:650;letter-spacing:.025em;white-space:nowrap}
+.csl-cmp-table td,.csl-cmp-table tbody th{padding:8px 10px;border-top:1px solid rgba(255,255,255,.065);color:#dfe5e9;font-size:13px;line-height:1.6;font-weight:400;text-align:left;vertical-align:top}
+.csl-cmp-table tbody tr:first-child td,.csl-cmp-table tbody tr:first-child th{border-top:0}
+.csl-cmp-table tbody th{width:23%;color:#f0f3f5;font-weight:600}
+.csl-cmp-table td:nth-child(2){color:#f2f5f7}
+.csl-cmp-table tbody tr:nth-child(even){background:rgba(255,255,255,.018)}
+.csl-cmp-note{margin:8px 2px 0;color:#aab6be;font-size:12.3px;line-height:1.63}
+@media (max-width:680px){
+  .csl-paper{padding:22px 18px 34px}
+  .csl-title{font-size:25px}
+  .csl-point-title{font-size:18.5px}
+  .csl-visual{padding:13px 12px 13px;border-radius:13px}
+  .csl-tl-row{grid-template-columns:45px minmax(0,1fr);gap:7px}
+  .csl-tl-axis{margin-left:63px}
+  .csl-tl-marker-rail{margin-left:52px}
+  .csl-tl-marker-rail.is-shared{margin-left:63px}
+  .csl-tl-marker-label{font-size:10.5px;padding:0 5px}
+  .csl-tl-seg{font-size:10px;padding:0 2px}
+  .csl-tl-rowlabel{font-size:11.5px}
+  .csl-tl-now{grid-template-columns:minmax(0,1fr)}
+  .csl-tl-scrub-head span:last-child{display:none}
+  .csl-flow-node{min-width:80px;font-size:11.5px;padding:8px 5px}
+  .csl-flow-arrow{flex-basis:14px}
+  .csl-flow-track{margin-left:-1px;margin-right:-1px}
+  .csl-cmp-table{font-size:12.5px}
+  .csl-cmp-table thead th,.csl-cmp-table td,.csl-cmp-table tbody th{padding:7px 8px}
+}
+`;
+  const CSS_FINAL = CSS + CSS_VISUAL;
+
+  const PALETTES = {
+    teal: { a: '#32a8cc', b: '#32a8cc' },
+    amber: { a: '#efa24c', b: '#efa24c' },
+    violet: { a: '#ad81da', b: '#ad81da' },
+    rose: { a: '#ff7e91', b: '#ff7e91' },
+  };
+  const SCENE = [
+    { label: '高光', input: 245 },
+    { label: '亮部', input: 190 },
+    { label: '中调', input: 110 },
+    { label: '暗部', input: 28 },
+    { label: '深影', input: 6 },
+  ];
+  const TYPE_LABEL = { single: '单选', multiple: '多选', multi: '多选', number: '计算', numeric: '计算', text: '简答' };
+
+  // KaTeX 由 build-client.mjs 打进 client.js；源码直跑（单测）时优雅回退成等宽文本。
+  function cleanMathSource(raw) {
+    let s = String(raw == null ? '' : raw).trim().replace(/\r\n/g, '\n');
+    if (s.length >= 4 && s.startsWith('$$') && s.endsWith('$$')) s = s.slice(2, -2).trim();
+    else if (s.length >= 4 && s.startsWith('\\[') && s.endsWith('\\]')) s = s.slice(2, -2).trim();
+    else if (s.length >= 4 && s.startsWith('\\(') && s.endsWith('\\)')) s = s.slice(2, -2).trim();
+    return s;
+  }
+  // 公式硬规范：不靠提示词自觉，KaTeX 前的每个公式都过同一条规范化 + 检验通道。
+  const MATH_DESCRIPTIVE_SUBSCRIPTS = new Set([
+    'max', 'min', 'stop', 'sat', 'rms', 'eff', 'in', 'out', 'total', 'avg', 'mean', 'std',
+    'target', 'threshold', 'sign', 'noise', 'floor', 'ceil', 'peak', 'low', 'high', 'black',
+    'white', 'gain', 'bias', 'offset', 'signal', 'background', 'foreground', 'red', 'green',
+    'blue', 'luma', 'old', 'new', 'cut', 'clip', 'cliplow', 'cliphigh',
+  ]);
+  const MATH_WORD_OPERATORS = ['max', 'min', 'log', 'ln', 'exp', 'lim', 'sin', 'cos', 'tan'];
+  const MATH_UNICODE_TEX = {
+    '×': '\\times ', '÷': '\\div ', '·': '\\cdot ', '≈': '\\approx ', '≠': '\\neq ',
+    '≤': '\\le ', '≥': '\\ge ', '→': '\\to ', '←': '\\leftarrow ', '∞': '\\infty ',
+    '−': '-', '∶': ':', '±': '\\pm ', '∓': '\\mp ', '∝': '\\propto ',
+  };
+  const MATH_SUPERSCRIPTS = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-', '⁼': '=', 'ⁿ': 'n' };
+  const MATH_SUBSCRIPTS_UNICODE = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '₊': '+', '₋': '-', '₌': '=', 'ₙ': 'n' };
+  function canonicalMathSubscript(value) {
+    const text = String(value == null ? '' : value).trim();
+    if (!text) return text;
+    const wrapped = /^\\(?:text|textrm|mathrm|operatorname|mbox)\s*\{([^{}]*)\}$/.exec(text);
+    if (wrapped) {
+      const word = wrapped[1].trim();
+      if (word === 'max' || word === 'min') return '\\' + word;
+      if (/^[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*$/.test(word)) return '\\mathrm{' + word + '}';
+      return '\\text{' + word + '}';
+    }
+    if (text === 'max' || text === 'min') return '\\' + text;
+    if (MATH_DESCRIPTIVE_SUBSCRIPTS.has(text.toLowerCase())) return '\\mathrm{' + text + '}';
+    return text;
+  }
+  function maskMathTextGroups(tex) {
+    const saved = [];
+    const masked = String(tex).replace(/\\(?:text|textrm|mathrm|mathbf|operatorname|mbox|textbf|textit)\s*\{[^{}]*\}/g, group => {
+      saved.push(group);
+      return '\u0001' + (saved.length - 1) + '\u0001';
+    });
+    return { masked, restore: value => String(value).replace(/\u0001(\d+)\u0001/g, (_, i) => saved[Number(i)]) };
+  }
+  function normalizeMathSource(raw) {
+    let s = cleanMathSource(raw);
+    if (!s) return s;
+    // 单字母量的下标：D_stop → D_{\mathrm{stop}}，D_{max} → D_{\max}；L_{\max} 保持不变。
+    s = s.replace(/([A-Za-z\u0391-\u03c9])\s*_\s*\{\s*(\\(?:text|textrm|mathrm|operatorname|mbox)\s*\{[^{}]*\})\s*\}/g,
+      (whole, base, wrapped) => base + '_{' + canonicalMathSubscript(wrapped) + '}');
+    s = s.replace(/(?<![\\A-Za-z0-9_])([A-Za-z\u0391-\u03c9])\s*_\s*(?:\{([^{}\n]+)\}|([A-Za-z0-9]+))/g,
+      (whole, base, braced, plain) => base + '_{' + canonicalMathSubscript(braced !== undefined ? braced : plain) + '}');
+    // x^2 / 10^{5} 统一带上花括号。
+    s = s.replace(/(?<![\\A-Za-z0-9_])((?:\d+(?:\.\d+)?)|[A-Za-z\u0391-\u03c9])\s*\^\s*(?:\{([^{}\n]+)\}|([A-Za-z0-9]+))/g,
+      (whole, base, braced, plain) => base + '^{' + (braced !== undefined ? braced.trim() : plain) + '}');
+    const mask = maskMathTextGroups(s);
+    let m = mask.masked;
+    for (const word of MATH_WORD_OPERATORS) {
+      m = m.replace(new RegExp('(?<![\\\\A-Za-z0-9])' + word + '(?![A-Za-z])', 'g'), '\\' + word);
+    }
+    m = m.replace(/\\(log)_(\d+)/g, '\\$1_{$2}');
+    m = m.replace(/\\(?:dfrac|tfrac)(?![A-Za-z])/g, '\\frac');
+    m = m.replace(/[×÷·≈≠≤≥→←∞−∶±∓∝]/g, ch => MATH_UNICODE_TEX[ch]);
+    m = m.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼ⁿ]+/g, seq => '^{' + Array.from(seq).map(ch => MATH_SUPERSCRIPTS[ch]).join('') + '}');
+    m = m.replace(/[₀₁₂₃₄₅₆₇₈₉₊₋₌ₙ]+/g, seq => '_{' + Array.from(seq).map(ch => MATH_SUBSCRIPTS_UNICODE[ch]).join('') + '}');
+    m = m.replace(/(?<!\\)\*/g, '\\cdot ');
+    const script = '(?:_(?:\\{[^{}]*\\}|[A-Za-z0-9])|\\^(?:\\{[^{}]*\\}|[A-Za-z0-9]))*';
+    const atom = '(?:(?:\\d+(?:\\.\\d+)?|[A-Za-z]|\\\\[A-Za-z]+)(?:' + script + ')?|\\([^()]*\\)(?:' + script + ')?)';
+    const slashFraction = new RegExp('(' + atom + ')\\s*\\/\\s*(' + atom + ')', 'g');
+    for (let pass = 0; pass < 12; pass++) {
+      const next = m.replace(slashFraction, (whole, left, right) => '\\frac{' + left + '}{' + right + '}');
+      if (next === m) break;
+      m = next;
+    }
+    const simpleArg = '(?:\\d+(?:\\.\\d+)?|[A-Za-z](?:_(?:\\{[^{}]*\\}|[A-Za-z0-9]))*)';
+    const logWithBase = new RegExp('\\\\log_\\{([^{}]+)\\}\\s*(' + simpleArg + ')(?![A-Za-z0-9_{])', 'g');
+    m = m.replace(logWithBase, (whole, base, arg) => '\\log_{' + base + '}(' + arg + ')');
+    const logPlain = new RegExp('\\\\(log|ln|exp)\\s+(' + simpleArg + ')(?![A-Za-z0-9_{])', 'g');
+    m = m.replace(logPlain, (whole, fn, arg) => '\\' + fn + '(' + arg + ')');
+    return mask.restore(m);
+  }
+  function auditMathStyle(raw) {
+    const normalized = normalizeMathSource(raw);
+    if (/_\s*\{\s*\\text\s*\{/.test(normalized)) return ['数学下标里的说明词请使用 \\mathrm{...}，不要用 \\text{...}'];
+    const masked = maskMathTextGroups(normalized).masked;
+    const issues = [];
+    if (/(?<!\\)\//.test(masked)) issues.push('分数请使用 \\frac{分子}{分母}，不要用斜杠');
+    if (/(?<![\\A-Za-z])(?:max|min|log|ln|exp|lim|sin|cos|tan)(?![A-Za-z])/.test(masked)) issues.push('数学函数/算子名请使用反斜杠形式');
+    if (/_\s*[A-Za-z]{2,}/.test(masked)) issues.push('多字母下标请写成 _{...} 并使用正体');
+    const plainSub = /_\s*\{([^{}]*)\}/g;
+    let sm;
+    while ((sm = plainSub.exec(masked))) {
+      if (MATH_DESCRIPTIVE_SUBSCRIPTS.has(sm[1].trim().toLowerCase())) { issues.push('描述性下标请使用 \\mathrm{...} 或 \\max / \\min'); break; }
+    }
+    if (/\\(?:dfrac|tfrac)(?![A-Za-z])/.test(masked)) issues.push('分数请统一使用 \\frac');
+    if (/\\(?:log|ln|exp)(?:_\{[^{}]+\})?\s*(?!\()(?=[A-Za-z0-9])/.test(masked)) issues.push('对数/指数函数的参数请加括号');
+    if (/(?<!\\)\*/.test(masked)) issues.push('乘号请使用 \\times 或 \\cdot，不要用 *');
+    if (/[×÷·≈≠≤≥→←∞−∶±∓∝⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼ⁿ₀₁₂₃₄₅₆₇₈₉₊₋₌ₙ]/.test(masked)) issues.push('数学符号/上下标请使用规范的 LaTeX 命令');
+    const braces = masked.replace(/\\[{}]/g, '');
+    if ((braces.match(/{/g) || []).length !== (braces.match(/}/g) || []).length) issues.push('花括号不成对');
+    return Array.from(new Set(issues));
+  }
+  function mathDisplayLines(raw) {
+    const s = cleanMathSource(raw);
+    if (!s) return [];
+    if (!/\n/.test(s) || /\\(?:begin|end)\{/.test(s) || /\\begin\{/.test(s)) return [s];
+    return s.split(/\n+/).map(line => line.trim()).filter(Boolean);
+  }
+  function renderKatexHtml(source, display) {
+    if (typeof KATEX === 'undefined' || !KATEX || typeof KATEX.renderToString !== 'function') return null;
+    try {
+      return KATEX.renderToString(normalizeMathSource(source), {
+        displayMode: Boolean(display), throwOnError: false, strict: 'ignore', trust: false,
+        output: 'html', errorColor: '#e29a9f', maxExpand: 1200,
+      });
+    } catch (error) { return null; }
+  }
+  function MathView(props) {
+    const display = Boolean(props.display);
+    const source = normalizeMathSource(props.source);
+    const issues = auditMathStyle(source);
+    const html = renderKatexHtml(source, display);
+    const fallback = source.replace(/\\(?:text|mathrm|mathbf|operatorname)\{([^{}]*)\}/g, '$1').replace(/\\[,;:!]/g, ' ');
+    if (html) {
+      return h(display ? 'div' : 'span', {
+        className: (display ? 'csl-math-display' : 'csl-math-inline'),
+        'data-math-style': issues.length ? 'needs-review' : 'canonical',
+        title: issues.length ? '公式规范校验：' + issues.join('；') : undefined,
+        dangerouslySetInnerHTML: { __html: html },
+      });
+    }
+    return h(display ? 'div' : 'span', {
+      className: (display ? 'csl-math-display csl-step-math-fallback' : 'csl-math-inline csl-math-fallback'),
+      title: '公式渲染器尚未载入',
+    }, fallback || source);
+  }
+  function MathBlock(props) {
+    const lines = mathDisplayLines(props.source);
+    if (!lines.length) return null;
+    return h('div', { className: props.className || '' }, lines.map((line, i) => h(MathView, { key: i, source: line, display: true })));
+  }
+  // 普通正文里漏写 $ 的 D_stop / L_min / m^2 / 255∶1 也在这里自动排版，
+  // 不把下划线、脱字符或 Unicode 比例冒号裸露给读者。
+  function renderPlainNotation(text, keyPrefix) {
+    const input = String(text == null ? '' : text);
+    const re = /(?<![A-Za-z0-9_])([A-Za-z\u0391-\u03c9])\s*_\s*(?:\{((?:\\[A-Za-z]+\s*\{[^{}]*\}|[^{}\n])+)\}|([A-Za-z0-9]+))|(?<![\\A-Za-z0-9_])((?:\d+(?:\.\d+)?)|[A-Za-z\u0391-\u03c9])\s*\^\s*(?:\{([^{}\n]+)\}|([A-Za-z0-9]+))|(\d+(?:\.\d+)?)\s*∶\s*(\d+(?:\.\d+)?)|(?<![A-Za-z])\\?(log|ln|exp)(?:_(\{[^{}\n]+\}|[0-9]+))?\s+([0-9]+(?:\.[0-9]+)?|[A-Za-z])/g;
+    if (!re.test(input)) return [input];
+    re.lastIndex = 0;
+    const out = [];
+    let last = 0, match, n = 0;
+    while ((match = re.exec(input))) {
+      if (match.index > last) out.push(input.slice(last, match.index));
+      let tex = '';
+      if (match[1] !== undefined) {
+        const inner = canonicalMathSubscript(match[2] !== undefined ? match[2] : match[3]);
+        tex = match[1] + '_{' + inner + '}';
+      } else if (match[4] !== undefined) {
+        tex = match[4] + '^{' + (match[5] !== undefined ? match[5].trim() : match[6]) + '}';
+      } else if (match[9] !== undefined) {
+        const base = match[10] !== undefined ? '_{' + match[10].replace(/^\{|\}$/g, '').trim() + '}' : '';
+        tex = '\\' + match[9] + base + '(' + match[11] + ')';
+      } else {
+        tex = match[7] + ':' + match[8];
+      }
+      out.push(h(MathView, { key: (keyPrefix || 'plain') + '-m' + (n++), source: normalizeMathSource(tex), display: false }));
+      last = re.lastIndex;
+    }
+    if (last < input.length) out.push(input.slice(last));
+    return out;
+  }
+  // 只识别三种记号：$...$ 行内公式、<blue>重点术语</blue>、<red>易错辨析</red>。
+  // 它们都可以出现在正文、步骤、结论、图注和测验题里；HTML 一律经 React 转义。
+  function renderRich(source, keyPrefix) {
+    const text = String(source == null ? '' : source);
+    const prefix = keyPrefix || 'rich';
+    const re = /\$([^$\n]+?)\$|\\\(([\s\S]*?)\\\)|<blue>([\s\S]*?)<\/blue>|<red>([\s\S]*?)<\/red>/gi;
+    const out = [];
+    let last = 0, match, n = 0;
+    while ((match = re.exec(text))) {
+      if (match.index > last) out.push(...renderPlainNotation(text.slice(last, match.index), prefix + '-p' + (n++)));
+      if (match[1] !== undefined || match[2] !== undefined) {
+        const math = match[1] !== undefined ? match[1] : match[2];
+        out.push(h(MathView, { key: prefix + '-m' + (n++), source: math, display: false }));
+      } else if (match[3] !== undefined) {
+        out.push(h('span', { key: prefix + '-b' + (n++), className: 'csl-sem-blue' }, renderRich(match[3], prefix + '-b' + n)));
+      } else {
+        out.push(h('span', { key: prefix + '-r' + (n++), className: 'csl-sem-red' }, renderRich(match[4], prefix + '-r' + n)));
+      }
+      last = re.lastIndex;
+    }
+    if (last < text.length) out.push(...renderPlainNotation(text.slice(last), prefix + '-p' + (n++)));
+    return out;
+  }
+  // 图例符号优先走原生数学/上下标排版：绝不把 D_stop 或 D_{stop} 原样显示成下划线。
+  // 模型写 $D_{\mathrm{stop}}$、D_{\mathrm{stop}} 时交给 KaTeX；兼容旧稿里的 D_stop，
+  // 转成真正的 HTML <sub>，不把下划线当成可见字符。
+  function renderSymbol(raw, keyPrefix) {
+    const symbol = String(raw == null ? '' : raw).trim();
+    const prefix = keyPrefix || 'symbol';
+    if (!symbol) return [];
+    if (/\$[^$\n]+\$|\\\([\s\S]*?\\\)/.test(symbol)) return renderRich(symbol, prefix);
+    if (/\\[a-zA-Z]+/.test(symbol)) return [h(MathView, { key: prefix + '-m', source: symbol, display: false })];
+    const re = /([A-Za-z]+)_(?:\{([^{}]+)\}|([A-Za-z0-9]+))/g;
+    const out = [];
+    let last = 0, match, n = 0;
+    while ((match = re.exec(symbol))) {
+      if (match.index > last) out.push(symbol.slice(last, match.index));
+      out.push(match[1]);
+      out.push(h('sub', { key: prefix + '-sub' + n++ }, match[2] !== undefined ? match[2] : match[3]));
+      last = re.lastIndex;
+    }
+    if (last < symbol.length) out.push(symbol.slice(last));
+    return out.length ? out : [symbol];
+  }
+  function normalizeFigure(value) {
+    if (!value) return null;
+    if (typeof value === 'string') {
+      const ref = value.trim();
+      return ref ? { ref, caption: '', alt: '' } : null;
+    }
+    if (typeof value !== 'object' || Array.isArray(value)) return null;
+    const ref = String(value.ref || value.file || value.path || value.src || value.url || '').trim().replace(/\\/g, '/');
+    if (!ref) return null;
+    return {
+      ref,
+      caption: String(value.caption || value.note || '').trim(),
+      alt: String(value.alt || '').trim(),
+    };
+  }
+  function figureSrc(ref) {
+    let raw = String(ref || '').trim().replace(/\\/g, '/');
+    if (!raw || /^https?:\/\//i.test(raw) || raw.startsWith('//')) return '';
+    if (raw.startsWith('/course-studio/api/content/')) return raw;
+    raw = raw.replace(/^\/+/, '').replace(/^content\//, '');
+    return '/course-studio/api/content/' + raw.split('/').map(encodeURIComponent).join('/');
+  }
+  function Figure(props) {
+    const fig = props.figure;
+    if (!fig || !fig.ref) return null;
+    const src = figureSrc(fig.ref);
+    if (!src) return null;
+    // Read captions as plain-spoken math for screen readers instead of exposing TeX source.
+    const plainMath = tex => String(tex || '')
+      .replace(/\\frac(?![A-Za-z])/g, ' 除以 ')
+      .replace(/\\sqrt(?![A-Za-z])/g, ' 根号 ')
+      .replace(/\\(?:cdot|times)\b/g, ' × ')
+      .replace(/\\(?:le|leq)\b/g, ' ≤ ')
+      .replace(/\\(?:ge|geq)\b/g, ' ≥ ')
+      .replace(/\\[,;!]/g, ' ')
+      .replace(/\\[A-Za-z]+\s*/g, m => (/^\\(?:min|max|log|ln|exp|lim)/.test(m) ? m.slice(1) : ' '))
+      .replace(/_\{([^{}]*)\}/g, ' 下标 $1 ')
+      .replace(/_([A-Za-z0-9])/g, ' 下标 $1 ')
+      .replace(/\^\{([^{}]*)\}/g, ' 上标 $1 ')
+      .replace(/\^([A-Za-z0-9])/g, ' 上标 $1 ')
+      .replace(/[{}]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const plainCaption = String(fig.caption || '').replace(/<[^>]+>/g, '').replace(/\$([^$]+)\$/g, (_, tex) => ' ' + plainMath(tex) + ' ').replace(/\s+/g, ' ').trim();
+    return h('figure', { className: 'csl-figure', 'data-figure-ref': fig.ref },
+      h('img', { src, alt: fig.alt || plainCaption || '课程配图', loading: 'lazy', decoding: 'async' }),
+      fig.caption ? h('figcaption', null, renderRich(fig.caption, 'figcap')) : null);
+  }
+
+  function Icon(props) {
+    const size = props.size || 18;
+    const shapes = {
+      spark: [['path', { d: 'M12 2.5l2.4 6.6 6.6 2.4-6.6 2.4L12 21.5l-2.4-7.6L3 11.5l6.6-2.4z' }]],
+      bulb: [['path', { d: 'M9 18h6M10 21h4M8.7 14.7a6 6 0 116.6 0c-.8.7-1.3 1.3-1.3 2.3h-4c0-1-.5-1.6-1.3-2.3z' }]],
+      eye: [['path', { d: 'M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z' }], ['circle', { cx: 12, cy: 12, r: 2.8 }]],
+      alert: [['path', { d: 'M12 3.5l9 16H3z M12 9v5' }], ['circle', { cx: 12, cy: 17, r: .7, fill: 'currentColor', stroke: 'none' }]],
+      wave: [['path', { d: 'M2 15c2-7 4-7 6 0s4 7 6 0 4-7 6 0' }]],
+      sliders: [['path', { d: 'M4 7h9M17 7h3M4 17h3M11 17h9' }], ['circle', { cx: 15, cy: 7, r: 2.2 }], ['circle', { cx: 9, cy: 17, r: 2.2 }]],
+      quiz: [['rect', { x: 5, y: 3, width: 14, height: 18, rx: 3 }], ['path', { d: 'M9 8h6M9 12h6M9 16h3' }]],
+      check: [['path', { d: 'M5 12.5l4.2 4.2L19 6.8' }]],
+      copy: [['rect', { x: 8, y: 8, width: 11, height: 11, rx: 2 }], ['path', { d: 'M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2' }]],
+      reset: [['path', { d: 'M4 11a8 8 0 1114.3 5M4 4v7h7' }]],
+      book: [['path', { d: 'M4 5.5c3-1 5.5-.8 8 .8 2.5-1.6 5-1.8 8-.8v13c-3-1-5.5-.8-8 .8-2.5-1.6-5-1.8-8-.8z M12 6.3v13' }]],
+    };
+    const content = (shapes[props.name] || shapes.spark).map((entry, i) => h(entry[0], Object.assign({ key: i }, entry[1])));
+    return h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, style: { display: 'block', flex: '0 0 auto' } }, content);
+  }
+
+  function Orb(props) {
+    return h('div', { className: 'csl-orb', 'aria-hidden': true },
+      h('svg', { viewBox: '0 0 280 280', fill: 'none' },
+        h('defs', null,
+          h('radialGradient', { id: 'cslOrbGlow', cx: '46%', cy: '44%', r: '54%' },
+            h('stop', { offset: '0%', stopColor: props.a, stopOpacity: '0.5' }),
+            h('stop', { offset: '58%', stopColor: props.b, stopOpacity: '0.15' }),
+            h('stop', { offset: '100%', stopColor: props.b, stopOpacity: '0' })),
+          h('linearGradient', { id: 'cslOrbLine', x1: '0%', y1: '0%', x2: '100%', y2: '100%' },
+            h('stop', { offset: '0%', stopColor: '#ffffff', stopOpacity: '0.9' }),
+            h('stop', { offset: '48%', stopColor: props.a, stopOpacity: '0.7' }),
+            h('stop', { offset: '100%', stopColor: props.b, stopOpacity: '0.05' }))),
+        h('circle', { cx: 142, cy: 144, r: 128, fill: 'url(#cslOrbGlow)' }),
+        h('circle', { cx: 142, cy: 144, r: 86, stroke: 'url(#cslOrbLine)', strokeOpacity: '0.42', strokeWidth: '1' }),
+        h('circle', { cx: 142, cy: 144, r: 62, stroke: 'url(#cslOrbLine)', strokeWidth: '1.3', strokeDasharray: '4 9', strokeOpacity: '0.68' }),
+        h('ellipse', { cx: 142, cy: 144, rx: 105, ry: 38, transform: 'rotate(-24 142 144)', stroke: 'url(#cslOrbLine)', strokeWidth: '1.4', strokeOpacity: '0.5' }),
+        h('ellipse', { cx: 142, cy: 144, rx: 104, ry: 27, transform: 'rotate(55 142 144)', stroke: props.b, strokeOpacity: '0.3', strokeWidth: '1' }),
+        h('circle', { cx: 188, cy: 144, r: 6.5, fill: '#eaffff', fillOpacity: '0.92' }),
+        h('circle', { cx: 188, cy: 144, r: 13, stroke: props.a, strokeOpacity: '0.55', strokeWidth: '1' }),
+        h('path', { d: 'M59 192l22-23 19 4 25-30 21 22 20-17', stroke: props.a, strokeOpacity: '0.5', strokeWidth: '1.4', strokeLinejoin: 'round', strokeLinecap: 'round' }),
+        h('circle', { cx: 228, cy: 95, r: 2.5, fill: props.a, fillOpacity: '0.9' }),
+        h('circle', { cx: 80, cy: 98, r: 1.8, fill: '#e7ffff', fillOpacity: '0.58' }),
+        h('circle', { cx: 101, cy: 208, r: 1.8, fill: props.b, fillOpacity: '0.8' }))
+    );
+  }
+
+  function ExposureLab(props) {
+    const config = props.config || {};
+    const initial = Number.isFinite(Number(config.initialEv)) ? Math.max(-3, Math.min(3, Number(config.initialEv))) : 0;
+    const [ev, setEv] = useState(initial);
+    const factor = Math.pow(2, ev);
+    const outputs = SCENE.map(item => {
+      const raw = item.input * factor;
+      return { input: item.input, out: Math.max(0, Math.min(255, Math.round(raw))), high: raw > 255, low: raw < 0.5 };
+    });
+    const highCount = outputs.filter(x => x.high).length;
+    const lowCount = outputs.filter(x => x.low).length;
+    const x0 = 24, x1 = 344, y0 = 14, y1 = 128;
+    const px = input => x0 + (input / 255) * (x1 - x0);
+    const py = output => y1 - (output / 255) * (y1 - y0);
+    let d = '';
+    for (let i = 0; i <= 255; i += 5) {
+      if (i !== 0) { /* keep every knot explicit for a stable clip plateau */ }
+      const raw = i * factor;
+      const o = Math.max(0, Math.min(255, raw));
+      d += (i === 0 ? 'M' : ' L') + px(i).toFixed(2) + ' ' + py(o).toFixed(2);
+    }
+    d += ' L' + px(255).toFixed(2) + ' ' + py(255).toFixed(2);
+    const gridLines = [0, 64, 128, 192, 255].map(v => h('line', { key: 'x' + v, x1: px(v), x2: px(v), y1: y0, y2: y1, stroke: '#484848', strokeWidth: .65 }));
+    const yLines = [0, 64, 128, 192, 255].map(v => h('line', { key: 'y' + v, x1: x0, x2: x1, y1: py(v), y2: py(v), stroke: '#484848', strokeWidth: .65 }));
+    let status;
+    if (highCount && lowCount) status = '两端都被剪切：亮部压成纯白，暗部压成纯黑，中间层次被挤压。';
+    else if (highCount) status = '高光剪切：有 ' + highCount + ' 个亮部色块被压成纯白（255），原本的层次消失。';
+    else if (lowCount) status = '暗部剪切：有 ' + lowCount + ' 个暗部色块被压成纯黑（0），阴影里的差异消失。';
+    else status = '五个色块都在 0–255 之间：高光与暗部细节都还保留着。';
+    const p = ((ev + 3) / 6 * 100).toFixed(2) + '%';
+    return h('section', { className: 'csl-lab', 'aria-label': config.title || '曝光模拟器' },
+      h('div', { className: 'csl-lab-head' },
+        h('div', { className: 'csl-lab-heading' },
+          h('div', { className: 'csl-lab-badge' }, h(Icon, { name: 'sliders', size: 18 })),
+          h('div', null,
+            h('h3', { className: 'csl-lab-title' }, config.title || '曝光模拟器 · 拖动光源，观察剪切'),
+            h('p', { className: 'csl-lab-hint' }, config.hint || '同一场景的五个亮度色块，乘以 2 的 EV 次方后截断到 8 位范围 0–255。'))),
+        h('span', { className: 'csl-live' }, h('i', { className: 'csl-live-dot' }), 'LIVE LAB')),
+      h('div', { className: 'csl-lab-grid' },
+        h('div', { className: 'csl-scene-wrap' },
+          h('div', { className: 'csl-mini-label' }, h('span', null, '输出预览 · 8 位灰度'), h('span', null, '0 — 255')),
+          h('div', { className: 'csl-scene', role: 'img', 'aria-label': '曝光补偿 ' + (ev >= 0 ? '+' : '') + ev.toFixed(1) + ' EV 时的五个输出色块' },
+            outputs.map((item, index) => {
+              const style = { backgroundColor: 'rgb(' + item.out + ',' + item.out + ',' + item.out + ')' };
+              return h('div', { key: SCENE[index].label, className: 'csl-chip' + (item.high ? ' clip-high' : item.low ? ' clip-low' : ''), style },
+                (item.high || item.low) ? h('span', { className: 'csl-chip-x', title: item.high ? '高光剪切到 255' : '暗部剪切到 0' }, item.high ? 'H' : 'L') : null);
+            })),
+          h('div', { className: 'csl-scene-ticks' }, SCENE.map(item => h('span', { key: item.label, className: 'csl-scene-tick' }, item.label + ' ' + item.input)))),
+        h('div', { className: 'csl-plot-wrap' },
+          h('div', { className: 'csl-mini-label' }, h('span', null, '色调响应曲线'), h('span', null, '输出上限 255')),
+          h('svg', { className: 'csl-curve', viewBox: '0 0 360 148', role: 'img', 'aria-label': '输入亮度到输出亮度的响应曲线，当前曝光补偿 ' + ev.toFixed(1) + ' EV' },
+            gridLines, yLines,
+            h('line', { x1: px(0), x2: px(255), y1: py(0), y2: py(255), stroke: '#8c8c8c', strokeWidth: .75, strokeDasharray: '4 4' }),
+            h('line', { x1: px(0), x2: px(255), y1: py(255), y2: py(255), stroke: '#bf8d54', strokeWidth: .8, strokeDasharray: '4 4' }),
+            h('path', { d, fill: 'none', stroke: '#32a8cc', strokeWidth: 2.4, strokeLinejoin: 'round', strokeLinecap: 'round' }),
+            outputs.map((item, index) => h('circle', { key: 'pt' + index, cx: px(item.input), cy: py(item.out), r: 2.5, fill: item.high ? '#efa24c' : item.low ? '#8ab4d8' : '#e6e6e6', stroke: '#343434', strokeWidth: .8 })),
+            h('text', { x: x0, y: y1 + 13, fontSize: 8.5, fill: '#bbb', fontFamily: 'system-ui, sans-serif' }, '输入 0'),
+            h('text', { x: x1, y: y1 + 13, fontSize: 8.5, fill: '#bbb', textAnchor: 'end', fontFamily: 'system-ui, sans-serif' }, '输入 255'),
+            h('text', { x: x1 - 2, y: py(255) - 4, fontSize: 8, fill: '#d39a59', textAnchor: 'end', fontFamily: 'system-ui, sans-serif' }, '输出上限 255')))),
+      h('div', { className: 'csl-controls' },
+        h('div', { className: 'csl-readout-row' },
+          h('div', { className: 'csl-ev' }, h('span', { className: 'csl-ev-number' }, (ev >= 0 ? '+' : '') + ev.toFixed(1)), h('span', { className: 'csl-ev-unit' }, 'EV')),
+          h('span', { className: 'csl-mult' }, '亮度增益 ', h('b', null, factor.toFixed(2) + '×')),
+          h('button', { type: 'button', className: 'csl-reset', onClick: () => setEv(0), title: '恢复 0 EV 基准曝光' }, '复位 0 EV')),
+        h('div', { className: 'csl-range-wrap' },
+          h('input', { className: 'csl-range', type: 'range', min: '-3', max: '3', step: '0.1', value: ev, 'aria-label': '曝光补偿，单位 EV', 'aria-valuetext': (ev >= 0 ? '+' : '') + ev.toFixed(1) + ' EV', onChange: event => setEv(Number(event.target.value)), style: { '--p': p } })),
+        h('div', { className: 'csl-ticks' }, ['−3 欠曝', '−1.5', '0 基准', '+1.5', '+3 过曝'].map((x, i) => h('span', { key: i }, x)))),
+      h('div', { className: 'csl-status-row' },
+        h('div', { className: 'csl-status' + (highCount || lowCount ? ' warn' : ''), role: 'status', 'aria-live': 'polite' },
+          h('span', { className: 'csl-status-icon', style: { background: 'transparent' } }, h(Icon, { name: highCount || lowCount ? 'alert' : 'check', size: 17 })),
+          h('span', null, status + ' ') ))
+    );
+  }
+
+  function Quiz(props) {
+    const quiz = props.quiz || {};
+    const questions = Array.isArray(quiz.questions) ? quiz.questions : [];
+    const [answers, setAnswers] = useState({});
+    const [copyState, setCopyState] = useState('idle');
+    function choose(q, key) {
+      setCopyState('idle');
+      setAnswers(prev => {
+        const current = prev[q.key];
+        if (q.type === 'multiple') {
+          const set = new Set(Array.isArray(current) ? current : []);
+          if (set.has(key)) set.delete(key); else set.add(key);
+          return Object.assign({}, prev, { [q.key]: Array.from(set).sort() });
+        }
+        return Object.assign({}, prev, { [q.key]: key });
+      });
+    }
+    function setNumber(q, value) {
+      setCopyState('idle');
+      setAnswers(prev => Object.assign({}, prev, { [q.key]: value }));
+    }
+    const normalized = questions.map((q, i) => {
+      const value = answers[q.key];
+      const answered = q.type === 'number' ? String(value == null ? '' : value).trim().length > 0 : Array.isArray(value) ? value.length > 0 : isFilled(value);
+      return Object.assign({}, q, { index: i, value, answered });
+    });
+    const done = normalized.filter(q => q.answered).length;
+    const intro = normalized.length === 1 && String(quiz.prompt || '').trim() === String(normalized[0].prompt || '').trim() ? '' : quiz.prompt;
+    const answerText = normalized.map((q, i) => q.answered ? ('第' + (i + 1) + '题：' + (Array.isArray(q.value) ? q.value.join('') : q.value)) : null).filter(Boolean).join('；');
+    const hasAny = answerText.length > 0;
+    async function copyAnswers() {
+      if (!hasAny) return;
+      try {
+        if (globalThis.navigator && globalThis.navigator.clipboard && globalThis.navigator.clipboard.writeText) {
+          await globalThis.navigator.clipboard.writeText(answerText);
+          setCopyState('copied');
+          return;
+        }
+      } catch (error) { /* fall through to manual copy guidance */ }
+      setCopyState('manual');
+    }
+    return h('section', { className: 'csl-quiz', 'aria-label': quiz.title || '随堂检验' },
+      h('div', { className: 'csl-quiz-head' },
+        h('div', { className: 'csl-quiz-badge' }, h(Icon, { name: 'quiz', size: 18 })),
+        h('div', null,
+          h('h3', { className: 'csl-quiz-title' }, quiz.title || '随堂检验'),
+          intro ? h('p', { className: 'csl-quiz-prompt' }, renderRich(intro, 'quiz-intro')) : null)),
+      h('div', { className: 'csl-questions' }, normalized.map(q => {
+        const multiple = q.type === 'multiple';
+        const number = q.type === 'number';
+        return h('div', { key: q.key, className: 'csl-question' },
+          h('div', { className: 'csl-question-meta' }, h('span', { className: 'csl-qno' }, String(q.index + 1)), h('span', { className: 'csl-qtype' }, TYPE_LABEL[q.type] || '单选')),
+          h('p', { className: 'csl-qprompt' }, renderRich(q.prompt, 'q' + q.index)),
+          number ? h('input', { className: 'csl-num-input', type: 'text', inputMode: 'decimal', placeholder: q.placeholder || '输入你的数值', 'aria-label': '第' + (q.index + 1) + '题作答', value: q.value == null ? '' : q.value, onChange: event => setNumber(q, event.target.value) }) :
+          h('div', { className: 'csl-options', role: multiple ? 'group' : 'radiogroup', 'aria-label': '第' + (q.index + 1) + '题选项' }, (q.options || []).map((option, oi) => {
+            const key = typeof option === 'object' && option ? option.key || option.label || String.fromCharCode(65 + oi) : String.fromCharCode(65 + oi);
+            const rawText = typeof option === 'object' && option ? (option.text || option.label || '') : String(option);
+            const text = rawText.replace(/^[A-H][.、:：]\s*/, '');
+            const selected = multiple ? Array.isArray(q.value) && q.value.includes(key) : q.value === key;
+            return h('button', { key, type: 'button', className: 'csl-opt' + (selected ? ' is-selected' : ''), role: multiple ? 'checkbox' : 'radio', 'aria-checked': selected ? 'true' : 'false', onClick: () => choose(q, key) },
+              h('span', { className: 'csl-opt-key' }, key), h('span', { className: 'csl-opt-text' }, renderRich(text, 'opt' + q.index + '-' + oi)));
+          })));
+      })),
+      h('div', { className: 'csl-quiz-foot' },
+        h('div', { className: 'csl-draft', role: 'status', 'aria-live': 'polite' },
+          h('b', null, '草稿 ' + done + '/' + normalized.length), ' · 不即时判分、不显示正误',
+          hasAny ? h('span', { className: 'csl-answer-preview' }, '我的答案：' + answerText) : h('span', { className: 'csl-answer-preview' }, '选好后复制答案，再发送给导师统一交卷。'),
+          copyState === 'copied' ? h('span', { style: { display: 'block', color: 'var(--csl-a)', marginTop: '2px' } }, '已复制。现在粘贴到下方输入框并发送。') : null,
+          copyState === 'manual' ? h('span', { style: { display: 'block', color: '#ffd0a8', marginTop: '2px' } }, '剪贴板不可用，请照上方的“我的答案”手动输入。') : null),
+        h('button', { type: 'button', className: 'csl-submit', disabled: !hasAny, onClick: copyAnswers },
+          h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } }, h(Icon, { name: copyState === 'copied' ? 'check' : 'copy', size: 14 }), copyState === 'copied' ? '已复制答案' : copyState === 'manual' ? '请手动输入' : '复制我的答案'))));
+  }
+
+  const VISUAL_TONES = ['compute', 'io', 'wait', 'system', 'done', 'idle'];
+  function cleanText(value, max) {
+    return value == null ? '' : String(value).trim().slice(0, max || 120);
+  }
+  function finiteNumber(value) {
+    if (value == null || value === '') return NaN;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : NaN;
+  }
+  // 模型偶尔会带一点多余字段或缺字段；图示解析必须宽容，但不能把无效坐标或未知类型交给 React 渲染。
+  function normalizeVisual(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const type = String(raw.type || '').toLowerCase();
+    const title = cleanText(raw.title, 90) || (type === 'timeline' ? '跟着时间看一遍' : type === 'flow' ? '把过程拆成几站' : '放在一起对比');
+    const lead = cleanText(raw.lead || raw.hint, 180);
+    if (type === 'timeline') {
+      const max = finiteNumber(raw.max);
+      if (!(max > 0 && max <= 100000)) return null;
+      const stepNumber = finiteNumber(raw.step);
+      const step = stepNumber > 0 && stepNumber <= max ? stepNumber : 1;
+      const clamp = value => Math.max(0, Math.min(max, value));
+      const startNumber = finiteNumber(raw.start);
+      const tracks = [];
+      for (const rawTrack of (Array.isArray(raw.tracks) ? raw.tracks.slice(0, 4) : [])) {
+        if (!rawTrack || typeof rawTrack !== 'object') continue;
+        const rows = [];
+        for (const rawRow of (Array.isArray(rawTrack.rows) ? rawTrack.rows.slice(0, 4) : [])) {
+          if (!rawRow || typeof rawRow !== 'object') continue;
+          const segments = [];
+          for (const rawSeg of (Array.isArray(rawRow.segments) ? rawRow.segments.slice(0, 16) : [])) {
+            if (!rawSeg || typeof rawSeg !== 'object') continue;
+            const from = clamp(finiteNumber(rawSeg.from));
+            const to = clamp(finiteNumber(rawSeg.to));
+            if (!Number.isFinite(from) || !Number.isFinite(to) || !(to > from)) continue;
+            const rawTone = String(rawSeg.tone || '').toLowerCase();
+            segments.push({
+              from, to,
+              label: cleanText(rawSeg.label, 36) || '…',
+              tone: VISUAL_TONES.includes(rawTone) ? rawTone : 'compute',
+            });
+          }
+          if (!segments.length) continue;
+          segments.sort((a, b) => a.from - b.from || a.to - b.to);
+          rows.push({ label: cleanText(rawRow.label, 24) || '资源', segments });
+        }
+        if (!rows.length) continue;
+        const markers = [];
+        for (const rawMarker of (Array.isArray(rawTrack.markers) ? rawTrack.markers.slice(0, 4) : [])) {
+          if (!rawMarker || typeof rawMarker !== 'object') continue;
+          const at = finiteNumber(rawMarker.at);
+          if (!Number.isFinite(at) || at < 0 || at > max) continue;
+          markers.push({ at, label: cleanText(rawMarker.label, 24) });
+        }
+        tracks.push({
+          name: cleanText(rawTrack.name, 30) || ('方案 ' + (tracks.length + 1)),
+          total: cleanText(rawTrack.total, 40),
+          rows, markers,
+        });
+      }
+      if (!tracks.length) return null;
+      return {
+        type: 'timeline', title, lead, max, step, unit: cleanText(raw.unit, 8) || 'ms',
+        start: clamp(Number.isFinite(startNumber) ? startNumber : 0), tracks,
+      };
+    }
+    if (type === 'flow') {
+      const nodes = [];
+      for (const rawNode of (Array.isArray(raw.nodes) ? raw.nodes.slice(0, 6) : [])) {
+        if (typeof rawNode === 'string') {
+          const label = cleanText(rawNode, 28);
+          if (label) nodes.push({ label, detail: label });
+          continue;
+        }
+        if (!rawNode || typeof rawNode !== 'object') continue;
+        const label = cleanText(rawNode.label, 28);
+        const detail = cleanText(rawNode.detail || rawNode.description || rawNode.text, 190);
+        if (!label && !detail) continue;
+        nodes.push({ label: label || cleanText(detail, 28), detail: detail || label });
+      }
+      if (nodes.length < 2) return null;
+      return { type: 'flow', title, lead, nodes };
+    }
+    if (type === 'compare') {
+      const columns = (Array.isArray(raw.columns) ? raw.columns.slice(0, 4) : []).map(cell => cleanText(cell, 28)).filter(Boolean);
+      if (columns.length < 2) return null;
+      const rows = (Array.isArray(raw.rows) ? raw.rows.slice(0, 10) : [])
+        .filter(Array.isArray)
+        .map(row => columns.map((col, ci) => cleanText(row[ci], 130)))
+        .filter(row => row.some(Boolean));
+      if (!rows.length) return null;
+      return { type: 'compare', title, lead, columns, rows, note: cleanText(raw.note, 180) };
+    }
+    return null;
+  }
+  function timelineActiveRows(track, at, max) {
+    const time = Math.max(0, Math.min(max, at));
+    return track.rows.map(row => {
+      const active = row.segments.find(seg => time >= seg.from && (time < seg.to || (time === max && seg.to === max)));
+      return { label: row.label, text: active ? active.label : '空闲', tone: active ? active.tone : 'idle' };
+    });
+  }
+  function layoutTimelineMarkers(markers, max) {
+    const sorted = [];
+    const seen = new Set();
+    for (const marker of (Array.isArray(markers) ? markers : [])) {
+      const at = Number(marker && marker.at);
+      const label = cleanText(marker && marker.label, 24);
+      if (!Number.isFinite(at) || at < 0 || at > max || !label) continue;
+      const key = at + '\u0001' + label;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      sorted.push({ at, label });
+    }
+    sorted.sort((a, b) => a.at - b.at || a.label.localeCompare(b.label));
+    // 标注互撞由组件统一解决：同一条横向标注线上至少留出轨道总长的 18%，否则下移一层。
+    const lastAtByLevel = [];
+    return sorted.map(marker => {
+      let level = 0;
+      while (level < lastAtByLevel.length && (marker.at - lastAtByLevel[level]) / max < 0.18) level++;
+      lastAtByLevel[level] = marker.at;
+      return { ...marker, level };
+    });
+  }
+  function sharedTimelineMarkers(tracks) {
+    if (!Array.isArray(tracks) || !tracks.length || tracks.some(track => !track.markers.length)) return [];
+    const signature = track => track.markers.map(marker => marker.at + '\u0001' + marker.label).sort().join('\u0002');
+    const first = signature(tracks[0]);
+    return tracks.every(track => signature(track) === first) ? tracks[0].markers : [];
+  }
+  function TimelineMarkerRail(props) {
+    const placed = layoutTimelineMarkers(props.markers, props.max);
+    if (!placed.length) return null;
+    const levels = Math.max(...placed.map(marker => marker.level)) + 1;
+    return h('div', {
+      className: 'csl-tl-marker-rail' + (props.shared ? ' is-shared' : ''), style: { height: (levels * 24) + 'px' },
+      role: 'group', 'aria-label': '时间点标注',
+    }, placed.map((marker, index) => {
+      const ratio = marker.at / props.max;
+      const edge = ratio <= 0.06 ? ' is-start' : ratio >= 0.94 ? ' is-end' : '';
+      return h('span', {
+        key: index, className: 'csl-tl-marker-label' + edge, title: marker.label,
+        style: { left: (ratio * 100) + '%', top: (marker.level * 24) + 'px' },
+      }, renderRich(marker.label, 'tlmarkerlabel' + index));
+    }));
+  }
+  function compactNumber(value) {
+    const rounded = Math.round(Number(value) * 100) / 100;
+    return String(rounded);
+  }
+  function VisualHeader(props) {
+    const visual = props.visual;
+    const badges = { timeline: '可拖动时间轴', flow: '点击流程图', compare: '对比表' };
+    return h('header', { className: 'csl-visual-head' },
+      h('div', { className: 'csl-visual-badge' }, badges[visual.type] || '图解'),
+      h('h3', { className: 'csl-visual-title' }, renderRich(visual.title || '', 'visualtitle')),
+      visual.lead ? h('p', { className: 'csl-visual-lead' }, renderRich(visual.lead, 'visuallead')) : null);
+  }
+  function TimelineVisual(props) {
+    const visual = props.visual;
+    const [rawTime, setTime] = useState(visual.start);
+    const time = Math.max(0, Math.min(visual.max, Number.isFinite(rawTime) ? rawTime : visual.start));
+    const fmt = compactNumber;
+    const ticks = [0, .25, .5, .75, 1].map(part => Math.round(visual.max * part * 100) / 100);
+    const toneNames = { compute: 'CPU 计算', io: '输入 / 输出', wait: '等待', system: '系统', done: '完成', idle: '空闲' };
+    const presentTones = [];
+    visual.tracks.forEach(track => track.rows.forEach(row => row.segments.forEach(seg => {
+      if (toneNames[seg.tone] && !presentTones.includes(seg.tone)) presentTones.push(seg.tone);
+    })));
+    // 把图例限定在本图实际出现的状态，让颜色一眼有名字，而不是靠猜。
+    const legend = presentTones.length > 1
+      ? h('div', { className: 'csl-tl-legend', 'aria-label': '时间轴颜色图例' }, presentTones.map(tone =>
+          h('span', { key: tone, className: 'csl-tl-legend-item' },
+            h('i', { className: 'csl-tl-legend-dot tone-' + tone, 'aria-hidden': true }), toneNames[tone])))
+      : null;
+    // 多轨展示时，共用同组时间点只在最上方说明一次；竖线仍贯穿每条轨道，重复的红字不再出现。
+    const sharedMarkers = sharedTimelineMarkers(visual.tracks);
+    const sharedRail = sharedMarkers.length ? h(TimelineMarkerRail, { markers: sharedMarkers, max: visual.max, shared: true }) : null;
+    const trackNodes = visual.tracks.map((track, ti) => {
+      const rows = track.rows.map((row, ri) => {
+        const segments = row.segments.map((seg, si) => {
+          const active = time >= seg.from && (time < seg.to || (time === visual.max && seg.to === visual.max));
+          const style = { left: (seg.from / visual.max * 100) + '%', width: ((seg.to - seg.from) / visual.max * 100) + '%' };
+          return h('div', {
+            key: si, className: 'csl-tl-seg tone-' + seg.tone + (active ? ' is-active' : ''), style,
+            title: fmt(seg.from) + '–' + fmt(seg.to) + ' ' + visual.unit + ' · ' + seg.label,
+          }, h('span', null, renderRich(seg.label, 'tlseg' + ti + '-' + ri + '-' + si)));
+        });
+        const markers = track.markers.map((marker, mi) => h('span', {
+          key: 'marker' + mi, className: 'csl-tl-marker', style: { left: (marker.at / visual.max * 100) + '%' },
+        }));
+        return h('div', { key: ri, className: 'csl-tl-row' },
+          h('span', { className: 'csl-tl-rowlabel', title: row.label }, row.label),
+          h('div', { className: 'csl-tl-lane' },
+            ...segments, ...markers,
+            h('span', { className: 'csl-tl-cursor', style: { left: (time / visual.max * 100) + '%' }, 'aria-hidden': true })));
+      });
+      return h('div', { key: ti, className: 'csl-tl-track' },
+        h('div', { className: 'csl-tl-track-head' },
+          h('span', { className: 'csl-tl-track-name' }, renderRich(track.name, 'tltrack' + ti)),
+          track.total ? h('span', { className: 'csl-tl-total' }, renderRich(track.total, 'tltotal' + ti)) : null),
+        sharedMarkers.length ? null : h(TimelineMarkerRail, { markers: track.markers, max: visual.max }),
+        ...rows);
+    });
+    const axis = h('div', { className: 'csl-tl-axis', 'aria-hidden': true }, ticks.map((tick, ti) =>
+      h('span', { key: ti, style: { left: (tick / visual.max * 100) + '%' } }, fmt(tick))));
+    const now = h('div', { className: 'csl-tl-now', 'aria-live': 'polite' }, visual.tracks.map((track, ti) =>
+      h('div', { key: ti, className: 'csl-tl-status' },
+        h('b', null, renderRich(track.name, 'tlnowname' + ti)),
+        h('p', null, timelineActiveRows(track, time, visual.max).map((row, ri) =>
+          h('span', { key: ri }, ri ? ' · ' : '', row.label + '：',
+            h('strong', { className: 'tone-text-' + row.tone }, renderRich(row.text, 'tlrowtext' + ti + '-' + ri))))))));
+    return h('section', { className: 'csl-visual csl-visual-timeline', 'data-visual': 'timeline', 'aria-label': visual.title || '交互时间轴' },
+      h(VisualHeader, { visual }),
+      h('div', { className: 'csl-tl-tools' },
+        h('div', { className: 'csl-tl-clock' }, h('b', null, fmt(time)), h('span', null, '/ ' + fmt(visual.max) + ' ' + visual.unit)),
+        h('span', { className: 'csl-tl-clockhint' }, '拖动下方时间游标')),
+      legend,
+      h('div', { className: 'csl-tl-tracks' }, sharedRail, ...trackNodes, axis),
+      h('div', { className: 'csl-tl-scrub' },
+        h('div', { className: 'csl-tl-scrub-head' }, h('span', null, '模拟时钟'), h('span', null, '← 拖动观察 · 方向键微调 →')),
+        h('input', {
+          type: 'range', className: 'csl-tl-range', min: 0, max: visual.max, step: visual.step, value: time,
+          'aria-label': '模拟时钟，拖动观察：' + visual.title,
+          'aria-valuetext': fmt(time) + ' ' + visual.unit,
+          'data-visual-control': 'timeline',
+          onChange: event => setTime(Number(event.currentTarget.value)),
+        })),
+      now);
+  }
+  function FlowVisual(props) {
+    const visual = props.visual;
+    const [rawActive, setActive] = useState(0);
+    const active = Math.max(0, Math.min(visual.nodes.length - 1, Number.isInteger(rawActive) ? rawActive : 0));
+    const node = visual.nodes[active];
+    const track = [];
+    visual.nodes.forEach((item, index) => {
+      if (index) track.push(h('span', { key: 'arrow' + index, className: 'csl-flow-arrow', 'aria-hidden': true }, '→'));
+      track.push(h('button', {
+        key: 'node' + index, type: 'button', className: 'csl-flow-node' + (index === active ? ' is-active' : ''),
+        'aria-pressed': index === active, 'data-flow-step': index, onClick: () => setActive(index),
+      }, h('span', { className: 'csl-flow-num' }, String(index + 1)), h('span', null, renderRich(item.label, 'flownode' + index))));
+    });
+    return h('section', { className: 'csl-visual csl-visual-flow', 'data-visual': 'flow', 'aria-label': visual.title || '交互流程图' },
+      h(VisualHeader, { visual }),
+      h('div', { className: 'csl-flow-track', role: 'group', 'aria-label': '流程步骤' }, ...track),
+      h('div', { className: 'csl-flow-detail', role: 'tabpanel', 'aria-live': 'polite' },
+        h('p', { className: 'csl-flow-detail-text' }, renderRich(node.detail, 'flowdetail'))),
+      h('div', { className: 'csl-flow-foot' },
+        h('span', { className: 'csl-flow-count' }, String(active + 1).padStart(2, '0') + ' / ' + String(visual.nodes.length).padStart(2, '0')),
+        h('div', { className: 'csl-flow-nav' },
+          h('button', { type: 'button', className: 'csl-flow-btn', disabled: active === 0, onClick: () => setActive(Math.max(0, active - 1)) }, '上一步'),
+          h('button', { type: 'button', className: 'csl-flow-btn', disabled: active === visual.nodes.length - 1, onClick: () => setActive(Math.min(visual.nodes.length - 1, active + 1)) }, '下一步'))));
+  }
+  function CompareVisual(props) {
+    const visual = props.visual;
+    return h('section', { className: 'csl-visual csl-visual-compare', 'data-visual': 'compare', 'aria-label': visual.title || '对比表' },
+      h(VisualHeader, { visual }),
+      h('div', { className: 'csl-cmp-scroll' },
+        h('table', { className: 'csl-cmp-table' },
+          h('thead', null, h('tr', null, visual.columns.map((column, ci) => h('th', { key: ci, scope: 'col' }, renderRich(column, 'cmphead' + ci))))),
+          h('tbody', null, visual.rows.map((row, ri) => h('tr', { key: ri }, row.map((cell, ci) =>
+            ci === 0 ? h('th', { key: ci, scope: 'row', className: 'csl-cmp-rowhead' }, renderRich(cell, 'cmpcell' + ri + '-' + ci)) : h('td', { key: ci }, renderRich(cell, 'cmpcell' + ri + '-' + ci)))))))),
+      visual.note ? h('p', { className: 'csl-cmp-note' }, renderRich(visual.note, 'cmpnote')) : null);
+  }
+  function VisualBlock(props) {
+    const visual = props.visual;
+    if (!visual) return null;
+    if (visual.type === 'timeline') return h(TimelineVisual, { visual });
+    if (visual.type === 'flow') return h(FlowVisual, { visual });
+    if (visual.type === 'compare') return h(CompareVisual, { visual });
+    return null;
+  }
+
+  function normalizeLesson(data) {
+    const thesis = typeof data.thesis === 'string'
+      ? { label: '一句话抓本质', text: data.thesis, figure: null }
+      : { label: (data.thesis && data.thesis.label) || '一句话抓本质', text: (data.thesis && data.thesis.text) || '', figure: normalizeFigure(data.thesis && data.thesis.figure) };
+    const formula = data.formula && data.formula.expr ? Object.assign({}, data.formula, { figure: normalizeFigure(data.formula.figure) }) : null;
+    const points = Array.isArray(data.points) ? data.points.filter(x => x && (x.text || x.title || x.conclusion || x.figure || x.visual || (Array.isArray(x.steps) && x.steps.length))).map(point => ({
+      title: point.title || '',
+      text: point.text || '',
+      steps: Array.isArray(point.steps) ? point.steps.map(step => typeof step === 'string' ? { text: step, math: '' } : { text: (step && (step.text || step.label)) || '', math: (step && step.math) || '' }).filter(step => step.text || step.math) : [],
+      conclusion: point.conclusion || '',
+      figure: normalizeFigure(point.figure),
+      visual: normalizeVisual(point.visual),
+    })) : [];
+    const rawTrap = data.trap;
+    const trap = rawTrap && typeof rawTrap === 'object'
+      ? { title: rawTrap.title || '易错辨析', text: rawTrap.text || '', figure: normalizeFigure(rawTrap.figure) }
+      : rawTrap ? { title: '易错辨析', text: String(rawTrap), figure: null } : null;
+    const lab = data.lab && (data.lab.type === 'exposure' || data.lab.type === 'clipping') ? data.lab : null;
+    const quiz = data.quiz && Array.isArray(data.quiz.questions) && data.quiz.questions.length ? data.quiz : null;
+    return { thesis, formula, points, trap, lab, quiz };
+  }
+  function isFilled(value) { return typeof value === 'string' ? value.trim().length > 0 : value != null; }
+
+  function LessonCard(props) {
+    const data = props.data || {};
+    const palette = PALETTES[data.accent] || PALETTES.teal;
+    const view = normalizeLesson(data);
+    const points = view.points;
+    const pointBlocks = points.map((point, i) => {
+      const steps = point.steps.length
+        ? h('ol', { className: 'csl-steps' }, point.steps.map((step, si) =>
+            h('li', { key: si, className: 'csl-step' },
+              h('span', { className: 'csl-step-no', 'aria-hidden': true }, String(si + 1)),
+              h('span', { className: 'csl-step-copy' },
+                step.text ? h('span', { className: 'csl-step-text' }, renderRich(step.text, 'step' + i + '-' + si)) : null,
+                step.math ? h(MathBlock, { source: step.math, className: 'csl-step-math' }) : null))))
+        : null;
+      const visual = point.visual ? h(VisualBlock, { visual: point.visual }) : null;
+      return h('section', { key: i, className: 'csl-panel csl-point' },
+        point.title ? h('div', { className: 'csl-point-head' },
+          h('span', { className: 'csl-point-index', 'aria-hidden': true }, String(i + 1).padStart(2, '0')),
+          h('h2', { className: 'csl-point-title' }, renderRich(point.title, 'pointtitle' + i))) : null,
+        h('div', { className: 'csl-point-copy' },
+          point.text ? h('p', { className: 'csl-point-text' }, renderRich(point.text, 'point' + i)) : null,
+          visual,
+          steps,
+          point.conclusion ? h('p', { className: 'csl-point-conclusion' }, renderRich(point.conclusion, 'concl' + i)) : null),
+        point.figure ? h(Figure, { figure: point.figure }) : null);
+    });
+    return h('article', { className: 'csl-root', style: { '--csl-a': palette.a } },
+      h('style', null, CSS_FINAL),
+      h('div', { className: 'csl-paper' }, h('div', { className: 'csl-shell' },
+        h('header', { className: 'csl-hero' },
+          h('div', { className: 'csl-eyebrow' }, data.eyebrow || '图像增强基础'),
+          h('h1', { className: 'csl-title' }, renderRich(data.title || '本节讲解', 'title')),
+          data.subtitle ? h('p', { className: 'csl-subtitle' }, renderRich(data.subtitle, 'subtitle')) : null),
+        h('div', { className: 'csl-body' },
+          (view.thesis.text || view.formula) ? h('div', { className: 'csl-overview' },
+            view.thesis.text ? h('section', { className: 'csl-panel csl-thesis' },
+              h('h2', { className: 'csl-kicker' }, view.thesis.label || '一句话抓本质'),
+              h('p', { className: 'csl-thesis-text' }, renderRich(view.thesis.text, 'thesis')),
+              view.thesis.figure ? h(Figure, { figure: view.thesis.figure }) : null) : null,
+            view.formula ? h('section', { className: 'csl-panel csl-formula' },
+              h('h2', { className: 'csl-kicker' }, view.formula.label || '核心公式'),
+              h('div', { className: 'csl-formula-expr' }, h(MathBlock, { source: view.formula.expr, className: 'csl-formula-math' })),
+              view.formula.note ? h('div', { className: 'csl-formula-note' }, renderRich(view.formula.note, 'formulanote')) : null,
+              Array.isArray(view.formula.legend) && view.formula.legend.length ? h('div', { className: 'csl-legend' }, view.formula.legend.map((item, i) => h('span', { key: i }, h('b', { className: 'csl-symbol' }, renderSymbol(item.symbol, 'legendSymbol' + i)), renderRich(item.text, 'legend' + i)))) : null,
+              view.formula.figure ? h(Figure, { figure: view.formula.figure }) : null) : null) : null,
+          points.length ? h('div', { className: 'csl-points' }, pointBlocks) : null,
+          view.trap && (view.trap.text || view.trap.figure) ? h('aside', { className: 'csl-trap' },
+            h('div', { className: 'csl-trap-title' }, renderRich(view.trap.title || '易错辨析', 'traptitle')),
+            view.trap.text ? h('p', { className: 'csl-trap-text' }, renderRich(view.trap.text, 'trap')) : null,
+            view.trap.figure ? h(Figure, { figure: view.trap.figure }) : null) : null,
+          view.lab ? h(ExposureLab, { config: view.lab, palette }) : null,
+          view.quiz ? h(Quiz, { quiz: view.quiz }) : null))));
+  }
+
+  function parseLesson(raw) {
+    let source = String(raw == null ? '' : raw).trim();
+    source = source.replace(/^```(?:json|enhance-lesson)?\s*/i, '').replace(/\s*```$/, '');
+    try { return JSON.parse(source); } catch (error) { /* tolerate trailing commas from generated JSON */ }
+    try { return JSON.parse(source.replace(/,\s*([}\]])/g, '$1')); } catch (error) { return null; }
+  }
+
+  function LessonFence(props) {
+    if (props.streaming) {
+      return h('div', { className: 'csl-root' }, h('style', null, CSS_FINAL), h('div', { className: 'csl-loading', role: 'status' }, '正在整理讲解…'));
+    }
+    const data = parseLesson(props.code);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      return props.children == null ? h('div', { className: 'csl-loading' }, '讲解卡暂时无法显示，请让导师重新生成本节。') : props.children;
+    }
+    const normalized = Object.assign({}, data);
+    if (data.quiz && Array.isArray(data.quiz.questions)) {
+      normalized.quiz = Object.assign({}, data.quiz, { questions: data.quiz.questions.map((q, i) => {
+        if (!q || typeof q !== 'object') return { key: 'q' + i, type: 'single', prompt: '', options: [] };
+        const next = Object.assign({}, q);
+        next.key = next.id || next.key || ('q' + i);
+        const t = String(next.type || 'single').toLowerCase();
+        next.type = ['multiple', 'multi', 'checkbox'].includes(t) ? 'multiple' : ['number', 'numeric', 'calc'].includes(t) ? 'number' : 'single';
+        return next;
+      }) });
+    }
+    return h(LessonCard, { data: normalized });
+  }
+
+  return {
+    name: 'dsh-course-studio-rich-chat',
+    inject: ['slots'],
+    // Exposed for focused renderer tests; not a DSH slot or global API.
+    testApi: { LessonCard, normalizeLesson, parseLesson, normalizeFigure, figureSrc, renderRich, renderSymbol, renderKatexHtml, MathView, MathBlock, cleanMathSource, normalizeMathSource, auditMathStyle, normalizeVisual, timelineActiveRows, layoutTimelineMarkers, sharedTimelineMarkers, TimelineMarkerRail, VisualBlock, TimelineVisual, FlowVisual, CompareVisual },
+    apply(ctx) {
+      ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
+        name: 'conversation.chat.markdown.fence',
+        key: 'enhance-lesson',
+        id: 'dsh-course-studio/enhance-lesson',
+      }, LessonFence));
+    },
+  };
+}

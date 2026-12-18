@@ -1,0 +1,6 @@
+node_modules/
+data/
+memory/
+evidence-*
+*.log
+.DS_Store
