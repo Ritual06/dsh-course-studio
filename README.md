@@ -51,6 +51,7 @@ plugin_manager action=install_bundle target=<克隆目录绝对路径>
 - **按章取资料，Markdown 优先**：`lesson` 只返回当前章讲义、公开题面和实际存在的配图路径；答案解析只在服务端 `submit` 后返回，`status` 不泄漏。
 - **冷启动友好**：没有课程时 `status` 返回 `empty:true` 与建课指引，导师会先要资料再开讲，绝不凭空编课。
 - **可判分的聊天测验**：单选、多选、数字题；缺题、重复题号、错格式不会落成绩。
+- **12 类原生图解**：`timeline`、`flow`、`compare`、`lab`、`matrix`、`plot`、`memory`、`tree`、`sequence`、`code`、`image`、`custom`。`lab` 是可拖滑块的参数实验台（高斯/双边/中值/均值/锐化，实时重算画布）；`image` 支持 PPT 原图热点标注与前后对比；`plot` 画曲线并带滑动读数；预置都装不下时，模型可按规范用 `custom` 自创方块/箭头示意图；`html` 仅作沙箱降级，不参与主题与响应式。
 - **真实门禁**：通过以后若重做答错，立即撤销当前通过状态。
 - **六份自动维护的记忆**：`memory/overview.md`、`progress.md`、`mastery.md`、`mistakes.md` 由真实作答与读取事件生成；`questions.md`（提问本）与 `teaching.md`（有效讲法）由模型调用 `note` 归档。
 - **后续资料入库**：`ingest` 支持 Markdown / TXT / PPTX；PPTX 按页另存原始嵌入位图（PNG/JPEG/GIF/WebP），EMF/WMF 等如实记录为未解包。
@@ -72,6 +73,9 @@ dsh-course-studio/
 ├─ prompts/coach.md           # 完整导师人格
 ├─ skills/image-enhancement-tutor/SKILL.md  # 按需加载的教学法
 ├─ docs/presentation-spec.md  # 教学卡的标注与图形规范
+├─ tests/run-tests.mjs        # 主流程回归（内容契约、图解归一化、PPTX、入库、交卷）
+├─ scripts/preview.html       # 图解静态预览（静态渲染，看排版）
+├─ scripts/lab-live.html      # 实验图解真实 React 预览（需要浏览器渲染画布）
 ├─ vendor/katex-fonts/        # KaTeX 离线字体
 └─ scripts/build-client.mjs   # 客户端重建脚本（esbuild）
 ```
@@ -83,6 +87,7 @@ dsh-course-studio/
 ```powershell
 npm install          # 仅 devDependency：esbuild（公式字体已内置）
 node scripts/build-client.mjs   # 重建聊天内嵌客户端
+node tests/run-tests.mjs        # 回归测试（不依赖 DSH 主进程）
 ```
 
 ## 数据与隐私

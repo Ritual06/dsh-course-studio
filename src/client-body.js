@@ -317,12 +317,12 @@ function createPlugin(require) {
 .csl-root{background:#181818;color:#ececec;font:16px/1.72 "Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;letter-spacing:.003em}
 .csl-paper{max-width:780px;padding:28px 28px 42px}
 .csl-hero{padding-bottom:21px;margin-bottom:22px;border-bottom-color:rgba(255,255,255,.085)}
-.csl-eyebrow{margin-bottom:9px;font:650 12px/1.6 inherit;letter-spacing:.09em}
-.csl-title{margin-bottom:7px;color:#f5f5f5;font:700 28px/1.38 inherit;letter-spacing:-.012em}
+.csl-eyebrow{margin-bottom:9px;font-weight:650;font-size:12px;line-height:1.6;font-family:inherit;letter-spacing:.09em}
+.csl-title{margin-bottom:7px;color:#f5f5f5;font-weight:700;font-size:28px;line-height:1.38;font-family:inherit;letter-spacing:-.012em}
 .csl-subtitle{max-width:710px;color:#b2b8bd;font-size:15px;line-height:1.64}
 .csl-thesis{padding:2px 0 2px 16px;margin-bottom:5px}
-.csl-thesis .csl-kicker,.csl-formula .csl-kicker,.csl-kicker{font:700 11.5px/1.6 inherit;letter-spacing:.09em;margin-bottom:5px}
-.csl-thesis-text{font:500 17px/1.62 inherit;color:#f0f2f3;letter-spacing:-.003em}
+.csl-thesis .csl-kicker,.csl-formula .csl-kicker,.csl-kicker{font-weight:700;font-size:11.5px;line-height:1.6;font-family:inherit;letter-spacing:.09em;margin-bottom:5px}
+.csl-thesis-text{font-weight:500;font-size:17px;line-height:1.62;font-family:inherit;color:#f0f2f3;letter-spacing:-.003em}
 .csl-formula{margin-top:22px}
 .csl-formula-expr{padding:16px 18px 15px;border-radius:12px;background:#1e2226;box-shadow:none}
 .csl-formula-expr .katex{font-size:1.2em}
@@ -333,7 +333,7 @@ function createPlugin(require) {
 .csl-point+.csl-point{margin-top:25px}
 .csl-point-head{align-items:center;gap:10px;margin-bottom:9px}
 .csl-point-index{display:inline-grid;place-items:center;flex:0 0 auto;min-width:26px;height:23px;padding:0 6px;border:1px solid rgba(255,255,255,.15);border-radius:7px;background:rgba(255,255,255,.035);color:#9edcea;font:650 10.5px/1 "Cascadia Mono",Consolas,monospace;letter-spacing:.03em}
-.csl-point-title{font:650 19.5px/1.42 inherit;color:#f2f3f4;letter-spacing:-.006em}
+.csl-point-title{font-weight:650;font-size:19.5px;line-height:1.42;font-family:inherit;color:#f2f3f4;letter-spacing:-.006em}
 .csl-point>.csl-point-copy>.csl-point-text,.csl-point-text{margin:0;color:#e5e7e9;font-size:16px;line-height:1.74;letter-spacing:.001em}
 .csl-point-text+.csl-steps,.csl-point-text+.csl-visual,.csl-visual+.csl-steps{margin-top:15px}
 .csl-steps{gap:9px;margin-top:15px}
@@ -341,7 +341,7 @@ function createPlugin(require) {
 .csl-step-no{width:24px;height:24px;margin-top:2px;border:0;background:rgba(255,255,255,.065);color:#aeb8c0;font:600 10.5px/1 "Cascadia Mono",Consolas,monospace}
 .csl-step-text{font-size:15.2px;line-height:1.68;color:#dce0e3}
 .csl-step-math{margin-top:6px;padding:9px 12px;border-left:2px solid var(--csl-a);background:rgba(255,255,255,.035);border-radius:0 8px 8px 0;font-size:14.5px}
-.csl-point-conclusion{margin:15px 0 0;padding:10px 13px 10px 15px;border-left:3px solid var(--csl-a);border-radius:0 10px 10px 0;background:linear-gradient(90deg,rgba(88,175,199,.12),rgba(88,175,199,.018));color:#eff7f9;font:500 15px/1.66 inherit}
+.csl-point-conclusion{margin:15px 0 0;padding:10px 13px 10px 15px;border-left:3px solid var(--csl-a);border-radius:0 10px 10px 0;background:linear-gradient(90deg,rgba(88,175,199,.12),rgba(88,175,199,.018));color:#eff7f9;font-weight:500;font-size:15px;line-height:1.66;font-family:inherit}
 .csl-figure{margin:16px 0 2px;border-radius:14px;box-shadow:0 12px 28px rgba(0,0,0,.22)}
 .csl-figure figcaption{padding:9px 14px 10px;font-size:12.5px;line-height:1.65}
 .csl-trap{margin-top:24px;padding:15px 17px 16px;border-left-width:3px;border-radius:0 12px 12px 0}
@@ -349,7 +349,7 @@ function createPlugin(require) {
 .csl-trap-text{font-size:15.2px;line-height:1.7}
 .csl-lab{margin-top:26px}
 .csl-quiz{margin-top:28px;padding-top:24px}
-.csl-quiz-title{font:650 20px/1.4 inherit}
+.csl-quiz-title{font-weight:650;font-size:20px;line-height:1.4;font-family:inherit}
 .csl-qprompt{font-size:15.5px;line-height:1.68}
 .csl-opt{font-size:15.2px;line-height:1.66}
 .csl-submit{padding:8px 18px;font-size:13.5px}
@@ -357,15 +357,15 @@ function createPlugin(require) {
 /* 图示是和正文形成问答关系的操作台，而不是一叠灰卡片。 */
 .csl-visual{display:block;margin:15px 0 0;padding:15px 17px 15px;border:1px solid rgba(255,255,255,.095);border-radius:15px;background:linear-gradient(180deg,#1f262b 0%,#1a2024 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.035);overflow:hidden}
 .csl-visual-head{display:block}
-.csl-visual-badge{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;padding:2px 8px;border:1px solid rgba(83,195,214,.25);border-radius:999px;background:rgba(50,168,204,.105);color:#8cdeea;font:650 10.5px/1.6 inherit;letter-spacing:.06em}
+.csl-visual-badge{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;padding:2px 8px;border:1px solid rgba(83,195,214,.25);border-radius:999px;background:rgba(50,168,204,.105);color:#8cdeea;font-weight:650;font-size:10.5px;line-height:1.6;font-family:inherit;letter-spacing:.06em}
 .csl-visual-badge:before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#66d5e4;box-shadow:0 0 7px rgba(102,213,228,.65)}
-.csl-visual-title{margin:0;color:#f2f5f6;font:650 17px/1.42 inherit;letter-spacing:-.005em}
+.csl-visual-title{margin:0;color:#f2f5f6;font-weight:650;font-size:17px;line-height:1.42;font-family:inherit;letter-spacing:-.005em}
 .csl-visual-lead{margin:4px 0 0;color:#a8b4bd;font-size:13px;line-height:1.65}
 
 /* 时间轴：可拖动的资源甘特图。 */
 .csl-tl-tools{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}
 .csl-tl-clock{display:inline-flex;align-items:baseline;gap:6px;font-variant-numeric:tabular-nums}
-.csl-tl-clock b{color:#f4fbfd;font:650 22px/1.2 inherit;letter-spacing:-.02em}
+.csl-tl-clock b{color:#f4fbfd;font-weight:650;font-size:22px;line-height:1.2;font-family:inherit;letter-spacing:-.02em}
 .csl-tl-clock span{color:#adc0cb;font-size:12px}
 .csl-tl-clockhint{color:#a9bdc8;font-size:12px}
 .csl-tl-legend{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;margin-top:8px;color:#c5d2da;font-size:11.5px;line-height:1.55}
@@ -376,11 +376,11 @@ function createPlugin(require) {
 .csl-tl-track{display:block;padding:9px 11px 9px;border:1px solid rgba(255,255,255,.065);border-radius:11px;background:rgba(255,255,255,.024)}
 .csl-tl-track-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:5px}
 .csl-tl-track-name{color:#e8f0f4;font-size:13px;line-height:1.55;font-weight:650}
-.csl-tl-total{flex:0 0 auto;color:#77dbb3;font:600 12px/1.55 inherit;font-variant-numeric:tabular-nums}
+.csl-tl-total{flex:0 0 auto;color:#77dbb3;font-weight:600;font-size:12px;line-height:1.55;font-family:inherit;font-variant-numeric:tabular-nums}
 /* 时间点统一排在轨道外的标注层：上方标签居中对应竖线，互撞时自动分层，不再压住色块。 */
 .csl-tl-marker-rail{position:relative;margin:1px 0 0 62px;pointer-events:none}
 .csl-tl-marker-rail.is-shared{margin:2px 11px 0 73px}
-.csl-tl-marker-label{position:absolute;display:inline-flex;align-items:center;height:21px;max-width:42%;overflow:hidden;padding:0 7px;border:1px solid rgba(255,142,157,.36);border-radius:6px;background:rgba(115,37,52,.42);color:#ffd4da;font:600 11px/1.1 inherit;letter-spacing:.015em;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16);transform:translateX(-50%)}
+.csl-tl-marker-label{position:absolute;display:inline-flex;align-items:center;height:21px;max-width:42%;overflow:hidden;padding:0 7px;border:1px solid rgba(255,142,157,.36);border-radius:6px;background:rgba(115,37,52,.42);color:#ffd4da;font-weight:600;font-size:11px;line-height:1.1;font-family:inherit;letter-spacing:.015em;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16);transform:translateX(-50%)}
 .csl-tl-marker-label.is-start{transform:none}
 .csl-tl-marker-label.is-end{transform:translateX(-100%)}
 .csl-tl-row{display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:8px;margin-top:6px}
@@ -415,7 +415,7 @@ function createPlugin(require) {
 
 /* 流程：点任意一站，只显示当前这一站的解释。 */
 .csl-flow-track{display:flex;align-items:stretch;gap:0;margin-top:12px;padding-bottom:2px;overflow-x:auto;scrollbar-width:thin}
-.csl-flow-node{appearance:none;display:flex;align-items:center;justify-content:center;flex:1 1 0;gap:6px;min-width:86px;padding:9px 7px;border:1px solid rgba(255,255,255,.11);border-radius:10px;background:#20282d;color:#aab8c2;font:600 12.5px/1.35 inherit;text-align:left;cursor:pointer;transition:border-color .16s,background .16s,color .16s,box-shadow .16s}
+.csl-flow-node{appearance:none;display:flex;align-items:center;justify-content:center;flex:1 1 0;gap:6px;min-width:86px;padding:9px 7px;border:1px solid rgba(255,255,255,.11);border-radius:10px;background:#20282d;color:#aab8c2;font-weight:600;font-size:12.5px;line-height:1.35;font-family:inherit;text-align:left;cursor:pointer;transition:border-color .16s,background .16s,color .16s,box-shadow .16s}
 .csl-flow-node:hover{border-color:rgba(103,199,216,.42);color:#e4f3f7}
 .csl-flow-node.is-active{border-color:#5fc6d8;background:rgba(45,138,160,.3);color:#f4fcfe;box-shadow:0 0 0 3px rgba(76,183,203,.085)}
 .csl-flow-num{display:inline-grid;place-items:center;flex:0 0 auto;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.085);color:inherit;font:600 10px/1 "Cascadia Mono",Consolas,monospace}
@@ -460,6 +460,163 @@ function createPlugin(require) {
 .csl-labv-barfill{width:26px;border-radius:3px 3px 0 0;background:linear-gradient(180deg,#4c9fe0,#2f6fb4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 .csl-labv-barnum{margin-top:4px;color:#b9c5cd;font:600 11.5px/1.4 "Cascadia Mono",Consolas,monospace}
 .csl-labv-note{margin-top:8px;color:#aab6be;font-size:12px;line-height:1.6}
+
+/* 图示语汇：a–e 语气色，统一图注。 */
+.csl-visual .tone-a{--tone:#5fc6d8}
+.csl-visual .tone-b{--tone:#e0a45e}
+.csl-visual .tone-c{--tone:#a78ce8}
+.csl-visual .tone-d{--tone:#5fd3a5}
+.csl-visual .tone-e{--tone:#ea7f95}
+.csl-visual-note{margin:11px 0 0;padding-top:9px;border-top:1px dashed rgba(255,255,255,.09);color:#a9b6bf;font-size:12.5px;line-height:1.62}
+
+/* 矩阵：观察窗 + 热力。 */
+.csl-mx-panels{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px}
+.csl-mx-panel{flex:1 1 250px;min-width:210px}
+.csl-mx-plabel{margin-bottom:6px;color:#c9d5dc;font-weight:600;font-size:12px;line-height:1.5;font-family:inherit;letter-spacing:.02em}
+.csl-mx-grid{display:grid;gap:3px}
+.csl-mx-cell{display:flex;align-items:center;justify-content:center;min-height:30px;padding:3px 4px;border-radius:5px;background:rgba(255,255,255,.035);color:#dde6ea;font:500 12px/1.35 "Cascadia Mono",Consolas,monospace;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.csl-mx-cell.is-head{background:rgba(255,255,255,.075);color:#eef4f6;font-weight:650}
+.csl-mx-cell.is-num{color:#eaf6f9}
+.csl-mx-cell.is-window{box-shadow:inset 0 0 0 1.5px rgba(111,211,226,.9);background:rgba(95,198,216,.26)!important;color:#f2fdff;font-weight:650}
+.csl-mx-windowlabel{display:flex;align-items:center;gap:6px;margin-top:7px;color:#9edcea;font-size:11.5px;line-height:1.5}
+.csl-mx-windowlabel i{flex:0 0 auto;width:10px;height:10px;border-radius:3px;background:rgba(95,198,216,.28);box-shadow:inset 0 0 0 1.5px #6fd3e2}
+.csl-mx-note{margin-top:6px;color:#aab7c0;font-size:12px;line-height:1.62}
+.csl-mx-output{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-top:14px;padding:9px 12px;border-radius:9px;border:1px solid rgba(95,198,216,.22);background:rgba(95,198,216,.07)}
+.csl-mx-output-label{color:#b9c8d0;font-size:12px}
+.csl-mx-output-value{color:#8ee6f4;font:650 16px/1.4 "Cascadia Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+.csl-mx-output-note{color:#a3b2bb;font-size:12px}
+
+/* 函数图：网格、轴线、游标读数。 */
+.csl-plot{margin-top:10px}
+.csl-plot-svg{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+.csl-plot-bg{fill:rgba(255,255,255,.022)}
+.csl-plot-grid{stroke:rgba(255,255,255,.075);stroke-width:1}
+.csl-plot-axis{stroke:rgba(255,255,255,.26);stroke-width:1.2}
+.csl-plot-tick{fill:#93a3ad;font:11px "Cascadia Mono",Consolas,monospace}
+.csl-plot-axislabel{fill:#aab8c1;font-weight:600;font-size:11.5px;font-family:inherit;letter-spacing:.04em}
+.csl-plot-line{fill:none;stroke:var(--tone);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.csl-plot-line.is-dashed{stroke-dasharray:5 5;stroke-width:1.8}
+.csl-plot-dot{fill:#1b2126;stroke:#f4fbfd;stroke-width:2}
+.csl-plot-marklabel{fill:#d8e6ec;font-weight:600;font-size:11px;font-family:inherit}
+.csl-plot-cursor line{stroke:rgba(255,255,255,.4);stroke-width:1;stroke-dasharray:3 4}
+.csl-plot-cursor-dot{fill:var(--tone);stroke:#0f1417;stroke-width:1.5}
+.csl-plot-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:9px;color:#c3cfd7;font-size:11.5px}
+.csl-plot-legend-item{display:inline-flex;align-items:center;gap:6px}
+.csl-plot-legend-item i{display:inline-block;width:14px;height:0;border-top:2.4px solid var(--tone);border-radius:2px}
+.csl-plot-legend-item i.is-dashed{border-top-style:dashed;border-top-width:2px}
+.csl-plot-readout{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-top:9px;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.04);font-variant-numeric:tabular-nums}
+.csl-plot-readout-x{color:#e6eef2;font:600 12px/1.5 "Cascadia Mono",Consolas,monospace}
+.csl-plot-readout.is-idle .csl-plot-readout-x{color:#93a2ab;font-weight:500;font-size:12px;line-height:1.5;font-family:inherit}
+.csl-plot-readout-item{display:inline-flex;align-items:center;gap:5px;color:#c6d2da;font:500 12px/1.5 "Cascadia Mono",Consolas,monospace}
+.csl-plot-readout-item i{width:8px;height:8px;border-radius:2px;background:var(--tone)}
+
+/* 地址空间：按区段比例铺开。 */
+.csl-mem{margin-top:11px}
+.csl-mem-hint{display:flex;justify-content:space-between;margin-bottom:5px;color:#8496a1;font:11px/1.5 "Cascadia Mono",Consolas,monospace}
+.csl-mem-map{display:flex;flex-direction:column;gap:4px;min-height:270px}
+.csl-mem-row{display:grid;grid-template-columns:58px minmax(0,1fr) 58px;gap:6px;min-height:36px;flex-basis:0}
+.csl-mem-addr{padding-top:4px;color:#7f929d;font:11px/1.4 "Cascadia Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+.csl-mem-addr.is-end{text-align:right;color:#6d7f8a}
+.csl-mem-block{display:flex;flex-direction:column;justify-content:center;gap:1px;padding:6px 12px;border-radius:7px;overflow:hidden;border:1px solid rgba(95,198,216,.34);background:rgba(95,198,216,.13);color:#eaf9fc}
+.csl-mem-block.tone-b{border-color:rgba(224,164,94,.36);background:rgba(224,164,94,.13);color:#fff3e2}
+.csl-mem-block.tone-c{border-color:rgba(167,140,232,.36);background:rgba(167,140,232,.13);color:#f2ecff}
+.csl-mem-block.tone-d{border-color:rgba(95,211,165,.34);background:rgba(95,211,165,.12);color:#e6fff5}
+.csl-mem-block.tone-e{border-color:rgba(234,127,149,.34);background:rgba(234,127,149,.12);color:#ffeaee}
+.csl-mem-label{font-weight:600;font-size:12.5px;line-height:1.4;font-family:inherit;letter-spacing:.005em}
+.csl-mem-note{color:rgba(255,255,255,.62);font-size:11px;line-height:1.4;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csl-mem-foot{margin-top:9px;color:#aab7c0;font-size:12px;line-height:1.62}
+
+/* 层级树：横向可滚，路径高亮。 */
+.csl-tree-scroll{overflow-x:auto;margin-top:8px;padding-bottom:4px}
+.csl-tree-svg{display:block;width:100%}
+.csl-tree-edge{fill:none;stroke:rgba(255,255,255,.18);stroke-width:1.3}
+.csl-tree-edge.is-path{stroke:rgba(95,198,216,.85);stroke-width:2}
+.csl-tree-box{fill:rgba(255,255,255,.045);stroke:rgba(255,255,255,.17);stroke-width:1}
+.csl-tree-node.is-path .csl-tree-box{stroke:rgba(111,211,226,.85);fill:rgba(95,198,216,.13)}
+.csl-tree-label{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;padding:4px 6px;text-align:center;overflow:hidden}
+.csl-tree-name{color:#e9f2f5;font-weight:600;font-size:12px;line-height:1.3;font-family:inherit;letter-spacing:.005em}
+.csl-tree-label small{margin-top:2px;max-width:100%;color:#93a4ae;font-size:10.5px;line-height:1.3;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 时序图：点消息看细节。 */
+.csl-sq{margin-top:10px}
+.csl-sq-head{display:flex;margin-bottom:2px}
+.csl-sq-actor{display:flex;flex:1 1 0;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:0 4px;text-align:center}
+.csl-sq-actor b{max-width:100%;color:#eaf4f8;font-weight:600;font-size:12.5px;line-height:1.4;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csl-sq-actor span{max-width:100%;color:#8496a1;font-size:10.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csl-sq-body{position:relative;margin-top:6px;border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08)}
+.csl-sq-life{position:absolute;top:0;bottom:0;width:1px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.16),rgba(255,255,255,.03));transform:translateX(-50%)}
+.csl-sq-msg{position:relative;display:block;width:100%;height:56px;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.csl-sq-line{position:absolute;top:29px;height:0;border-top:2px solid var(--tone);opacity:.85}
+.csl-sq-line:after{content:"";position:absolute;top:-4.6px;right:-1px;border:4.6px solid transparent;border-left:7px solid var(--tone)}
+.csl-sq-line.is-reverse:after{right:auto;left:-1px;border-left:0;border-right:7px solid var(--tone)}
+.csl-sq-line.is-dashed{border-top-style:dashed}
+.csl-sq-line.is-self{border-top-style:dotted;opacity:.6}
+.csl-sq-line.is-self:after{display:none}
+.csl-sq-label{position:absolute;top:8px;max-width:46%;transform:translateX(-50%);padding:1px 6px;border-radius:5px;background:#1b2126;color:#dfe9ee;font-weight:500;font-size:11.5px;line-height:1.55;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csl-sq-msg:hover .csl-sq-label{color:#f2fdff;background:#233038}
+.csl-sq-msg.is-active .csl-sq-label{color:#f2fdff;background:#22323a;box-shadow:0 0 0 1px rgba(111,211,226,.4)}
+.csl-sq-msg.is-active .csl-sq-line{opacity:1;border-top-width:2.5px}
+.csl-sq-detail{margin-top:10px;padding:8px 11px;border-radius:8px;border-left:2px solid var(--csl-a);background:rgba(255,255,255,.04)}
+.csl-sq-detail-step{display:inline-block;margin-right:8px;color:#8cdeea;font-weight:650;font-size:10.5px;line-height:1.6;font-family:inherit;letter-spacing:.06em}
+.csl-sq-detail b{color:#eef7fa;font-weight:600;font-size:12px;line-height:1.5;font-family:inherit}
+.csl-sq-detail p{margin:3px 0 0;color:#c7d3da;font-size:12.5px;line-height:1.62}
+.csl-sq-hint{margin-top:8px;color:#7f919c;font-size:11px;line-height:1.5;text-align:right}
+
+/* 代码：步骤高亮 + 行注。 */
+.csl-code-steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+.csl-code-step{padding:3px 9px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.03);color:#c3d0d8;font-weight:600;font-size:11px;line-height:1.6;font-family:inherit;cursor:pointer}
+.csl-code-step:hover{background:rgba(95,198,216,.12);border-color:rgba(95,198,216,.4)}
+.csl-code-step.is-active{background:rgba(95,198,216,.18);border-color:rgba(111,211,226,.65);color:#eafcff}
+.csl-code{margin-top:8px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:#12171a;overflow:auto;max-height:430px}
+.csl-code-line{display:grid;grid-template-columns:38px minmax(0,1fr);align-items:start;min-height:21px}
+.csl-code-line.has-note{grid-template-columns:38px minmax(0,1fr) minmax(90px,32%)}
+.csl-code-no{position:sticky;left:0;padding:2px 8px 2px 0;background:#12171a;color:#5f717c;font:11px/1.65 "Cascadia Mono",Consolas,monospace;text-align:right;user-select:none}
+.csl-code-line code{display:block;padding:2px 12px;color:#dce6ea;font:12px/1.65 "Cascadia Mono","SFMono-Regular",Consolas,monospace;white-space:pre;tab-size:2}
+.csl-code-line.is-hot{background:rgba(95,198,216,.13);box-shadow:inset 2px 0 0 #6fd3e2}
+.csl-code-note{padding:3px 8px;border-left:1px solid rgba(255,255,255,.07);color:#93a5af;font-size:11px;line-height:1.5;font-family:inherit}
+.csl-code-note.tone-b{color:#e6bf8d}.csl-code-note.tone-c{color:#c3b0ee}.csl-code-note.tone-d{color:#8fe0bd}.csl-code-note.tone-e{color:#f0a9b6}
+.csl-code-explain{margin-top:9px;padding:8px 11px;border-radius:8px;border:1px solid rgba(95,198,216,.2);background:rgba(95,198,216,.08)}
+.csl-code-explain b{color:#8cdeea;font:650 11px/1.5 "Cascadia Mono",Consolas,monospace}
+.csl-code-explain p{margin:3px 0 0;color:#d3e0e6;font-size:12.5px;line-height:1.65}
+
+/* 原图与前后对比。 */
+.csl-img-frame{position:relative;margin-top:10px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:#12171a;overflow:hidden}
+.csl-img-frame img,.csl-img-compare-frame img{display:block;width:100%;height:auto}
+.csl-img-missing{padding:26px 14px;background:rgba(255,255,255,.03);color:#93a5af;font-size:12px;text-align:center}
+.csl-img-hotspot{position:absolute;width:22px;height:22px;padding:0;transform:translate(-50%,-50%);border:1.5px solid rgba(255,255,255,.85);border-radius:50%;background:rgba(15,20,23,.7);color:#f4fbfd;font:650 11px/1 "Cascadia Mono",Consolas,monospace;cursor:pointer;backdrop-filter:blur(2px)}
+.csl-img-hotspot.is-active{background:#5fc6d8;border-color:#f4fbfd;color:#082a30;box-shadow:0 0 0 4px rgba(95,198,216,.25)}
+.csl-img-spotnote{margin-top:8px;padding:8px 11px;border-radius:8px;border-left:2px solid var(--csl-a);background:rgba(255,255,255,.04)}
+.csl-img-spotnote b{color:#e8f4f8;font-weight:600;font-size:12px;line-height:1.5;font-family:inherit}
+.csl-img-spotnote p{margin:2px 0 0;color:#c8d4db;font-size:12.5px;line-height:1.62}
+.csl-img-spothint{margin-top:6px;color:#83959f;font-size:11px;line-height:1.5}
+.csl-img-caption{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;margin-top:8px;color:#aebbc3;font-size:12px;line-height:1.6}
+.csl-img-caption small{color:#7f919c;font-size:10.5px}
+.csl-img-compare{margin-top:10px}
+.csl-img-compare-frame{position:relative;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:#12171a;overflow:hidden}
+.csl-img-compare-frame .is-before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.csl-img-divider{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.9);transform:translateX(-1px);pointer-events:none;box-shadow:0 0 8px rgba(0,0,0,.5)}
+    .csl-img-corner{position:absolute;bottom:8px;padding:1px 7px;border-radius:5px;background:rgba(10,14,16,.62);color:#e9f2f5;font-weight:600;font-size:10.5px;line-height:1.6;font-family:inherit;letter-spacing:.04em}
+.csl-img-corner.is-left{left:8px}
+.csl-img-corner.is-right{right:8px}
+.csl-img-split{display:block;width:100%;margin-top:8px;accent-color:#5fc6d8}
+
+/* 声明式手绘图。 */
+.csl-cu-frame{margin-top:10px;padding:6px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.022);overflow:hidden}
+.csl-cu-svg{display:block;width:100%;height:auto}
+.csl-cu-box{fill:rgba(255,255,255,.04);stroke:var(--tone);stroke-width:1.2}
+.csl-cu-line{fill:none;stroke:var(--tone);stroke-width:1.6}
+.csl-cu-line.is-dashed{stroke-dasharray:5 4}
+.csl-cu-text{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;padding:4px;text-align:center;overflow:hidden}
+.csl-cu-text span{color:#eaf3f6;font-weight:600;font-size:12px;line-height:1.3;font-family:inherit}
+.csl-cu-text small{margin-top:1px;color:var(--tone);font-size:10.5px;line-height:1.3;font-family:inherit}
+.csl-cu-label{fill:#dbe7ec;font-weight:600}
+.csl-cu-label.tone-a{fill:#8cdcea}.csl-cu-label.tone-b{fill:#f0c490}.csl-cu-label.tone-c{fill:#c9b6f2}.csl-cu-label.tone-d{fill:#9be8c8}.csl-cu-label.tone-e{fill:#f4b3bf}
+.csl-cu-arrowlabel{fill:#c9d7de;font-weight:600;font-size:11px;font-family:inherit}
+
+/* 自定义 HTML：沙箱。 */
+.csl-html-frame{display:block;width:100%;margin-top:10px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:#12171a}
+.csl-html-hint{margin-top:6px;color:#7f919c;font-size:11px}
+
 @media (max-width:680px){
   .csl-paper{padding:22px 18px 34px}
   .csl-title{font-size:25px}
@@ -481,6 +638,18 @@ function createPlugin(require) {
   .csl-cmp-table thead th,.csl-cmp-table td,.csl-cmp-table tbody th{padding:7px 8px}
   .csl-labv-panel{flex:1 1 120px;min-width:118px}
   .csl-labv-bars{gap:18px}
+  .csl-mx-panel{flex-basis:100%;min-width:0}
+  .csl-mx-cell{min-height:27px;font-size:11.5px}
+  .csl-mem-row{grid-template-columns:44px minmax(0,1fr) 44px}
+  .csl-mem-addr{font-size:10px}
+  .csl-code-line.has-note{grid-template-columns:34px minmax(0,1fr)}
+  .csl-code-note{display:none}
+  .csl-sq-actor b{font-size:11.5px}
+  .csl-sq-actor span{display:none}
+  .csl-sq-label{max-width:52%;font-size:10.5px}
+  .csl-sq-hint{text-align:left}
+  .csl-plot-readout-x{font-size:11px}
+  .csl-tree-label small{display:none}
 }
 `;
   const CSS_FINAL = CSS + CSS_VISUAL;
@@ -839,7 +1008,7 @@ function createPlugin(require) {
     else if (lowCount) status = '暗部剪切：有 ' + lowCount + ' 个暗部色块被压成纯黑（0），阴影里的差异消失。';
     else status = '五个色块都在 0–255 之间：高光与暗部细节都还保留着。';
     const p = ((ev + 3) / 6 * 100).toFixed(2) + '%';
-    return h('section', { className: 'csl-lab', 'aria-label': config.title || '曝光模拟器' },
+    return h('section', { className: 'csl-lab', 'data-visual': 'lab', 'aria-label': config.title || '交互实验' },
       h('div', { className: 'csl-lab-head' },
         h('div', { className: 'csl-lab-heading' },
           h('div', { className: 'csl-lab-badge' }, h(Icon, { name: 'sliders', size: 18 })),
@@ -957,6 +1126,7 @@ function createPlugin(require) {
   }
 
   const VISUAL_TONES = ['compute', 'io', 'wait', 'system', 'done', 'idle'];
+  const TONE_HEX = { a: '#5fc6d8', b: '#e0a45e', c: '#a78ce8', d: '#5fd3a5', e: '#ea7f95' };
   const LAB_KINDS = ['source', 'gaussian', 'bilateral', 'median', 'box', 'sharpen'];
   const LAB_KIND_LABEL = { source: '带噪图像', gaussian: '高斯滤波', bilateral: '双边滤波', median: '中值滤波', box: '均值滤波', sharpen: '锐化' };
   function cleanText(value, max) {
@@ -967,11 +1137,35 @@ function createPlugin(require) {
     const number = Number(value);
     return Number.isFinite(number) ? number : NaN;
   }
+  const VISUAL_TONE_KEYS = ['a', 'b', 'c', 'd', 'e'];
+  const VISUAL_TITLES = {
+    timeline: '跟着时间看一遍', flow: '把过程拆成几站', compare: '放在一起对比',
+    matrix: '把数字摊开看', plot: '把关系画成曲线', memory: '地址空间地图',
+    tree: '层级与归属', sequence: '谁和谁在交互', code: '逐行读代码',
+    image: '看原图', custom: '手绘图解', html: '自定义图解',
+  };
+  function arrayOf(value) { return Array.isArray(value) ? value : []; }
+  function boundedInt(value, min, max, fallback) {
+    const number = Math.round(finiteNumber(value));
+    if (!Number.isFinite(number)) return fallback;
+    return Math.max(min, Math.min(max, number));
+  }
+  function tonePick(value, fallback) {
+    const tone = String(value || '').toLowerCase();
+    return VISUAL_TONE_KEYS.includes(tone) ? tone : fallback;
+  }
+  function imageRef(value, max) {
+    const raw = cleanText(value, max || 400).replace(/\\/g, '/');
+    if (!raw) return '';
+    if (/^https:\/\//i.test(raw)) return raw;
+    if (!/^[a-z0-9._-][a-z0-9._/-]*\.(?:png|jpe?g|gif|webp|svg)$/i.test(raw)) return '';
+    return raw.replace(/^\/+/, '');
+  }
   // 模型偶尔会带一点多余字段或缺字段；图示解析必须宽容，但不能把无效坐标或未知类型交给 React 渲染。
   function normalizeVisual(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const type = String(raw.type || '').toLowerCase();
-    const title = cleanText(raw.title, 90) || (type === 'timeline' ? '跟着时间看一遍' : type === 'flow' ? '把过程拆成几站' : '放在一起对比');
+    const title = cleanText(raw.title, 90) || VISUAL_TITLES[type] || '图解';
     const lead = cleanText(raw.lead || raw.hint, 180);
     if (type === 'timeline') {
       const max = finiteNumber(raw.max);
@@ -1117,6 +1311,290 @@ function createPlugin(require) {
         controls, panels, weights, seed: Number.isFinite(seedNumber) ? Math.abs(Math.round(seedNumber)) % 2147483647 : 7,
       };
     }
+    if (type === 'matrix') {
+      const panels = [];
+      for (const rawPanel of arrayOf(raw.panels).slice(0, 3)) {
+        if (!rawPanel || typeof rawPanel !== 'object') continue;
+        const rows = [];
+        for (const rawRow of arrayOf(rawPanel.rows || rawPanel.cells).slice(0, 12)) {
+          const cells = arrayOf(rawRow).slice(0, 16).map((cell) => (
+            typeof cell === 'number' ? compactNumber(cell) : cleanText(cell, 12)
+          ));
+          if (cells.length) rows.push(cells);
+        }
+        if (!rows.length) continue;
+        const width = Math.max.apply(null, rows.map((row) => row.length));
+        rows.forEach((row) => { while (row.length < width) row.push(''); });
+        const windowRaw = rawPanel.highlight || rawPanel.window;
+        let highlight = null;
+        if (windowRaw && typeof windowRaw === 'object') {
+          const row = boundedInt(windowRaw.row != null ? windowRaw.row : windowRaw.r, 0, rows.length - 1, 0);
+          const col = boundedInt(windowRaw.col != null ? windowRaw.col : windowRaw.c, 0, width - 1, 0);
+          const spanRow = boundedInt(windowRaw.h || windowRaw.height, 1, rows.length - row, 1);
+          const spanCol = boundedInt(windowRaw.w || windowRaw.width, 1, width - col, 1);
+          highlight = { row, col, h: spanRow, w: spanCol, label: cleanText(windowRaw.label, 34) };
+        }
+        panels.push({
+          label: cleanText(rawPanel.label, 28),
+          rows, highlight,
+          note: cleanText(rawPanel.note, 100),
+          heat: rawPanel.heat !== false,
+        });
+      }
+      if (!panels.length) return null;
+      const outputRaw = raw.output;
+      const output = outputRaw && typeof outputRaw === 'object' && (outputRaw.value != null || outputRaw.label)
+        ? {
+          label: cleanText(outputRaw.label, 36) || '结果',
+          value: cleanText(outputRaw.value, 40),
+          note: cleanText(outputRaw.note, 110),
+        } : null;
+      return { type: 'matrix', title, lead, panels, output, note: cleanText(raw.note, 140) };
+    }
+    if (type === 'plot') {
+      const xRaw = raw.x && typeof raw.x === 'object' ? raw.x : {};
+      const yRaw = raw.y && typeof raw.y === 'object' ? raw.y : {};
+      const rangeOf = (source) => {
+        const min = finiteNumber(source.min), max = finiteNumber(source.max);
+        return Number.isFinite(min) && Number.isFinite(max) && max > min ? { min, max } : null;
+      };
+      const curves = [];
+      for (const rawCurve of arrayOf(raw.curves).slice(0, 4)) {
+        if (!rawCurve || typeof rawCurve !== 'object') continue;
+        const expr = cleanText(rawCurve.expr || rawCurve.f, 160).replace(/\s+/g, '');
+        const points = [];
+        for (const point of arrayOf(rawCurve.points).slice(0, 240)) {
+          if (!Array.isArray(point)) continue;
+          const px = finiteNumber(point[0]), py = finiteNumber(point[1]);
+          if (Number.isFinite(px) && Number.isFinite(py)) points.push([px, py]);
+        }
+        if (!expr && points.length < 2) continue;
+        curves.push({
+          label: cleanText(rawCurve.label, 28) || ('曲线 ' + (curves.length + 1)),
+          expr: expr || '', points,
+          tone: tonePick(rawCurve.tone, VISUAL_TONE_KEYS[curves.length % 3]),
+          dashed: Boolean(rawCurve.dashed),
+        });
+      }
+      if (!curves.length) return null;
+      const markers = [];
+      for (const rawMarker of arrayOf(raw.markers || raw.points).slice(0, 12)) {
+        const x = finiteNumber(rawMarker && (rawMarker.x != null ? rawMarker.x : rawMarker[0]));
+        const y = finiteNumber(rawMarker && (rawMarker.y != null ? rawMarker.y : rawMarker[1]));
+        if (Number.isFinite(x) && Number.isFinite(y)) markers.push({ x, y, label: cleanText(rawMarker.label, 28) });
+      }
+      return {
+        type: 'plot', title, lead, curves, markers,
+        x: { label: cleanText(xRaw.label, 24) || 'x', min: rangeOf(xRaw) ? rangeOf(xRaw).min : NaN, max: rangeOf(xRaw) ? rangeOf(xRaw).max : NaN },
+        y: { label: cleanText(yRaw.label, 24) || 'y', min: rangeOf(yRaw) ? rangeOf(yRaw).min : NaN, max: rangeOf(yRaw) ? rangeOf(yRaw).max : NaN },
+        readout: raw.readout !== false,
+        note: cleanText(raw.note, 140),
+      };
+    }
+    if (type === 'memory') {
+      const blocks = [];
+      for (const rawBlock of arrayOf(raw.blocks).slice(0, 10)) {
+        if (!rawBlock || typeof rawBlock !== 'object') continue;
+        const label = cleanText(rawBlock.label, 30);
+        if (!label) continue;
+        const size = finiteNumber(rawBlock.size);
+        blocks.push({
+          label,
+          size: Number.isFinite(size) && size > 0 ? Math.min(40, Math.max(0.6, size)) : 1,
+          tone: tonePick(rawBlock.tone, 'a'),
+          from: cleanText(rawBlock.from, 18),
+          to: cleanText(rawBlock.to, 18),
+          note: cleanText(rawBlock.note || rawBlock.sub, 90),
+        });
+      }
+      if (blocks.length < 2) return null;
+      return {
+        type: 'memory', title, lead, blocks,
+        unit: cleanText(raw.unit, 12),
+        note: cleanText(raw.note, 140),
+      };
+    }
+    if (type === 'tree') {
+      const nodes = [];
+      const seen = new Set();
+      for (const rawNode of arrayOf(raw.nodes).slice(0, 40)) {
+        if (!rawNode || typeof rawNode !== 'object') continue;
+        let id = cleanText(rawNode.id, 24) || ('n' + nodes.length);
+        if (seen.has(id)) id = id + '-' + nodes.length;
+        seen.add(id);
+        nodes.push({
+          id,
+          label: cleanText(rawNode.label, 28) || id,
+          parent: cleanText(rawNode.parent, 24),
+          note: cleanText(rawNode.note, 80),
+          tone: tonePick(rawNode.tone, 'a'),
+        });
+      }
+      if (nodes.length < 2) return null;
+      const known = new Set(nodes.map((node) => node.id));
+      nodes.forEach((node) => {
+        if (!node.parent || node.parent === node.id) { node.parent = ''; return; }
+        if (!known.has(node.parent)) { node.parent = ''; return; }
+        let cursor = node.parent, guard = 0;
+        while (cursor && guard < 20) { if (cursor === node.id) { node.parent = ''; break; } const next = nodes.find((item) => item.id === cursor); cursor = next ? next.parent : ''; guard += 1; }
+      });
+      const path = arrayOf(raw.path).map((item) => cleanText(item, 24)).filter((id) => known.has(id));
+      return { type: 'tree', title, lead, nodes, path, note: cleanText(raw.note, 140) };
+    }
+    if (type === 'sequence') {
+      const actors = [];
+      for (const rawActor of arrayOf(raw.actors).slice(0, 5)) {
+        const name = typeof rawActor === 'string' ? cleanText(rawActor, 18) : cleanText(rawActor && (rawActor.name || rawActor.label), 18);
+        if (!name) continue;
+        actors.push({
+          name,
+          sub: typeof rawActor === 'object' ? cleanText(rawActor.sub || rawActor.role, 22) : '',
+          tone: tonePick(typeof rawActor === 'object' ? rawActor.tone : '', VISUAL_TONE_KEYS[actors.length % 5]),
+        });
+      }
+      if (actors.length < 2) return null;
+      const messages = [];
+    const findActor = (value) => {
+      // 同时接受角色下标（规范写法）与角色名（旧稿兼容）。
+      if (Number.isInteger(value) && value >= 0 && value < actors.length) return value;
+      const name = cleanText(value, 18);
+      return actors.findIndex((actor) => actor.name === name);
+    };
+      for (const rawMessage of arrayOf(raw.messages).slice(0, 14)) {
+        if (!rawMessage || typeof rawMessage !== 'object') continue;
+        const from = findActor(rawMessage.from);
+        const to = findActor(rawMessage.to);
+        if (from < 0 || to < 0) continue;
+        messages.push({
+          from, to,
+          label: cleanText(rawMessage.label, 36) || '消息',
+          detail: cleanText(rawMessage.detail || rawMessage.note, 160),
+          tone: tonePick(rawMessage.tone, 'a'),
+          dashed: Boolean(rawMessage.dashed),
+        });
+      }
+      if (!messages.length) return null;
+      return { type: 'sequence', title, lead, actors, messages, note: cleanText(raw.note, 140) };
+    }
+    if (type === 'code') {
+      const code = String(raw.code == null ? '' : raw.code).replace(/\r\n?/g, '\n').slice(0, 6000);
+      if (!code.trim()) return null;
+      const lines = code.split('\n').slice(0, 80);
+      const start = boundedInt(raw.start || raw.startLine, 1, 9999, 1);
+      const notes = [];
+      for (const rawNote of arrayOf(raw.lines).slice(0, 80)) {
+        const n = boundedInt(rawNote && rawNote.n, start, start + lines.length - 1, 0);
+        if (!n) continue;
+        notes.push({ n, note: cleanText(rawNote.note || rawNote.text, 120), tone: tonePick(rawNote.tone, 'a') });
+      }
+      const steps = [];
+      for (const rawStep of arrayOf(raw.steps).slice(0, 8)) {
+        if (!rawStep || typeof rawStep !== 'object') continue;
+        const stepLines = arrayOf(rawStep.lines || rawStep.n)
+          .map((value) => boundedInt(value, start, start + lines.length - 1, 0))
+          .filter((value, index, list) => value && list.indexOf(value) === index);
+        if (!stepLines.length) continue;
+        steps.push({ lines: stepLines, label: cleanText(rawStep.label, 26) || ('步骤 ' + (steps.length + 1)), note: cleanText(rawStep.note, 180) });
+      }
+      return { type: 'code', title, lead, lang: cleanText(raw.lang, 16), lines, start, notes, steps, note: cleanText(raw.note, 140) };
+    }
+    if (type === 'image') {
+      const ref = imageRef(raw.ref || raw.file || raw.path, 300);
+      const src = cleanText(raw.src || raw.url, 500);
+      const compareRaw = raw.compare;
+      let compare = null;
+      if (compareRaw && typeof compareRaw === 'object') {
+        const before = imageRef(compareRaw.before || compareRaw.left, 300);
+        const after = imageRef(compareRaw.after || compareRaw.right, 300);
+        if (before && after) {
+          compare = {
+            before, after,
+            beforeLabel: cleanText(compareRaw.beforeLabel, 20) || '前',
+            afterLabel: cleanText(compareRaw.afterLabel, 20) || '后',
+          };
+        }
+      }
+      const hotspots = [];
+      for (const rawSpot of arrayOf(raw.hotspots).slice(0, 8)) {
+        const x = finiteNumber(rawSpot && rawSpot.x), y = finiteNumber(rawSpot && rawSpot.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+        hotspots.push({
+          x: Math.max(0, Math.min(100, x)), y: Math.max(0, Math.min(100, y)),
+          label: cleanText(rawSpot.label, 30) || String(hotspots.length + 1),
+          note: cleanText(rawSpot.note, 200),
+        });
+      }
+      if (!compare && !(ref || /^https:\/\//i.test(src))) return null;
+      return {
+        type: 'image', title, lead, ref, src: /^https:\/\//i.test(src) ? src : '', compare, hotspots,
+        alt: cleanText(raw.alt, 120) || title,
+        caption: cleanText(raw.caption, 180),
+        credit: cleanText(raw.credit || raw.source, 90),
+        note: cleanText(raw.note, 140),
+      };
+    }
+    if (type === 'custom') {
+      const width = Math.max(160, Math.min(720, finiteNumber(raw.width) || 360));
+      const height = Math.max(100, Math.min(720, finiteNumber(raw.height) || 220));
+      const shapes = [];
+      const coord = (value, max) => {
+        const number = finiteNumber(value);
+        return Number.isFinite(number) ? Math.max(-40, Math.min(max + 40, number)) : 0;
+      };
+      for (const rawShape of arrayOf(raw.shapes).slice(0, 60)) {
+        if (!rawShape || typeof rawShape !== 'object') continue;
+        const kind = String(rawShape.kind || rawShape.type || '').toLowerCase();
+        const tone = tonePick(rawShape.tone, 'a');
+        if (kind === 'box' || kind === 'rect' || kind === 'ellipse') {
+          const isEllipse = kind === 'ellipse';
+          shapes.push({
+            kind: isEllipse ? 'ellipse' : 'box', tone,
+            x: coord(rawShape.x, width), y: coord(rawShape.y, height),
+            w: Math.max(8, coord(rawShape.w || rawShape.width, width)), h: Math.max(8, coord(rawShape.h || rawShape.height, height)),
+            label: cleanText(rawShape.label, 40), sub: cleanText(rawShape.sub, 60),
+          });
+          continue;
+        }
+        if (kind === 'arrow' || kind === 'line') {
+          const from = arrayOf(rawShape.from), to = arrayOf(rawShape.to);
+          if (from.length < 2 || to.length < 2) continue;
+          shapes.push({
+            kind, tone, dashed: Boolean(rawShape.dashed),
+            x1: coord(from[0], width), y1: coord(from[1], height),
+            x2: coord(to[0], width), y2: coord(to[1], height),
+            bend: finiteNumber(rawShape.bend) || 0,
+            label: cleanText(rawShape.label, 40),
+          });
+          continue;
+        }
+        if (kind === 'text' || kind === 'label') {
+          const text = cleanText(rawShape.text || rawShape.label, 80);
+          if (!text) continue;
+          shapes.push({
+            kind: 'text', tone, text,
+            x: coord(rawShape.x, width), y: coord(rawShape.y, height),
+            size: boundedInt(rawShape.size, 8, 28, 12),
+            anchor: rawShape.anchor === 'middle' || rawShape.anchor === 'end' ? rawShape.anchor : 'start',
+          });
+        }
+      }
+      if (!shapes.length) return null;
+      return {
+        type: 'custom', title, lead, width, height, shapes,
+        caption: cleanText(raw.caption, 180),
+        note: cleanText(raw.note, 140),
+      };
+    }
+    if (type === 'html') {
+      const html = String(raw.html == null ? '' : raw.html).slice(0, 40000);
+      if (html.trim().length < 20) return null;
+      return {
+        type: 'html', title, lead, html,
+        height: boundedInt(raw.height, 200, 900, 380),
+        caption: cleanText(raw.caption, 180),
+        note: cleanText(raw.note, 140),
+      };
+    }
     return null;
   }
   function timelineActiveRows(track, at, max) {
@@ -1176,7 +1654,12 @@ function createPlugin(require) {
   }
   function VisualHeader(props) {
     const visual = props.visual;
-    const badges = { timeline: '可拖动时间轴', flow: '点击流程图', compare: '对比表', lab: '可拖动参数实验' };
+    const badges = {
+      timeline: '可拖动时间轴', flow: '点击流程图', compare: '对比表', lab: '可拖动参数实验',
+      matrix: '矩阵观察窗', plot: '函数曲线 · 移动读数', memory: '地址空间地图',
+      tree: '层级结构', sequence: '交互时序', code: '逐行讲解', image: '原图 · 可点',
+      custom: '手绘图解', html: '自定义 HTML',
+    };
     return h('header', { className: 'csl-visual-head' },
       h('div', { className: 'csl-visual-badge' }, badges[visual.type] || '图解'),
       h('h3', { className: 'csl-visual-title' }, renderRich(visual.title || '', 'visualtitle')),
@@ -1452,7 +1935,7 @@ function createPlugin(require) {
       const d = neighbor.gray - visual.weights.center;
       return Number.isFinite(sigma) ? Math.exp(-(d * d) / (2 * sigma * sigma)) : 0;
     }) : null;
-    return h('div', { className: 'csl-visual csl-labv' },
+  return h('div', { className: 'csl-visual csl-labv', 'data-visual': 'lab' },
       h(VisualHeader, { visual }),
       h('div', { className: 'csl-labv-controls', role: 'group', 'aria-label': '实验参数' }, visual.controls.map(control => {
         const value = values[control.id];
@@ -1486,6 +1969,581 @@ function createPlugin(require) {
         })),
         visual.weights.note ? h('div', { className: 'csl-labv-note' }, renderRich(visual.weights.note, 'labnote')) : null) : null);
   }
+  function pictureSrc(ref) {
+    const raw = String(ref || '').trim();
+    if (!raw) return '';
+    if (/^https:\/\//i.test(raw)) return raw;
+    return figureSrc(raw);
+  }
+
+  // 函数图只接受白名单字符，再用调度场算法编译成后缀表达式；宁可少画一条线，也不 eval 模型给的字符串。
+  const PLOT_FUNCS = {
+    sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
+    exp: Math.exp, log: Math.log10, ln: Math.log, sqrt: Math.sqrt, abs: Math.abs,
+    floor: Math.floor, ceil: Math.ceil, round: Math.round,
+  };
+  function compilePlotExpr(expr) {
+    const clean = String(expr || '').replace(/\s+/g, '');
+    if (!clean || clean.length > 160 || !/^[0-9A-Za-z_+\-*/^().]+$/.test(clean)) return null;
+    const tokens = clean.match(/\d+(?:\.\d+)?|\.\d+|[A-Za-z_][A-Za-z0-9_]*|\*\*|[-+*/^()]/g) || [];
+    if (tokens.join('') !== clean) return null;
+    const out = [];
+    const ops = [];
+    const precedence = { '+': 1, '-': 1, '*': 2, '/': 2, '^': 3, 'u-': 4 };
+    const pushOp = (op) => {
+      while (ops.length) {
+        const top = ops[ops.length - 1];
+        if (top === '(') break;
+        const topPrec = precedence[top];
+        if (!topPrec) break;
+        if (op === '^' ? topPrec > precedence[op] : topPrec >= precedence[op]) out.push(ops.pop());
+        else break;
+      }
+      ops.push(op);
+    };
+    let expectValue = true;
+    for (let index = 0; index < tokens.length; index += 1) {
+      const token = tokens[index];
+      if (/^\d/.test(token) || (token[0] === '.' && token.length > 1)) {
+        const value = Number(token);
+        if (!Number.isFinite(value)) return null;
+        out.push(value);
+        expectValue = false;
+        continue;
+      }
+      if (/^[A-Za-z_]/.test(token)) {
+        if (PLOT_FUNCS[token]) { ops.push(token); expectValue = true; continue; }
+        if (token === 'x') { out.push('x'); expectValue = false; continue; }
+        if (token === 'pi') { out.push(Math.PI); expectValue = false; continue; }
+        if (token === 'e') { out.push(Math.E); expectValue = false; continue; }
+        return null;
+      }
+      if (token === '(') { ops.push('('); expectValue = true; continue; }
+      if (token === ')') {
+        while (ops.length && ops[ops.length - 1] !== '(') out.push(ops.pop());
+        if (!ops.length) return null;
+        ops.pop();
+        if (ops.length && PLOT_FUNCS[ops[ops.length - 1]]) out.push(ops.pop());
+        expectValue = false;
+        continue;
+      }
+      if (token === '**') { pushOp('^'); expectValue = true; continue; }
+      if (token === '-' && expectValue) { ops.push('u-'); continue; }
+      if (precedence[token]) { pushOp(token); expectValue = true; continue; }
+      return null;
+    }
+    while (ops.length) {
+      const op = ops.pop();
+      if (op === '(') return null;
+      out.push(op);
+    }
+    if (out.length < 2) return null;
+    return (x) => {
+      const stack = [];
+      for (let index = 0; index < out.length; index += 1) {
+        const token = out[index];
+        if (typeof token === 'number') { stack.push(token); continue; }
+        if (token === 'x') { stack.push(x); continue; }
+        if (token === 'u-') { stack.push(-stack.pop()); continue; }
+        if (PLOT_FUNCS[token]) {
+          const value = stack.pop();
+          if (!Number.isFinite(value)) return NaN;
+          const result = PLOT_FUNCS[token](value);
+          if (!Number.isFinite(result)) return NaN;
+          stack.push(result);
+          continue;
+        }
+        const right = stack.pop();
+        const left = stack.pop();
+        if (left === undefined || right === undefined) return NaN;
+        let result;
+        if (token === '+') result = left + right;
+        else if (token === '-') result = left - right;
+        else if (token === '*') result = left * right;
+        else if (token === '/') result = left / right;
+        else if (token === '^') result = Math.pow(left, right);
+        else return NaN;
+        if (!Number.isFinite(result)) return NaN;
+        stack.push(result);
+      }
+      return stack.length === 1 && Number.isFinite(stack[0]) ? stack[0] : NaN;
+    };
+  }
+  function plotTicks(min, max, count) {
+    const span = max - min;
+    if (!(span > 0)) return [min];
+    const rough = span / count;
+    const magnitude = Math.pow(10, Math.floor(Math.log10(rough)));
+    const normalized = rough / magnitude;
+    const step = (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10) * magnitude;
+    const start = Math.ceil(min / step) * step;
+    const ticks = [];
+    for (let value = start; value <= max + step * 0.001 && ticks.length < 14; value += step) {
+      ticks.push(Math.round(value / step) * step);
+    }
+    return ticks;
+  }
+  function plotTickText(value) {
+    if (!Number.isFinite(value)) return '';
+    const abs = Math.abs(value);
+    if (abs !== 0 && (abs >= 100000 || abs < 0.001)) return value.toExponential(1);
+    return String(Math.round(value * 1000) / 1000);
+  }
+  function MatrixVisual(props) {
+    const visual = props.visual;
+    return h('section', { className: 'csl-visual csl-visual-matrix', 'data-visual': 'matrix' },
+      h(VisualHeader, { visual }),
+      h('div', { className: 'csl-mx-panels' }, visual.panels.map((panel, panelIndex) => {
+        let min = Infinity;
+        let max = -Infinity;
+        panel.rows.forEach((row) => row.forEach((cell) => {
+          const value = Number(cell);
+          if (cell !== '' && Number.isFinite(value)) { min = Math.min(min, value); max = Math.max(max, value); }
+        }));
+        const heat = panel.heat && Number.isFinite(min) && max > min;
+        const cols = panel.rows[0].length;
+        return h('div', { key: panelIndex, className: 'csl-mx-panel' },
+          panel.label ? h('div', { className: 'csl-mx-plabel' }, renderRich(panel.label, 'mxlabel' + panelIndex)) : null,
+          h('div', { className: 'csl-mx-grid', style: { gridTemplateColumns: 'repeat(' + cols + ', minmax(38px, 1fr))' } },
+            panel.rows.map((row, rowIndex) => row.map((cell, colIndex) => {
+              const numeric = cell !== '' && Number.isFinite(Number(cell));
+              const ratio = heat && numeric ? (Number(cell) - min) / (max - min) : 0;
+              const inWindow = Boolean(panel.highlight)
+                && rowIndex >= panel.highlight.row && rowIndex < panel.highlight.row + panel.highlight.h
+                && colIndex >= panel.highlight.col && colIndex < panel.highlight.col + panel.highlight.w;
+              const isHeader = rowIndex === 0;
+              return h('span', {
+                key: rowIndex + '-' + colIndex,
+                className: 'csl-mx-cell' + (inWindow ? ' is-window' : '') + (isHeader ? ' is-head' : '') + (numeric ? ' is-num' : ''),
+                style: heat && numeric ? { background: 'rgba(95,198,216,' + (0.05 + ratio * 0.42).toFixed(3) + ')' } : null,
+                title: cell || undefined,
+              }, cell || '·');
+            }))),
+          panel.highlight ? h('div', { className: 'csl-mx-windowlabel' },
+            h('i', { 'aria-hidden': true }),
+            panel.highlight.label || ('关注区域：第 ' + (panel.highlight.row + 1) + ' 行起、第 ' + (panel.highlight.col + 1) + ' 列起')) : null,
+          panel.note ? h('div', { className: 'csl-mx-note' }, renderRich(panel.note, 'mxnote' + panelIndex)) : null);
+      })),
+      visual.output ? h('div', { className: 'csl-mx-output' },
+        h('span', { className: 'csl-mx-output-label' }, visual.output.label),
+        h('b', { className: 'csl-mx-output-value' }, visual.output.value || '—'),
+        visual.output.note ? h('span', { className: 'csl-mx-output-note' }, visual.output.note) : null) : null,
+      visual.note ? h('p', { className: 'csl-visual-note' }, renderRich(visual.note, 'mxbottom')) : null);
+  }
+
+  const PLOT_VIEW = { width: 720, height: 344, left: 54, right: 20, top: 16, bottom: 42 };
+  function PlotVisual(props) {
+    const visual = props.visual;
+    const [cursor, setCursor] = useState(null);
+    const plotWidth = PLOT_VIEW.width - PLOT_VIEW.left - PLOT_VIEW.right;
+    const plotHeight = PLOT_VIEW.height - PLOT_VIEW.top - PLOT_VIEW.bottom;
+    const compiled = visual.curves.map((curve) => ({
+      curve,
+      fn: curve.expr ? compilePlotExpr(curve.expr) : null,
+    }));
+    const xValues = [];
+    visual.curves.forEach((curve) => curve.points.forEach((point) => xValues.push(point[0])));
+    visual.markers.forEach((marker) => xValues.push(marker.x));
+    let minX = visual.x.min;
+    let maxX = visual.x.max;
+    if (!(Number.isFinite(minX) && Number.isFinite(maxX) && maxX > minX)) {
+      minX = xValues.length ? Math.min.apply(null, xValues) : 0;
+      maxX = xValues.length ? Math.max.apply(null, xValues) : 10;
+      if (!(maxX > minX)) maxX = minX + 1;
+      const pad = (maxX - minX) * 0.04;
+      minX -= pad;
+      maxX += pad;
+    }
+    const samples = compiled.map((item) => {
+      if (item.fn) {
+        const points = [];
+        for (let index = 0; index <= 260; index += 1) {
+          const x = minX + ((maxX - minX) * index) / 260;
+          points.push([x, item.fn(x)]);
+        }
+        return points;
+      }
+      return item.curve.points;
+    });
+    const yValues = [];
+    samples.forEach((points) => points.forEach((point) => { if (Number.isFinite(point[1])) yValues.push(point[1]); }));
+    visual.markers.forEach((marker) => yValues.push(marker.y));
+    let minY = visual.y.min;
+    let maxY = visual.y.max;
+    if (!(Number.isFinite(minY) && Number.isFinite(maxY) && maxY > minY)) {
+      if (!yValues.length) { minY = 0; maxY = 1; } else {
+        minY = Math.min.apply(null, yValues);
+        maxY = Math.max.apply(null, yValues);
+        if (!(maxY > minY)) maxY = minY + 1;
+        const pad = (maxY - minY) * 0.12;
+        minY -= pad;
+        maxY += pad;
+      }
+    }
+    const mapX = (x) => PLOT_VIEW.left + ((x - minX) / (maxX - minX)) * plotWidth;
+    const mapY = (y) => PLOT_VIEW.top + plotHeight - ((y - minY) / (maxY - minY)) * plotHeight;
+    const xTicks = plotTicks(minX, maxX, 6);
+    const yTicks = plotTicks(minY, maxY, 5);
+    const gap = (maxY - minY) * 1.6;
+    const paths = samples.map((points) => {
+      let line = '';
+      let previous = null;
+      points.forEach((point) => {
+        const y = point[1];
+        if (!Number.isFinite(y) || y < minY - (maxY - minY) * 4 || y > maxY + (maxY - minY) * 4) { previous = null; return; }
+        const px = mapX(point[0]);
+        const py = mapY(y);
+        if (previous == null || Math.abs(y - previous) > gap) line += 'M' + px.toFixed(1) + ' ' + py.toFixed(1);
+        else line += 'L' + px.toFixed(1) + ' ' + py.toFixed(1);
+        previous = y;
+      });
+      return line;
+    });
+    const readouts = cursor == null ? [] : compiled.map((item, index) => {
+      let y = NaN;
+      if (item.fn) y = item.fn(cursor);
+      else {
+        const points = samples[index];
+        let best = null;
+        points.forEach((point) => {
+          if (!Number.isFinite(point[1])) return;
+          if (!best || Math.abs(point[0] - cursor) < Math.abs(best[0] - cursor)) best = point;
+        });
+        y = best ? best[1] : NaN;
+      }
+      return { label: visual.curves[index].label, tone: visual.curves[index].tone, y };
+    });
+    const move = (event) => {
+      const rect = event.currentTarget.getBoundingClientRect();
+      if (!rect.width) return;
+      const local = ((event.clientX - rect.left) / rect.width) * PLOT_VIEW.width;
+      const ratio = Math.max(0, Math.min(1, (local - PLOT_VIEW.left) / plotWidth));
+      setCursor(minX + ratio * (maxX - minX));
+    };
+    const svg = h('svg', {
+      viewBox: '0 0 ' + PLOT_VIEW.width + ' ' + PLOT_VIEW.height,
+      className: 'csl-plot-svg', role: 'img', 'aria-label': visual.title,
+      onPointerMove: move, onPointerLeave: () => setCursor(null),
+    },
+    h('rect', { x: PLOT_VIEW.left, y: PLOT_VIEW.top, width: plotWidth, height: plotHeight, className: 'csl-plot-bg', rx: 8 }),
+    yTicks.map((tick, index) => h('g', { key: 'y' + index },
+      h('line', { x1: PLOT_VIEW.left, x2: PLOT_VIEW.width - PLOT_VIEW.right, y1: mapY(tick), y2: mapY(tick), className: 'csl-plot-grid' }),
+      h('text', { x: PLOT_VIEW.left - 9, y: mapY(tick) + 3.5, className: 'csl-plot-tick', textAnchor: 'end' }, plotTickText(tick)))),
+    xTicks.map((tick, index) => h('text', { key: 'x' + index, x: mapX(tick), y: PLOT_VIEW.height - PLOT_VIEW.bottom + 17, className: 'csl-plot-tick', textAnchor: 'middle' }, plotTickText(tick))),
+    h('line', { x1: PLOT_VIEW.left, x2: PLOT_VIEW.width - PLOT_VIEW.right, y1: mapY(Math.max(minY, Math.min(maxY, 0))), y2: mapY(Math.max(minY, Math.min(maxY, 0))), className: 'csl-plot-axis' }),
+    h('line', { x1: PLOT_VIEW.left, x2: PLOT_VIEW.left, y1: PLOT_VIEW.top, y2: PLOT_VIEW.height - PLOT_VIEW.bottom, className: 'csl-plot-axis' }),
+    h('text', { x: PLOT_VIEW.width - PLOT_VIEW.right, y: PLOT_VIEW.height - 6, className: 'csl-plot-axislabel', textAnchor: 'end' }, visual.x.label),
+    h('text', { x: 12, y: PLOT_VIEW.top + 4, className: 'csl-plot-axislabel' }, visual.y.label),
+    paths.map((line, index) => line ? h('path', {
+      key: 'line' + index, d: line,
+      className: 'csl-plot-line tone-' + visual.curves[index].tone + (visual.curves[index].dashed ? ' is-dashed' : ''),
+    }) : null),
+    visual.markers.map((marker, index) => h('g', { key: 'marker' + index },
+      h('circle', { cx: mapX(marker.x), cy: mapY(marker.y), r: 4.2, className: 'csl-plot-dot' }),
+      marker.label ? h('text', { x: mapX(marker.x) + 7, y: mapY(marker.y) - 6, className: 'csl-plot-marklabel' }, marker.label) : null)),
+    cursor == null ? null : h('g', { className: 'csl-plot-cursor' },
+      h('line', { x1: mapX(cursor), x2: mapX(cursor), y1: PLOT_VIEW.top, y2: PLOT_VIEW.height - PLOT_VIEW.bottom }),
+      readouts.map((readout, index) => Number.isFinite(readout.y) ? h('circle', {
+        key: 'c' + index, cx: mapX(cursor), cy: mapY(readout.y), r: 3.6, className: 'csl-plot-cursor-dot tone-' + readout.tone,
+      }) : null)));
+    const legend = h('div', { className: 'csl-plot-legend' }, visual.curves.map((curve, index) => h('span', { key: index, className: 'csl-plot-legend-item' },
+      h('i', { className: 'tone-' + curve.tone + (curve.dashed ? ' is-dashed' : '') }),
+      curve.label)));
+    let readoutNode = null;
+    if (visual.readout) {
+      const items = cursor == null ? [] : readouts.map((readout, index) => h('span', { key: index, className: 'csl-plot-readout-item' },
+        h('i', { className: 'tone-' + readout.tone }),
+        readout.label + ' = ' + (Number.isFinite(readout.y) ? plotTickText(readout.y) : '—')));
+      readoutNode = h('div', { className: 'csl-plot-readout' + (cursor == null ? ' is-idle' : '') },
+        h('span', { className: 'csl-plot-readout-x' }, cursor == null ? '在图上移动，读数会跟着游标' : 'x = ' + plotTickText(cursor)),
+        items);
+    }
+    return h('section', { className: 'csl-visual csl-visual-plot', 'data-visual': 'plot' },
+      h(VisualHeader, { visual }),
+      h('div', { className: 'csl-plot' }, svg, legend, readoutNode),
+      visual.note ? h('p', { className: 'csl-visual-note' }, renderRich(visual.note, 'plotbottom')) : null);
+  }
+  function MemoryVisual(props) {
+    const visual = props.visual;
+    return h('section', { className: 'csl-visual csl-visual-memory', 'data-visual': 'memory' },
+      h(VisualHeader, { visual }),
+      h('div', { className: 'csl-mem' },
+        h('div', { className: 'csl-mem-hint' }, h('span', null, '低地址'), h('span', null, visual.unit || '按区段顺序'), h('span', null, '高地址')),
+        h('div', { className: 'csl-mem-map' }, visual.blocks.map((block, index) => h('div', {
+          key: index, className: 'csl-mem-row', style: { flexGrow: block.size },
+        },
+        h('div', { className: 'csl-mem-addr' }, block.from || ''),
+        h('div', { className: 'csl-mem-block tone-' + block.tone },
+          h('span', { className: 'csl-mem-label' }, block.label),
+          block.note ? h('small', { className: 'csl-mem-note' }, block.note) : null),
+        h('div', { className: 'csl-mem-addr is-end' }, block.to || '')))),
+        visual.note ? h('div', { className: 'csl-mem-foot' }, renderRich(visual.note, 'membottom')) : null));
+  }
+  function TreeVisual(props) {
+    const visual = props.visual;
+    const index = new Map();
+    visual.nodes.forEach((node) => index.set(node.id, node));
+    const children = new Map();
+    visual.nodes.forEach((node) => {
+      const parent = node.parent && index.has(node.parent) ? node.parent : '';
+      if (!children.has(parent)) children.set(parent, []);
+      children.get(parent).push(node);
+    });
+    const roots = children.get('') || [];
+    if (!roots.length) return null;
+    const positions = new Map();
+    let leaf = 0;
+    let maxDepth = 0;
+    const walk = (node, depth) => {
+      maxDepth = Math.max(maxDepth, depth);
+      const kids = children.get(node.id) || [];
+      const xs = kids.map((kid) => walk(kid, depth + 1));
+      const x = xs.length ? (xs[0] + xs[xs.length - 1]) / 2 : leaf++;
+      positions.set(node.id, { x, depth });
+      return x;
+    };
+    roots.forEach((root) => walk(root, 0));
+    const columns = Math.max(leaf, 1);
+    const COL = 152;
+    const ROW = 100;
+    const NODE_W = 132;
+    const NODE_H = 48;
+    const width = Math.max(columns * COL, 320);
+    const height = (maxDepth + 1) * ROW + 8;
+    const pathPairs = new Set();
+    for (let i = 0; i < visual.path.length - 1; i += 1) pathPairs.add(visual.path[i] + '>' + visual.path[i + 1]);
+    const pathNodes = new Set(visual.path);
+    const edges = [];
+    visual.nodes.forEach((node) => {
+      if (!node.parent || !positions.has(node.parent) || !positions.has(node.id)) return;
+      const from = positions.get(node.parent);
+      const to = positions.get(node.id);
+      const x1 = from.x * COL + COL / 2;
+      const y1 = from.depth * ROW + 14 + NODE_H;
+      const x2 = to.x * COL + COL / 2;
+      const y2 = to.depth * ROW + 14;
+      const mid = (y1 + y2) / 2;
+      const onPath = pathPairs.has(node.parent + '>' + node.id);
+      edges.push(h('path', {
+        key: 'edge-' + node.id, d: 'M' + x1 + ' ' + y1 + 'C' + x1 + ' ' + mid + ',' + x2 + ' ' + mid + ',' + x2 + ' ' + y2,
+        className: 'csl-tree-edge' + (onPath ? ' is-path' : ''),
+      }));
+    });
+    return h('section', { className: 'csl-visual csl-visual-tree', 'data-visual': 'tree' },
+      h(VisualHeader, { visual }),
+      h('div', { className: 'csl-tree-scroll' },
+        h('svg', {
+          className: 'csl-tree-svg', viewBox: '0 0 ' + width + ' ' + height,
+          style: { minWidth: Math.min(width, 720) + 'px', height: 'auto' }, role: 'img', 'aria-label': visual.title,
+        },
+        edges,
+        visual.nodes.map((node) => {
+          const pos = positions.get(node.id);
+          if (!pos) return null;
+          const x = pos.x * COL + COL / 2 - NODE_W / 2;
+          const y = pos.depth * ROW + 14;
+          const onPath = pathNodes.has(node.id);
+          return h('g', { key: 'node-' + node.id, className: 'csl-tree-node tone-' + node.tone + (onPath ? ' is-path' : '') },
+            h('rect', { x, y, width: NODE_W, height: NODE_H, rx: 10, className: 'csl-tree-box' }),
+            h('foreignObject', { x, y, width: NODE_W, height: NODE_H },
+              h('div', { className: 'csl-tree-label' },
+                h('span', { className: 'csl-tree-name' }, node.label),
+                node.note ? h('small', null, node.note) : null)));
+        })),
+      visual.note ? h('p', { className: 'csl-visual-note' }, renderRich(visual.note, 'treebottom')) : null));
+  }
+  function SequenceVisual(props) {
+    const visual = props.visual;
+    const [active, setActive] = useState(0);
+    const count = visual.actors.length;
+    const width = 100 / count;
+    const center = (index) => (index + 0.5) * width;
+    const current = visual.messages[active] || null;
+    return h('section', { className: 'csl-visual csl-visual-sequence', 'data-visual': 'sequence' },
+      h(VisualHeader, { visual }),
+      h('div', { className: 'csl-sq' },
+        h('div', { className: 'csl-sq-head' }, visual.actors.map((actor, index) => h('div', { key: index, className: 'csl-sq-actor' },
+          h('b', null, actor.name), actor.sub ? h('span', null, actor.sub) : null))),
+        h('div', { className: 'csl-sq-body', style: { height: (visual.messages.length * 56 + 20) + 'px' } },
+          visual.actors.map((actor, index) => h('span', { key: 'life' + index, className: 'csl-sq-life', style: { left: center(index) + '%' } })),
+          visual.messages.map((message, index) => {
+            const fromX = center(message.from);
+            const toX = center(message.to);
+            const reverse = toX < fromX;
+            const self = message.from === message.to;
+            const left = self ? fromX : Math.min(fromX, toX);
+            const span = self ? 3.2 : Math.max(Math.abs(toX - fromX), 4);
+            return h('button', {
+              key: index, type: 'button',
+              className: 'csl-sq-msg' + (index === active ? ' is-active' : ''),
+              onClick: () => setActive(index),
+              'aria-pressed': index === active,
+            },
+            h('span', {
+              className: 'csl-sq-line tone-' + message.tone + (reverse ? ' is-reverse' : '') + (message.dashed ? ' is-dashed' : '') + (self ? ' is-self' : ''),
+              style: { left: left + '%', width: span + '%' },
+            }),
+            h('span', { className: 'csl-sq-label', style: { left: (self ? fromX + 3 : (fromX + toX) / 2) + '%' } }, message.label));
+          })),
+        current && current.detail ? h('div', { className: 'csl-sq-detail' },
+          h('span', { className: 'csl-sq-detail-step' }, '第 ' + (active + 1) + ' 步'),
+          h('b', null, visual.actors[current.from].name + ' → ' + visual.actors[current.to].name),
+          h('p', null, renderRich(current.detail, 'sqdetail' + active))) : null,
+        h('div', { className: 'csl-sq-hint' }, '点任意一条消息，看它具体带什么信息')),
+      visual.note ? h('p', { className: 'csl-visual-note' }, renderRich(visual.note, 'sqbottom')) : null);
+  }
+  function CodeVisual(props) {
+    const visual = props.visual;
+    const [step, setStep] = useState(-1);
+    const noteByLine = {};
+    visual.notes.forEach((note) => { noteByLine[note.n] = note; });
+    const activeStep = step >= 0 && visual.steps[step] ? visual.steps[step] : null;
+    const highlighted = activeStep ? activeStep.lines : [];
+    return h('section', { className: 'csl-visual csl-visual-code', 'data-visual': 'code' },
+      h(VisualHeader, { visual }),
+      visual.steps.length ? h('div', { className: 'csl-code-steps' }, visual.steps.map((item, index) => h('button', {
+        key: index, type: 'button',
+        className: 'csl-code-step' + (index === step ? ' is-active' : ''),
+        onClick: () => setStep(index === step ? -1 : index),
+      }, item.label))) : null,
+      h('div', { className: 'csl-code' + (visual.lang ? ' lang-' + visual.lang.toLowerCase() : '') },
+        visual.lines.map((line, index) => {
+          const number = visual.start + index;
+          const note = noteByLine[number];
+          const isHot = highlighted.indexOf(number) >= 0;
+          return h('div', { key: index, className: 'csl-code-line' + (isHot ? ' is-hot' : '') + (note ? ' has-note' : '') },
+            h('span', { className: 'csl-code-no' }, number),
+            h('code', null, line.replace(/\t/g, '  ') || ' '),
+            note ? h('span', { className: 'csl-code-note tone-' + note.tone }, note.note) : null);
+        })),
+      activeStep ? h('div', { className: 'csl-code-explain' },
+        h('b', null, '第 ' + activeStep.lines.join('、') + ' 行'),
+        h('p', null, renderRich(activeStep.note, 'codeexplain' + step))) : null,
+      visual.note ? h('p', { className: 'csl-visual-note' }, renderRich(visual.note, 'codebottom')) : null);
+  }
+  function ImageVisual(props) {
+    const visual = props.visual;
+    const [spot, setSpot] = useState(-1);
+    const [split, setSplit] = useState(50);
+    const [failed, setFailed] = useState('');
+    const fail = (ref) => setFailed(ref);
+    const single = !visual.compare;
+    const singleSrc = pictureSrc(visual.ref || visual.src);
+    const activeSpot = spot >= 0 ? visual.hotspots[spot] : null;
+    return h('section', { className: 'csl-visual csl-visual-image', 'data-visual': 'image' },
+      h(VisualHeader, { visual }),
+      visual.compare ? h('div', { className: 'csl-img-compare' },
+        h('div', { className: 'csl-img-compare-frame' },
+          h('img', { src: pictureSrc(visual.compare.after), alt: visual.compare.afterLabel, loading: 'lazy', onError: () => fail(visual.compare.after) }),
+          failed === visual.compare.after ? h('div', { className: 'csl-img-missing' }, '配图未找到：' + visual.compare.after) : null,
+          h('img', {
+            src: pictureSrc(visual.compare.before), alt: visual.compare.beforeLabel, loading: 'lazy',
+            className: 'is-before', style: { clipPath: 'inset(0 ' + (100 - split) + '% 0 0)' },
+            onError: () => fail(visual.compare.before),
+          }),
+          failed === visual.compare.before ? null : h('span', { className: 'csl-img-divider', style: { left: split + '%' } }),
+          h('span', { className: 'csl-img-corner is-left' }, visual.compare.beforeLabel),
+          h('span', { className: 'csl-img-corner is-right' }, visual.compare.afterLabel)),
+        h('input', {
+          className: 'csl-img-split', type: 'range', min: 0, max: 100, value: split,
+          'aria-label': '拖动对比前后两张图',
+          onChange: (event) => setSplit(Number(event.target.value)),
+        })) : h('div', { className: 'csl-img-frame' },
+        singleSrc ? h('img', { src: singleSrc, alt: visual.alt, loading: 'lazy', onError: () => fail(visual.ref) }) : h('div', { className: 'csl-img-missing' }, '配图引用无效：' + (visual.ref || visual.src || '空')),
+        failed === visual.ref ? h('div', { className: 'csl-img-missing' }, '配图未找到：' + visual.ref) : null,
+        visual.hotspots.map((hotspot, index) => h('button', {
+          key: index, type: 'button', className: 'csl-img-hotspot' + (index === spot ? ' is-active' : ''),
+          style: { left: hotspot.x + '%', top: hotspot.y + '%' },
+          onClick: () => setSpot(index === spot ? -1 : index),
+          title: hotspot.label,
+        }, String(index + 1)))),
+      activeSpot ? h('div', { className: 'csl-img-spotnote' },
+        h('b', null, String(spot + 1) + ' · ' + activeSpot.label),
+        h('p', null, renderRich(activeSpot.note, 'spotnote' + spot))) : null,
+      visual.hotspots.length ? h('div', { className: 'csl-img-spothint' }, '图上的编号可以点：' + visual.hotspots.map((hotspot) => hotspot.label).join(' / ')) : null,
+      visual.caption || visual.credit ? h('div', { className: 'csl-img-caption' },
+        visual.caption ? h('span', null, renderRich(visual.caption, 'imgcap')) : null,
+        visual.credit ? h('small', null, visual.credit) : null) : null,
+      visual.note ? h('p', { className: 'csl-visual-note' }, renderRich(visual.note, 'imgbottom')) : null);
+  }
+  function CustomVisual(props) {
+    const visual = props.visual;
+    const markerId = useRef(null);
+    if (!markerId.current) markerId.current = 'cslar' + Math.random().toString(36).slice(2, 9);
+    const shapes = visual.shapes.map((shape, index) => {
+      if (shape.kind === 'box') {
+        return h('g', { key: index, className: 'csl-cu-shape tone-' + shape.tone },
+          h('rect', { x: shape.x, y: shape.y, width: shape.w, height: shape.h, rx: 8, className: 'csl-cu-box' }),
+          h('foreignObject', { x: shape.x, y: shape.y, width: shape.w, height: shape.h },
+            h('div', { className: 'csl-cu-text' },
+              h('span', null, shape.label || ''),
+              shape.sub ? h('small', null, shape.sub) : null)));
+      }
+      if (shape.kind === 'ellipse') {
+        return h('g', { key: index, className: 'csl-cu-shape tone-' + shape.tone },
+          h('ellipse', { cx: shape.x + shape.w / 2, cy: shape.y + shape.h / 2, rx: shape.w / 2, ry: shape.h / 2, className: 'csl-cu-box' }),
+          h('foreignObject', { x: shape.x, y: shape.y + shape.h / 2 - 16, width: shape.w, height: 36 },
+            h('div', { className: 'csl-cu-text' }, h('span', null, shape.label || ''), shape.sub ? h('small', null, shape.sub) : null)));
+      }
+      if (shape.kind === 'arrow' || shape.kind === 'line') {
+        const dx = shape.x2 - shape.x1;
+        const dy = shape.y2 - shape.y1;
+        const length = Math.hypot(dx, dy) || 1;
+        const offset = (shape.bend || 0) * length * 0.4;
+      const cx = (shape.x1 + shape.x2) / 2 + (-dy / length) * offset;
+      const cy = (shape.y1 + shape.y2) / 2 + (dx / length) * offset;
+      const d = offset ? 'M' + shape.x1 + ' ' + shape.y1 + 'Q' + cx + ' ' + cy + ' ' + shape.x2 + ' ' + shape.y2 : 'M' + shape.x1 + ' ' + shape.y1 + 'L' + shape.x2 + ' ' + shape.y2;
+      const mx = 0.25 * shape.x1 + 0.5 * cx + 0.25 * shape.x2;
+      const my = 0.25 * shape.y1 + 0.5 * cy + 0.25 * shape.y2;
+      const side = offset === 0 ? -1 : (offset > 0 ? 1 : -1);
+      const lx = mx + (-dy / length) * 13 * side;
+      const ly = my + (dx / length) * 13 * side;
+      return h('g', { key: index, className: 'csl-cu-shape tone-' + shape.tone },
+        h('path', { d, className: 'csl-cu-line' + (shape.dashed ? ' is-dashed' : ''), markerEnd: shape.kind === 'arrow' ? 'url(#' + markerId.current + '-' + shape.tone + ')' : undefined }),
+        shape.label ? h('text', {
+          x: lx, y: ly + 4, className: 'csl-cu-arrowlabel', textAnchor: 'middle',
+          style: { paintOrder: 'stroke', stroke: '#141a1e', strokeWidth: 5, strokeLinejoin: 'round' },
+        }, shape.label) : null);
+      }
+      if (shape.kind === 'text') {
+        return h('text', {
+          key: index, x: shape.x, y: shape.y, textAnchor: shape.anchor,
+          className: 'csl-cu-label tone-' + shape.tone, style: { fontSize: shape.size + 'px' },
+        }, shape.text);
+      }
+      return null;
+    });
+    return h('section', { className: 'csl-visual csl-visual-custom', 'data-visual': 'custom' },
+      h(VisualHeader, { visual }),
+      h('div', { className: 'csl-cu-frame' },
+        h('svg', {
+          className: 'csl-cu-svg', viewBox: '0 0 ' + visual.width + ' ' + visual.height,
+          role: 'img', 'aria-label': visual.title,
+        },
+        h('defs', null, VISUAL_TONE_KEYS.map((tone) => h('marker', {
+          key: tone, id: markerId.current + '-' + tone, viewBox: '0 0 10 10', refX: 8.5, refY: 5,
+          markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse',
+        }, h('path', { d: 'M0 1 L9 5 L0 9 z', style: { fill: TONE_HEX[tone] } })))),
+        shapes)),
+      visual.caption ? h('div', { className: 'csl-img-caption' }, renderRich(visual.caption, 'cucap')) : null,
+      visual.note ? h('p', { className: 'csl-visual-note' }, renderRich(visual.note, 'cubottom')) : null);
+  }
+  function HtmlVisual(props) {
+    const visual = props.visual;
+    const doc = '<!doctype html><html><head><meta charset="utf-8">'
+      + '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: https:; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; font-src data:; connect-src \'none\'">'
+      + '<style>html,body{margin:0;height:100%;background:#12171a;color:#ececec;font:14px/1.6 "Noto Sans SC","Microsoft YaHei UI",system-ui,sans-serif}*{box-sizing:border-box}</style>'
+      + '</head><body>' + visual.html + '</body></html>';
+    return h('section', { className: 'csl-visual csl-visual-html', 'data-visual': 'html' },
+      h(VisualHeader, { visual }),
+      h('iframe', {
+        className: 'csl-html-frame', title: visual.title, sandbox: 'allow-scripts',
+        srcDoc: doc, style: { height: visual.height + 'px', background: '#12171a' },
+      }),
+      visual.caption ? h('div', { className: 'csl-img-caption' }, renderRich(visual.caption, 'htmlcap')) : null,
+      visual.note ? h('p', { className: 'csl-visual-note' }, renderRich(visual.note, 'htmlbottom')) : null);
+  }
+
   function VisualBlock(props) {
     const visual = props.visual;
     if (!visual) return null;
@@ -1493,6 +2551,15 @@ function createPlugin(require) {
     if (visual.type === 'flow') return h(FlowVisual, { visual });
     if (visual.type === 'compare') return h(CompareVisual, { visual });
     if (visual.type === 'lab') return h(LabVisual, { visual });
+    if (visual.type === 'matrix') return h(MatrixVisual, { visual });
+    if (visual.type === 'plot') return h(PlotVisual, { visual });
+    if (visual.type === 'memory') return h(MemoryVisual, { visual });
+    if (visual.type === 'tree') return h(TreeVisual, { visual });
+    if (visual.type === 'sequence') return h(SequenceVisual, { visual });
+    if (visual.type === 'code') return h(CodeVisual, { visual });
+    if (visual.type === 'image') return h(ImageVisual, { visual });
+    if (visual.type === 'custom') return h(CustomVisual, { visual });
+    if (visual.type === 'html') return h(HtmlVisual, { visual });
     return null;
   }
 
@@ -1606,7 +2673,7 @@ function createPlugin(require) {
     name: 'dsh-course-studio-rich-chat',
     inject: ['slots'],
     // Exposed for focused renderer tests; not a DSH slot or global API.
-    testApi: { LessonCard, normalizeLesson, parseLesson, normalizeFigure, figureSrc, renderRich, renderSymbol, renderKatexHtml, MathView, MathBlock, cleanMathSource, normalizeMathSource, auditMathStyle, normalizeVisual, timelineActiveRows, layoutTimelineMarkers, sharedTimelineMarkers, TimelineMarkerRail, VisualBlock, TimelineVisual, FlowVisual, CompareVisual, LabVisual, labScene, labApply },
+  testApi: { LessonCard, normalizeLesson, parseLesson, normalizeFigure, figureSrc, renderRich, renderSymbol, renderKatexHtml, MathView, MathBlock, cleanMathSource, normalizeMathSource, auditMathStyle, normalizeVisual, timelineActiveRows, layoutTimelineMarkers, sharedTimelineMarkers, TimelineMarkerRail, VisualBlock, TimelineVisual, FlowVisual, CompareVisual, LabVisual, labScene, labApply, compilePlotExpr },
     apply(ctx) {
       ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
         name: 'conversation.chat.markdown.fence',

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>课程工坊 · 图解预览</title>
+<style>
+  html,body{margin:0;background:#0d0d0d;color:#eee;font:15px/1.7 system-ui,"Microsoft YaHei UI",sans-serif}
+  .bar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;padding:8px 18px;background:#151515;border-bottom:1px solid #2a2a2a;color:#9fb3bd;font-size:12px}
+  .bar b{color:#7fd9e8}
+  #root{max-width:900px;margin:0 auto}
+  .preview-warn{color:#f0b46a}
+</style>
+</head>
+<body>
+<div class="bar"><b>图解预览</b><span id="status">加载中…</span><span style="margin-left:auto">900px 宽 · 与聊天卡片同宽</span></div>
+<div id="root"></div>
+<script>
+// 离线预览不需要 React 运行时：用元素对象 + 一个只读渲染器跑通首次渲染（交互按钮不响应）。
+(function () {
+  function createElement(type, props) {
+    var children = [];
+    for (var i = 2; i < arguments.length; i++) children.push(arguments[i]);
+    var merged = {};
+    if (props) for (var key in props) if (Object.prototype.hasOwnProperty.call(props, key)) merged[key] = props[key];
+    merged.children = children;
+    return { type: type, props: merged, key: props && props.key != null ? props.key : null };
+  }
+  window.React = {
+    createElement: createElement,
+    useState: function (initial) { return [typeof initial === 'function' ? initial() : initial, function () {}]; },
+    useRef: function (initial) { return { current: initial === undefined ? null : initial }; },
+    useEffect: function () {},
+    useMemo: function (factory) { return factory(); },
+    useCallback: function (fn) { return fn; },
+    Fragment: 'fragment',
+  };
+})();
+window.__ModuleLoader__ = { load: function (mod) {
+  window.__CS_PLUGIN__ = mod.factory(function (name) {
+    if (name === 'react') return window.React;
+    return { renderToString: function () { return ''; } };
+  });
+} };
+
+var SVG_TAGS = { svg: 1, g: 1, path: 1, rect: 1, circle: 1, ellipse: 1, line: 1, text: 1, tspan: 1, defs: 1, marker: 1, foreignObject: 1 };
+var ATTR_MAP = {
+  className: 'class', textAnchor: 'text-anchor', markerEnd: 'marker-end', markerWidth: 'marker-width',
+  markerHeight: 'marker-height', clipPath: 'clip-path', preserveAspectRatio: 'preserveAspectRatio',
+  strokeWidth: 'stroke-width', strokeLinecap: 'stroke-linecap', strokeJoin: 'stroke-linejoin',
+  strokeDasharray: 'stroke-dasharray', fillOpacity: 'fill-opacity', stopColor: 'stop-color',
+  tabIndex: 'tabindex', 'aria-label': 'aria-label', 'aria-hidden': 'aria-hidden', 'aria-pressed': 'aria-pressed',
+  'data-visual': 'data-visual',
+};
+function applyProps(el, props, isSvg) {
+  for (var key in props) {
+    if (!Object.prototype.hasOwnProperty.call(props, key)) continue;
+    if (key === 'children' || key === 'key' || key.indexOf('on') === 0) continue;
+    var value = props[key];
+    if (value == null || value === false) continue;
+    if (key === 'style' && value && typeof value === 'object') {
+      for (var styleKey in value) if (Object.prototype.hasOwnProperty.call(value, styleKey)) el.style[styleKey] = value[styleKey];
+      continue;
+    }
+    if (key === 'ref') continue;
+    var attr = ATTR_MAP[key] || key;
+    if (key === 'htmlFor') attr = 'for';
+    if (isSvg || key === 'srcDoc' || key === 'sandbox' || key === 'title') el.setAttribute(attr, value === true ? '' : String(value));
+    else if (key === 'value') el.value = value;
+    else el.setAttribute(attr, value === true ? '' : String(value));
+  }
+}
+function renderNode(node) {
+  if (node == null || node === false || node === true) return null;
+  if (typeof node === 'string' || typeof node === 'number') return document.createTextNode(String(node));
+  if (Array.isArray(node)) {
+    var fragment = document.createDocumentFragment();
+    node.forEach(function (child) { var out = renderNode(child); if (out) fragment.appendChild(out); });
+    return fragment;
+  }
+  if (typeof node.type === 'function') return renderNode(node.type(node.props));
+  if (node.type === 'fragment') return renderNode(node.props.children);
+  var isSvg = !!SVG_TAGS[node.type];
+  var el = isSvg
+    ? document.createElementNS('http://www.w3.org/2000/svg', node.type)
+    : document.createElement(node.type);
+  applyProps(el, node.props, isSvg);
+  node.props.children.forEach(function (child) {
+    if (Array.isArray(child)) {
+      child.forEach(function (inner) { var out = renderNode(inner); if (out) el.appendChild(out); });
+      return;
+    }
+    var out = renderNode(child);
+    if (out) el.appendChild(out);
+  });
+  return el;
+}
+</script>
+<script src="/client.js"></script>
+<script>
+(function () {
+  var lesson = {
+    eyebrow: '图解能力 · 预览',
+    title: '一页看完新增的图解',
+    subtitle: '矩阵、曲线、地址空间、层级、时序、代码、原图、手绘图与自定义 HTML。',
+    thesis: { text: '图解只回答一个问题；图注负责把答案说清。', label: '设计约定' },
+    points: [
+      { title: '矩阵：观察窗', text: '把二维数字摊开，用观察窗圈出正在讲的那一格。', visual: {
+        type: 'matrix', title: '页表：逻辑页到物理帧', lead: '高亮的是第 2 行起的 2×2 观察窗。',
+        panels: [
+          { label: '进程 A 页表', rows: [
+            ['逻辑页', '0', '1', '2', '3'],
+            ['0', '12', '13', '14', '15'],
+            ['1', '16', '17', '18', '19'],
+            ['2', '20', '21', '22', '23']
+          ], highlight: { row: 1, col: 1, h: 2, w: 2, label: '观察窗：逻辑页 0–1、帧号 12–17' } }
+        ],
+        output: { label: '查表结果', value: '逻辑页 1 → 物理帧 16', note: '偏移量原样保留' }
+      } },
+      { title: '曲线：移动读数', text: '把趋势画出来，游标负责给具体数字。', visual: {
+        type: 'plot', title: '缓存命中率随容量变化', lead: '两条曲线：指数收敛与线性基线。',
+        x: { label: '容量 / MB', min: 0, max: 10 }, y: { label: '命中率', min: 0, max: 1 },
+        curves: [
+          { label: '指数模型', expr: '0.9*exp(-x/4)+0.08', tone: 'a' },
+          { label: '线性基线', expr: '1-0.09*x', tone: 'b', dashed: true }
+        ],
+        markers: [{ x: 4, y: 0.41, label: '拐点' }]
+      } },
+      { title: '地址空间：按比例铺开', text: '区段大小不一样，图上的高度就不一样。', visual: {
+        type: 'memory', title: '一个进程的地址空间', unit: '低 → 高',
+        blocks: [
+          { label: '用户栈', size: 1.2, tone: 'a', from: '0x7fff…', note: '向低地址增长' },
+          { label: '共享库', size: 2.4, tone: 'c', note: 'mmap 映射' },
+          { label: '堆', size: 2, tone: 'd', from: '0x55…', note: 'brk / malloc' },
+          { label: 'BSS', size: 1, tone: 'b', note: '未初始化全局变量' },
+          { label: '数据段', size: 1.2, tone: 'b', note: '已初始化全局变量' },
+          { label: '代码段', size: 1.6, tone: 'a', from: '0x400000', to: '0x401000', note: '只读、可执行' }
+        ]
+      } },
+      { title: '层级：路径高亮', text: '树负责回答“它属于谁”。', visual: {
+        type: 'tree', title: '文件系统的一小截', path: ['root', 'usr', 'bin', 'gcc'],
+        nodes: [
+          { id: 'root', label: '/', tone: 'a' },
+          { id: 'usr', label: 'usr', parent: 'root', tone: 'a' },
+          { id: 'etc', label: 'etc', parent: 'root', tone: 'b' },
+          { id: 'bin', label: 'bin', parent: 'usr', tone: 'a' },
+          { id: 'lib', label: 'lib', parent: 'usr', tone: 'c' },
+          { id: 'gcc', label: 'gcc', parent: 'bin', note: '编译器', tone: 'd' },
+          { id: 'make', label: 'make', parent: 'bin', tone: 'b' }
+        ]
+      } },
+      { title: '时序：谁和谁交互', text: '点任意一条消息，看它携带什么。', visual: {
+        type: 'sequence', title: '一次 read 系统调用', lead: '用户态与内核态之间的往返。',
+        actors: [{ name: '进程 A', sub: '用户态' }, { name: '内核', sub: '内核态' }, { name: '磁盘', sub: '设备' }],
+        messages: [
+          { from: '进程 A', to: '内核', label: 'read(fd, buf, n)', detail: '参数通过寄存器传入：fd 在 rdi，缓冲区地址在 rsi，长度在 rdx。' },
+          { from: '内核', to: '磁盘', label: '发起 DMA 读', dashed: true, detail: '内核把请求排入块设备队列，进程进入睡眠等待。' },
+          { from: '磁盘', to: '内核', label: '数据就绪中断', tone: 'b', detail: '中断处理程序唤醒等待队列上的进程。' },
+          { from: '内核', to: '进程 A', label: '返回字节数', tone: 'd', detail: '拷贝到用户缓冲区后返回实际读取的字节数。' }
+        ]
+      } },
+      { title: '代码：逐行讲', text: '高亮行随步骤走，行注解释“为什么”。', visual: {
+        type: 'code', title: 'fork 之后谁先跑', lang: 'c', start: 1,
+        code: 'pid_t pid = fork();\nif (pid == 0) {\n  printf("child\\n");\n} else {\n  printf("parent\\n");\n}',
+        steps: [
+          { lines: [1], label: '创建子进程', note: 'fork 返回两次：子进程得到 0，父进程得到子进程 pid。' },
+          { lines: [2, 3], label: '子进程分支', note: '子进程复制了父进程的地址空间，但返回值不同。' },
+          { lines: [5, 6], label: '父进程分支', note: '谁先打印取决于调度器，不能假设顺序。' }
+        ]
+      } },
+      { title: '原图：可点标注', text: 'PPT 里的原图比转写更可信，编号把注意力钉在细节上。', visual: {
+        type: 'image', title: 'Gamma 校正前后', ref: 'preview/demo-a.svg',
+        hotspots: [
+          { x: 72, y: 33, label: '太阳', note: '高光区域，校正后更容易看出层次。' },
+          { x: 24, y: 82, label: '暗部', note: '线性编码下几乎全黑，是丢细节的位置。' }
+        ],
+        caption: '同一场景的两种编码', credit: '示例图 · 本地素材'
+      } },
+      { title: '前后对比', text: '拖动分割线，差异自己会说话。', visual: {
+        type: 'image', title: '处理前后对比', compare: {
+          before: 'preview/demo-a.svg', after: 'preview/demo-b.svg',
+          beforeLabel: '线性', afterLabel: 'Gamma'
+        }, caption: '向右拖动看提亮效果'
+      } },
+      { title: '手绘图：声明式', text: '当现有图解都不合适，用方块和箭头自己画。', visual: {
+        type: 'custom', title: '虚拟地址到物理地址', width: 420, height: 200,
+        shapes: [
+          { kind: 'box', x: 16, y: 26, w: 110, h: 44, label: '虚拟地址', sub: '0x7fff…', tone: 'a' },
+          { kind: 'box', x: 16, y: 116, w: 110, h: 44, label: '页表基址', sub: 'CR3', tone: 'b' },
+          { kind: 'box', x: 180, y: 70, w: 104, h: 48, label: 'MMU', sub: '查页表', tone: 'c' },
+          { kind: 'box', x: 320, y: 26, w: 84, h: 44, label: '物理帧', tone: 'd' },
+          { kind: 'arrow', from: [126, 48], to: [178, 82], label: '虚拟页号', tone: 'a' },
+          { kind: 'arrow', from: [126, 138], to: [178, 106], label: '', tone: 'b', dashed: true },
+          { kind: 'arrow', from: [284, 94], to: [318, 60], label: '基址 + 偏移', tone: 'c' }
+        ],
+        caption: '地址翻译只做一件事：查表换基址'
+      } },
+      { title: '实验：拖动即反馈', text: '参数一拉，结果实时重算，比读定义快得多。', visual: {
+        type: 'lab', title: '空间滤波：标准差控制', lead: '拖动标准差，看噪声被抹平多少。',
+        controls: [
+          { id: 'sd', label: '空间标准差', min: 1, max: 6, step: 0.5, value: 2, unit: 'px' },
+          { id: 'clip', label: '亮度折点', min: 0, max: 255, step: 1, value: 128 }
+        ],
+        panels: [
+          { kind: 'source', label: '带噪原图' },
+          { kind: 'gaussian', sigma: 'sd', label: '高斯平滑' },
+          { kind: 'tone', pivot: 'clip', label: '折线映射' }
+        ],
+        caption: '均值抹细节，高斯保结构'
+      } },
+      { title: '自定义 HTML：降级方案', text: '只在图表组件都不合适时使用；沙箱里运行，不能联网。', visual: {
+        type: 'html', title: '一张三分栏说明', height: 250,
+        html: '<div style="display:flex;gap:10px;padding:10px">'
+          + '<div style="flex:1;padding:14px;border-radius:10px;background:#1d3a4a;border:1px solid #2f6f7d"><b style="color:#8fdcea">取指</b><p style="color:#cfe6ee;font-size:12px;margin:6px 0 0">从 PC 指向的地址读指令</p></div>'
+          + '<div style="flex:1;padding:14px;border-radius:10px;background:#3a2f1d;border:1px solid #7d6a2f"><b style="color:#e8c88f">译码</b><p style="color:#eee4cf;font-size:12px;margin:6px 0 0">拆出操作码与寄存器号</p></div>'
+          + '<div style="flex:1;padding:14px;border-radius:10px;background:#1d3a2f;border:1px solid #2f7d5f"><b style="color:#8fe0bd">执行</b><p style="color:#d6f2e6;font-size:12px;margin:6px 0 0">ALU 运算并写回结果</p></div>'
+          + '</div>',
+        caption: 'HTML 可以做到逐像素控制，但不参与主题与响应式'
+      } }
+    ]
+  };
+  var params = new URLSearchParams(location.search);
+  var from = Number(params.get('from') || 0);
+  var to = Number(params.get('to') || lesson.points.length);
+  lesson.points = lesson.points.slice(from, to);
+  var status = document.getElementById('status');
+  try {
+    var plugin = window.__CS_PLUGIN__;
+    var LessonCard = plugin.testApi.LessonCard;
+    var tree = renderNode({ type: LessonCard, props: { data: lesson }, key: null });
+    document.getElementById('root').appendChild(tree);
+    status.textContent = '静态渲染完成 · ' + lesson.points.length + ' 个图解';
+  } catch (error) {
+    status.innerHTML = '<span class="preview-warn">渲染失败：' + String(error && error.stack || error) + '</span>';
+  }
+})();
+</script>
+</body>
+</html>
