@@ -5,7 +5,7 @@
  */
 function createPlugin(require) {
   const React = require('react');
-  const { useState, useRef } = React;
+  const { useState, useRef, useEffect } = React;
   const h = React.createElement;
 
   const CSS_LEGACY = `
@@ -440,6 +440,26 @@ function createPlugin(require) {
 .csl-cmp-table td:nth-child(2){color:#f2f5f7}
 .csl-cmp-table tbody tr:nth-child(even){background:rgba(255,255,255,.018)}
 .csl-cmp-note{margin:8px 2px 0;color:#aab6be;font-size:12.3px;line-height:1.63}
+
+/* 实验台：滑块 + 实时卷积画布 + 权重柱状图，形态对齐讲义里的降噪实验截图。 */
+.csl-labv-controls{display:flex;flex-direction:column;gap:9px;margin-top:13px}
+.csl-labv-control{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;align-items:baseline}
+.csl-labv-clabel{color:#dfe4e8;font-size:13px;line-height:1.55}
+.csl-labv-cvalue{color:#f2f5f6;font:650 13.5px/1.5 "Cascadia Mono",Consolas,monospace;font-variant-numeric:tabular-nums;text-align:right}
+.csl-labv-slider{grid-column:1/-1;appearance:auto;width:100%;height:22px;margin:0;accent-color:#57c4d3;cursor:pointer}
+.csl-labv-panels{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.csl-labv-panel{flex:1 1 150px;min-width:140px}
+.csl-labv-canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:9px;background:#101417;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.csl-labv-plabel{margin-top:6px;color:#c3ccd3;font-size:12.5px;line-height:1.5;text-align:center}
+.csl-labv-weights{margin-top:12px;padding:10px 12px 11px;border:1px solid rgba(255,255,255,.06);border-radius:10px;background:rgba(0,0,0,.16)}
+.csl-labv-whead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;color:#cfd8de;font-size:12.5px;line-height:1.55}
+.csl-labv-whead span:last-child{color:#9fb0ba;font-size:11.5px}
+.csl-labv-bars{display:flex;align-items:flex-end;gap:26px;height:86px;margin-top:10px;padding-left:6px}
+.csl-labv-bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:34px}
+.csl-labv-barval{margin-bottom:3px;color:#eaf1f5;font:650 11px/1.4 "Cascadia Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+.csl-labv-barfill{width:26px;border-radius:3px 3px 0 0;background:linear-gradient(180deg,#4c9fe0,#2f6fb4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.csl-labv-barnum{margin-top:4px;color:#b9c5cd;font:600 11.5px/1.4 "Cascadia Mono",Consolas,monospace}
+.csl-labv-note{margin-top:8px;color:#aab6be;font-size:12px;line-height:1.6}
 @media (max-width:680px){
   .csl-paper{padding:22px 18px 34px}
   .csl-title{font-size:25px}
@@ -459,6 +479,8 @@ function createPlugin(require) {
   .csl-flow-track{margin-left:-1px;margin-right:-1px}
   .csl-cmp-table{font-size:12.5px}
   .csl-cmp-table thead th,.csl-cmp-table td,.csl-cmp-table tbody th{padding:7px 8px}
+  .csl-labv-panel{flex:1 1 120px;min-width:118px}
+  .csl-labv-bars{gap:18px}
 }
 `;
   const CSS_FINAL = CSS + CSS_VISUAL;
@@ -935,6 +957,8 @@ function createPlugin(require) {
   }
 
   const VISUAL_TONES = ['compute', 'io', 'wait', 'system', 'done', 'idle'];
+  const LAB_KINDS = ['source', 'gaussian', 'bilateral', 'median', 'box', 'sharpen'];
+  const LAB_KIND_LABEL = { source: '带噪图像', gaussian: '高斯滤波', bilateral: '双边滤波', median: '中值滤波', box: '均值滤波', sharpen: '锐化' };
   function cleanText(value, max) {
     return value == null ? '' : String(value).trim().slice(0, max || 120);
   }
@@ -1026,6 +1050,73 @@ function createPlugin(require) {
       if (!rows.length) return null;
       return { type: 'compare', title, lead, columns, rows, note: cleanText(raw.note, 180) };
     }
+    if (type === 'lab') {
+      const controls = [];
+      const ids = new Set();
+      for (const rawControl of (Array.isArray(raw.controls) ? raw.controls.slice(0, 4) : [])) {
+        if (!rawControl || typeof rawControl !== 'object') continue;
+        const min = finiteNumber(rawControl.min);
+        const max = finiteNumber(rawControl.max);
+        if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min || max - min > 10000) continue;
+        let id = cleanText(rawControl.id, 16) || ('p' + controls.length);
+        if (ids.has(id)) id = id + '-' + controls.length;
+        ids.add(id);
+        const stepNumber = finiteNumber(rawControl.step);
+        const step = stepNumber > 0 && stepNumber <= max - min ? stepNumber : Math.max((max - min) / 100, 0.01);
+        const valueNumber = finiteNumber(rawControl.value != null ? rawControl.value : rawControl.default);
+        const fallback = Math.round(((min + max) / 2) / step) * step;
+        controls.push({
+          id, label: cleanText(rawControl.label, 24) || id, unit: cleanText(rawControl.unit, 8),
+          min, max, step, value: Math.max(min, Math.min(max, Number.isFinite(valueNumber) ? valueNumber : fallback)),
+        });
+      }
+      if (!controls.length) return null;
+      const hasControl = id => controls.some(control => control.id === id);
+      const paramOf = value => {
+        const number = finiteNumber(value);
+        if (Number.isFinite(number)) return { fixed: number };
+        const id = cleanText(value, 16);
+        return id && hasControl(id) ? { id } : null;
+      };
+      const panels = [];
+      for (const rawPanel of (Array.isArray(raw.panels) ? raw.panels.slice(0, 4) : [])) {
+        if (!rawPanel || typeof rawPanel !== 'object') continue;
+        const kind = String(rawPanel.kind || rawPanel.filter || '').toLowerCase();
+        if (!LAB_KINDS.includes(kind)) continue;
+        const panel = { kind, label: cleanText(rawPanel.label, 16) || LAB_KIND_LABEL[kind] };
+        if (kind === 'gaussian') panel.sigma = paramOf(rawPanel.sigma) || { fixed: 2 };
+        if (kind === 'bilateral') { panel.sd = paramOf(rawPanel.sd) || { fixed: 3 }; panel.sr = paramOf(rawPanel.sr) || { fixed: 60 }; }
+        if (kind === 'box') panel.radius = Math.max(1, Math.min(5, Math.round(finiteNumber(rawPanel.radius) || 2)));
+        if (kind === 'median') panel.radius = Math.max(1, Math.min(3, Math.round(finiteNumber(rawPanel.radius) || 1)));
+        if (kind === 'sharpen') { panel.sigma = paramOf(rawPanel.sigma) || { fixed: 1.2 }; panel.amount = Math.max(0, Math.min(3, finiteNumber(rawPanel.amount) || 1)); }
+        panels.push(panel);
+      }
+      if (panels.length < 2) return null;
+      let weights = null;
+      const rawWeights = raw.weights || raw.weight;
+      if (rawWeights && typeof rawWeights === 'object') {
+        const sigma = paramOf(rawWeights.sigma != null ? rawWeights.sigma : rawWeights.sr);
+        const center = finiteNumber(rawWeights.center);
+        const neighbors = (Array.isArray(rawWeights.neighbors) ? rawWeights.neighbors.slice(0, 4) : []).map(rawNeighbor => {
+          if (rawNeighbor == null) return null;
+          const gray = typeof rawNeighbor === 'object' ? finiteNumber(rawNeighbor.gray != null ? rawNeighbor.gray : rawNeighbor.value) : finiteNumber(rawNeighbor);
+          if (!Number.isFinite(gray)) return null;
+          return { gray: Math.max(0, Math.min(255, Math.round(gray))), label: typeof rawNeighbor === 'object' ? cleanText(rawNeighbor.label, 12) : '' };
+        }).filter(Boolean);
+        if (sigma && neighbors.length && Number.isFinite(center)) {
+          weights = {
+            label: cleanText(rawWeights.label, 30) || '相同距离的两个邻居',
+            center: Math.max(0, Math.min(255, Math.round(center))), neighbors, sigma,
+            note: cleanText(rawWeights.note, 60),
+          };
+        }
+      }
+      const seedNumber = finiteNumber(raw.seed);
+      return {
+        type: 'lab', title: cleanText(raw.title, 60) || '参数实验台', lead,
+        controls, panels, weights, seed: Number.isFinite(seedNumber) ? Math.abs(Math.round(seedNumber)) % 2147483647 : 7,
+      };
+    }
     return null;
   }
   function timelineActiveRows(track, at, max) {
@@ -1085,7 +1176,7 @@ function createPlugin(require) {
   }
   function VisualHeader(props) {
     const visual = props.visual;
-    const badges = { timeline: '可拖动时间轴', flow: '点击流程图', compare: '对比表' };
+    const badges = { timeline: '可拖动时间轴', flow: '点击流程图', compare: '对比表', lab: '可拖动参数实验' };
     return h('header', { className: 'csl-visual-head' },
       h('div', { className: 'csl-visual-badge' }, badges[visual.type] || '图解'),
       h('h3', { className: 'csl-visual-title' }, renderRich(visual.title || '', 'visualtitle')),
@@ -1198,12 +1289,210 @@ function createPlugin(require) {
             ci === 0 ? h('th', { key: ci, scope: 'row', className: 'csl-cmp-rowhead' }, renderRich(cell, 'cmpcell' + ri + '-' + ci)) : h('td', { key: ci }, renderRich(cell, 'cmpcell' + ri + '-' + ci)))))))),
       visual.note ? h('p', { className: 'csl-cmp-note' }, renderRich(visual.note, 'cmpnote')) : null);
   }
+  /* 像素实验：合成场景 + 实时卷积。场景是确定性的（种子随机），同一围栏每次渲染一致。 */
+  const LAB_W = 160;
+  const LAB_H = 120;
+  function labScene(seed) {
+    const data = new Float64Array(LAB_W * LAB_H);
+    let state = (seed % 2147483647 + 2147483647) % 2147483647 || 1;
+    const rand = () => { state = (state * 16807) % 2147483647; return state / 2147483647; };
+    for (let y = 0; y < LAB_H; y++) {
+      for (let x = 0; x < LAB_W; x++) {
+        let base;
+        if (x < LAB_W / 2) {
+          base = 45;
+          if (x >= 14 && x < 66 && y >= 18 && y < 102) base = 160;
+          if (x >= 26 && x < 54 && y >= 38 && y < 82) base = 35;
+        } else {
+          base = 200;
+          const dx = x - 120; const dy = y - 60;
+          const r = Math.sqrt(dx * dx + dy * dy);
+          if (r < 26) base = 235;
+          else if (r < 34) base = 85;
+        }
+        const u1 = Math.max(rand(), 1e-9); const u2 = rand();
+        data[y * LAB_W + x] = base + Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * 26;
+      }
+    }
+    return { w: LAB_W, h: LAB_H, data };
+  }
+  function labGaussTaps(sigma) {
+    const radius = Math.min(6, Math.max(1, Math.round(sigma * 2)));
+    const taps = [];
+    let sum = 0;
+    for (let i = -radius; i <= radius; i++) { const v = Math.exp(-(i * i) / (2 * sigma * sigma)); taps.push(v); sum += v; }
+    for (let i = 0; i < taps.length; i++) taps[i] /= sum;
+    return { radius, taps };
+  }
+  function labGaussian(src, sigma) {
+    const w = src.w; const h = src.h; const data = src.data;
+    const kernel = labGaussTaps(sigma);
+    const tmp = new Float64Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let acc = 0;
+      for (let k = -kernel.radius; k <= kernel.radius; k++) {
+        acc += data[y * w + Math.min(w - 1, Math.max(0, x + k))] * kernel.taps[k + kernel.radius];
+      }
+      tmp[y * w + x] = acc;
+    }
+    const out = new Float64Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let acc = 0;
+      for (let k = -kernel.radius; k <= kernel.radius; k++) {
+        acc += tmp[Math.min(h - 1, Math.max(0, y + k)) * w + x] * kernel.taps[k + kernel.radius];
+      }
+      out[y * w + x] = acc;
+    }
+    return out;
+  }
+  function labBilateral(src, sd, sr) {
+    const w = src.w; const h = src.h; const data = src.data;
+    const radius = Math.min(6, Math.max(1, Math.round(sd * 2)));
+    const spatial = [];
+    for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) spatial.push(Math.exp(-(dx * dx + dy * dy) / (2 * sd * sd)));
+    const inv2sr = 1 / (2 * sr * sr);
+    const out = new Float64Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const center = data[y * w + x];
+      let acc = 0; let norm = 0; let k = 0;
+      for (let dy = -radius; dy <= radius; dy++) {
+        const yy = Math.min(h - 1, Math.max(0, y + dy)) * w;
+        for (let dx = -radius; dx <= radius; dx++) {
+          const value = data[yy + Math.min(w - 1, Math.max(0, x + dx))];
+          const d = value - center;
+          const weight = spatial[k++] * Math.exp(-(d * d) * inv2sr);
+          acc += value * weight; norm += weight;
+        }
+      }
+      out[y * w + x] = norm > 0 ? acc / norm : center;
+    }
+    return out;
+  }
+  function labMedian(src, radius) {
+    const w = src.w; const h = src.h; const data = src.data;
+    const size = (2 * radius + 1) * (2 * radius + 1);
+    const buf = new Float64Array(size);
+    const out = new Float64Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let k = 0;
+      for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+        buf[k++] = data[Math.min(h - 1, Math.max(0, y + dy)) * w + Math.min(w - 1, Math.max(0, x + dx))];
+      }
+      const sorted = Float64Array.prototype.slice.call(buf, 0, size).sort();
+      out[y * w + x] = sorted[size >> 1];
+    }
+    return out;
+  }
+  function labBox(src, radius) {
+    const w = src.w; const h = src.h; const data = src.data;
+    const out = new Float64Array(w * h);
+    const size = (2 * radius + 1) * (2 * radius + 1);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let acc = 0;
+      for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+        acc += data[Math.min(h - 1, Math.max(0, y + dy)) * w + Math.min(w - 1, Math.max(0, x + dx))];
+      }
+      out[y * w + x] = acc / size;
+    }
+    return out;
+  }
+  function labSharpen(src, sigma, amount) {
+    const blur = labGaussian(src, sigma);
+    const out = new Float64Array(src.data.length);
+    for (let p = 0; p < out.length; p++) out[p] = src.data[p] + amount * (src.data[p] - blur[p]);
+    return out;
+  }
+  function labApply(panel, src, values) {
+    const val = (param, fallback) => {
+      if (!param) return fallback;
+      if (param.id != null) { const number = Number(values[param.id]); return Number.isFinite(number) ? number : fallback; }
+      return Number.isFinite(param.fixed) ? param.fixed : fallback;
+    };
+    if (panel.kind === 'gaussian') return labGaussian(src, Math.max(0.4, val(panel.sigma, 2)));
+    if (panel.kind === 'bilateral') return labBilateral(src, Math.max(0.5, val(panel.sd, 3)), Math.max(2, val(panel.sr, 60)));
+    if (panel.kind === 'median') return labMedian(src, panel.radius || 1);
+    if (panel.kind === 'box') return labBox(src, panel.radius || 2);
+    if (panel.kind === 'sharpen') return labSharpen(src, Math.max(0.4, val(panel.sigma, 1.2)), panel.amount == null ? 1 : panel.amount);
+    return src.data;
+  }
+  function labFormatNumber(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '—';
+    return Number.isInteger(number) ? String(number) : String(Math.round(number * 100) / 100);
+  }
+  function LabVisual(props) {
+    const visual = props.visual;
+    const [values, setValues] = useState(() => {
+      const initial = {};
+      for (const control of visual.controls) initial[control.id] = control.value;
+      return initial;
+    });
+    const scene = useRef(null);
+    if (!scene.current) scene.current = labScene(visual.seed);
+    const canvases = useRef([]);
+    useEffect(() => {
+      const src = scene.current;
+      visual.panels.forEach((panel, index) => {
+        const canvas = canvases.current[index];
+        if (!canvas || !canvas.getContext) return;
+        const out = labApply(panel, src, values);
+        const ctx = canvas.getContext('2d');
+        const img = ctx.createImageData(src.w, src.h);
+        const px = img.data;
+        for (let p = 0; p < out.length; p++) {
+          const v = out[p] < 0 ? 0 : out[p] > 255 ? 255 : Math.round(out[p]);
+          const o = p * 4;
+          px[o] = v; px[o + 1] = v; px[o + 2] = v; px[o + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+      });
+    }, [values, visual]);
+    const weightValues = visual.weights ? visual.weights.neighbors.map(neighbor => {
+      const sigma = Math.max(2, visual.weights.sigma.id != null ? Number(values[visual.weights.sigma.id]) : Number(visual.weights.sigma.fixed));
+      const d = neighbor.gray - visual.weights.center;
+      return Number.isFinite(sigma) ? Math.exp(-(d * d) / (2 * sigma * sigma)) : 0;
+    }) : null;
+    return h('div', { className: 'csl-visual csl-labv' },
+      h(VisualHeader, { visual }),
+      h('div', { className: 'csl-labv-controls', role: 'group', 'aria-label': '实验参数' }, visual.controls.map(control => {
+        const value = values[control.id];
+        const readout = labFormatNumber(value) + (control.unit || '');
+        return h('div', { key: control.id, className: 'csl-labv-control' },
+          h('span', { className: 'csl-labv-clabel' }, renderRich(control.label, 'labcl' + control.id)),
+          h('span', { className: 'csl-labv-cvalue' }, readout),
+          h('input', {
+            className: 'csl-labv-slider', type: 'range', min: String(control.min), max: String(control.max),
+            step: String(control.step), value: String(value), 'aria-label': control.label, 'aria-valuetext': readout,
+            onChange: event => setValues(prev => Object.assign({}, prev, { [control.id]: Number(event.target.value) })),
+          }));
+      })),
+      h('div', { className: 'csl-labv-panels' }, visual.panels.map((panel, index) =>
+        h('div', { key: index, className: 'csl-labv-panel' },
+          h('canvas', {
+            ref: el => { canvases.current[index] = el; }, className: 'csl-labv-canvas',
+            width: scene.current.w, height: scene.current.h, role: 'img', 'aria-label': panel.label + '（由参数实时计算）',
+          }),
+          h('div', { className: 'csl-labv-plabel' }, panel.label)))),
+      visual.weights ? h('div', { className: 'csl-labv-weights' },
+        h('div', { className: 'csl-labv-whead' },
+          h('span', null, visual.weights.label),
+          h('span', null, '中心灰度 ' + visual.weights.center)),
+        h('div', { className: 'csl-labv-bars' }, visual.weights.neighbors.map((neighbor, index) => {
+          const weight = weightValues[index];
+          return h('div', { key: index, className: 'csl-labv-bar' },
+            h('span', { className: 'csl-labv-barval' }, weight.toFixed(4)),
+            h('span', { className: 'csl-labv-barfill', style: { height: Math.max(2, Math.round(weight * 52)) + 'px' } }),
+            h('span', { className: 'csl-labv-barnum' }, neighbor.label || String(neighbor.gray)));
+        })),
+        visual.weights.note ? h('div', { className: 'csl-labv-note' }, renderRich(visual.weights.note, 'labnote')) : null) : null);
+  }
   function VisualBlock(props) {
     const visual = props.visual;
     if (!visual) return null;
     if (visual.type === 'timeline') return h(TimelineVisual, { visual });
     if (visual.type === 'flow') return h(FlowVisual, { visual });
     if (visual.type === 'compare') return h(CompareVisual, { visual });
+    if (visual.type === 'lab') return h(LabVisual, { visual });
     return null;
   }
 
@@ -1317,7 +1606,7 @@ function createPlugin(require) {
     name: 'dsh-course-studio-rich-chat',
     inject: ['slots'],
     // Exposed for focused renderer tests; not a DSH slot or global API.
-    testApi: { LessonCard, normalizeLesson, parseLesson, normalizeFigure, figureSrc, renderRich, renderSymbol, renderKatexHtml, MathView, MathBlock, cleanMathSource, normalizeMathSource, auditMathStyle, normalizeVisual, timelineActiveRows, layoutTimelineMarkers, sharedTimelineMarkers, TimelineMarkerRail, VisualBlock, TimelineVisual, FlowVisual, CompareVisual },
+    testApi: { LessonCard, normalizeLesson, parseLesson, normalizeFigure, figureSrc, renderRich, renderSymbol, renderKatexHtml, MathView, MathBlock, cleanMathSource, normalizeMathSource, auditMathStyle, normalizeVisual, timelineActiveRows, layoutTimelineMarkers, sharedTimelineMarkers, TimelineMarkerRail, VisualBlock, TimelineVisual, FlowVisual, CompareVisual, LabVisual, labScene, labApply },
     apply(ctx) {
       ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
         name: 'conversation.chat.markdown.fence',

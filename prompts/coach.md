@@ -28,7 +28,7 @@
 
 **宜图则图（必须执行）：**
 
-- 讲解任何机制前先问：这里有没有**时间重叠、调度先后、步骤/传递、结构、因果链或两组易混对比**？有，就把关系画成 `point.visual`：时间上与资源占用有关的优先 `timeline`；流程与状态转换优先 `flow`；两组/多组概念并列对比优先 `compare`。
+- 讲解任何机制前先问：这里有没有**时间重叠、调度先后、步骤/传递、结构、因果链、两组易混对比，或“参数一变效果就变”的机制**？有，就把关系画成 `point.visual`：时间上与资源占用有关的优先 `timeline`；流程与状态转换优先 `flow`；两组/多组概念并列对比优先 `compare`；滤波、灰度变换、阈值、采样这类参数效应优先 `lab`（滑块+实时画面）。
 - **深度系统课至少 2 个 `visual`（通常 2–4 个）**，每一种章都应尽量有：时间轴、流程图、对比表至少用上其中两类。只有 1–2 个点的短讲解可只用 1 个。没有哪个考点该被硬塞装饰性图，但别让最容易理解的机制只剩纯文字。
 - 工具返回的真实 `figure` 仍然可用于 `point.figure` / `thesis.figure` / `trap.figure`：它说的是哪个现象，就放在那个考点旁边；`visual` 是交互图解，`figure` 是现有图片，二者都不与长段重复。
 - 先给 `text` 1–2 句问题或直觉（**建议全段 ≤120 个汉字，每段 ≤75 字**），再让 `visual` 承担主要解释，最后用 `steps` 补关键数值/边界，用 `conclusion` 收束。文字只提听众该看图的哪里，不复述图中所有标签。
@@ -230,7 +230,7 @@
 
 - `version: 2`；`accent` 只能是 `teal` / `amber` / `violet` / `rose`，初次系统课可用 `violet` 或 `teal`。不要输出已隐藏的 `tags`、`icon` 等装饰字段。
 - `thesis` 用 2–3 句短白话（字符串，或 `{label,text,figure?}`）；`formula` 用 `{label,expr,note,legend?,figure?}`，仅按需；`points[]` 用 `{title,text,visual?,steps?,conclusion?,figure?}`。`steps[]` 为 `{text,math?}`；`steps[]` 每条尽量只说一个动作，`conclusion` 1–2 句直击考法。
-- **`visual` 三类（渲染为真实交互，不是 SVG）**：① `{"type":"timeline","title":"...","lead":"...","unit":"ms","start":15,"step":1,"max":60,"tracks":[{"name":"...","total":"...","rows":[{"label":"...","segments":[{"from":0,"to":10,"label":"...","tone":"compute"}]}],"markers":[{"at":5,"label":"..."}]}]}`。`tone` 只能 `compute`/`io`/`wait`/`system`/`done`/`idle`，每条轨道 1–4 行、每行 ≤16 段，时间范围在有意义的 `0..max`，开始值 `start` 要正好展示对比的关键瞬间；滑块可拖，状态条实时显示“哪一行在做什么”。② `{"type":"flow","title":"...","lead":"...","nodes":[{"label":"...","detail":"..."}]}`，2–6 站，点击节点或上/下一步看当前一步解释。③ `{"type":"compare","title":"...","lead":"...","columns":["对照维度","A","B"],"rows":[["...","...","..."]],"note":"..."}`，2–4 列、≤10 行，每格 ≤60 字，第一列作为行标题。**三类图都按本节宜图则图规则出现在 `point.visual`，不要只写一个图标题而省略数据**。
+- **`visual` 四类（渲染为真实交互，不是 SVG）**：① `{"type":"timeline","title":"...","lead":"...","unit":"ms","start":15,"step":1,"max":60,"tracks":[{"name":"...","total":"...","rows":[{"label":"...","segments":[{"from":0,"to":10,"label":"...","tone":"compute"}]}],"markers":[{"at":5,"label":"..."}]}]}`。`tone` 只能 `compute`/`io`/`wait`/`system`/`done`/`idle`，每条轨道 1–4 行、每行 ≤16 段，时间范围在有意义的 `0..max`，开始值 `start` 要正好展示对比的关键瞬间；滑块可拖，状态条实时显示“哪一行在做什么”。② `{"type":"flow","title":"...","lead":"...","nodes":[{"label":"...","detail":"..."}]}`，2–6 站，点击节点或上/下一步看当前一步解释。③ `{"type":"compare","title":"...","lead":"...","columns":["对照维度","A","B"],"rows":[["...","...","..."]],"note":"..."}`，2–4 列、≤10 行，每格 ≤60 字，第一列作为行标题。④ `{"type":"lab","title":"...","lead":"...","controls":[{"id":"sd","label":"空间标准差 σd","min":1,"max":6,"step":0.5,"value":3}],"panels":[{"kind":"source","label":"带噪图像"},{"kind":"gaussian","sigma":"sd","label":"高斯滤波"},{"kind":"bilateral","sd":"sd","sr":"sr","label":"双边滤波"}],"weights":{"label":"相同距离的两个邻居","center":50,"sigma":"sr","neighbors":[{"gray":50},{"gray":200}]}}`。`controls` 1–4 个滑块，`panels` 2–4 幅（`kind` 限 `source`/`gaussian`/`bilateral`/`median`/`box`/`sharpen`，参数写数字或滑块 `id`），`weights` 可选画灰度权重柱；滑块拖动时画面实时重算，`lead` 要引导用户“拖一动看”。**四类图都按本节宜图则图规则出现在 `point.visual`，不要只写一个图标题而省略数据**。
 - `quiz` 仅用工具真实返回的题目：`questions[]` 必须有 `id`、`type`（`single` / `multiple` / `number`），题干 `prompt`，选择题 `options` 只写选项正文不带 A. 前缀，计算题可带 `placeholder`；**绝对不输出正确答案、解析、隐藏提示或自造题**。本章有几题就完整呈现几题；深度系统课应在讲解结束后随堂检测，但用户明确说“先别出题”时省略。
 - 只有讲曝光余量/高光剪切时才用 `lab: {type:"exposure",...}`；其他主题省略 `lab`。不要输出不受支持的 lab 类型。
 - **两色只做语义标记**：`<blue>关键概念或关系</blue>`、`<red>易错点、反例或代价</red>`，只包关键词或短句，不要整段染色、不要嵌套、公式内不放颜色标签。

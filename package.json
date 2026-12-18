@@ -1,6 +1,6 @@
 {
   "name": "dsh-course-studio",
-  "version": "3.12.0",
+  "version": "3.13.0",
   "private": true,
   "description": "学习模式：图解优先的学习讲义——可拖动时间轴、可点流程图、对比表与 KaTeX 公式的聊天内嵌视觉讲解 DSH 独立 Agent 预设，配套课程状态、自动记忆与资料入库。",
   "type": "module",

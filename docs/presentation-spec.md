@@ -6,7 +6,7 @@
 
 - 第一次系统讲解一个完整考点群，覆盖 4–6 个核心考点，通常 900–2200 个中文字；复习/订正/追问 1–2 个点，通常 250–700 字，配 1 个最合适的图解。**文字精炼，视觉优先**：正文只放引子、关键条件和考法，不连续写两大段纯文字。
 - `thesis` 用 2–3 句短白话（建议≤120字）给主线与前后连接；`eyebrow` 标明真实来源页或资料名。每个核心 `point` 的标题带重要度；正文按“问题/直觉（建议≤120字）→ 交互图 → 短算例/步骤 → 结论/考法”展开。
-- **宜图则图**：时间重叠、调度先后、资源占用优先 `visual.type="timeline"`；流程、传递、状态转换优先 `visual.type="flow"`；两组及以上概念/系统对比优先 `visual.type="compare"`。深度课通常 2–4 个 `visual`，且至少使用三类中的两类；短课可只用一个。图要承载主要解释，文字不复述图里所有标签。
+- **宜图则图**：时间重叠、调度先后、资源占用优先 `visual.type="timeline"`；流程、传递、状态转换优先 `visual.type="flow"`；两组及以上概念/系统对比优先 `visual.type="compare"`；参数—效果关系（滤波、变换、阈值等“拖动看变化”的机制）优先 `visual.type="lab"`。深度课通常 2–4 个 `visual`，且至少使用三类中的两类；短课可只用一个。图要承载主要解释，文字不复述图里所有标签。
 - 有真实计算、操作顺序或状态变化时，`steps` 用 2–5 步（每条建议≤48字，只说一个动作），`math` 写数字或算式，最后给 `conclusion`。逐步展示代入、单位和结果，不跳关键步骤；看图就能懂的因果不要再用长段文字重抄。
 - 系数、单位、术语第一次出现时用白话说明；例子假设要写清，不编造课程材料没有的定理、来源页码或答案。`trap` 用≤90字点破最容易混的考点，可配简短 `compare` 或纯短句。
 
@@ -27,6 +27,7 @@
   - `{"type":"timeline","title","lead","unit":"ms","start":15,"step":1,"max":60,"tracks":[{"name","total","rows":[{"label","segments":[{"from":0,"to":10,"label":"A 计算","tone":"compute"}]}],"markers":[{"at":5,"label":"截止"}]}]}`。每条轨道 1–4 行、每行≤16 段，`tone` 限 `compute`/`io`/`wait`/`system`/`done`/`idle`；`from<to` 且位于 `0..max`。界面显示时间游标线和实时状态条，`start` 必须选在能直接看出对比的关键时刻。
   - `{"type":"flow","title","lead","nodes":[{"label":"设备就绪","detail":"当前一步到底发生什么"}]}`，2–6 站；标签≤8字，点节点或上/下一步可切换解释。
   - `{"type":"compare","title","lead","columns":["对照维度","A","B"],"rows":[["...","...","..."]],"note":"..."}`，2–4列、≤10行，第一列为行维度，每格≤60字（建议≤26字），是真表格，不再把对比塞成一段。
+  - `{"type":"lab","title","lead","seed":7,"controls":[{"id":"sd","label":"空间标准差 σd","min":1,"max":6,"step":0.5,"value":3}],"panels":[{"kind":"source","label":"带噪图像"},{"kind":"gaussian","sigma":"sd","label":"高斯滤波"},{"kind":"bilateral","sd":"sd","sr":"sr","label":"双边滤波"}],"weights":{"label":"相同距离的两个邻居","center":50,"sigma":"sr","neighbors":[{"gray":50},{"gray":200}],"note":"中心灰度 50"}}`。`controls` 1–4 个滑块（id 唯一，min<max，value 会被夹进范围）；`panels` 2–4 幅，`kind` 限 `source`/`gaussian`/`bilateral`/`median`/`box`/`sharpen`，参数值可写数字或引用滑块 `id`（gaussian 用 `sigma`，bilateral 用 `sd`+`sr`，median/box 用 `radius`，sharpen 用 `sigma`+`amount`）；`weights` 可选，画“等距邻居的灰度相似性权重柱”。场景是固定合成图（方块+圆环+高斯噪声，`seed` 定噪声），滑块拖动实时重算——所以 `title`/`lead` 要引导用户拖，例如“拖动 σd 与 σr，比较边缘与噪声的命运”。
 - `points`: 首次深度系统讲解通常 4–6 项，复习或订正 1–2 项；每项 `{title, text?, visual?, figure?, steps?, conclusion?}`：
   - `text`: 放在图前的短引子或图后的关键提醒，1–2 段（用 `\n\n` 分隔），建议每段≤75字；公式直接用原生 KaTeX `$...$`。不要写成完整文章。
   - `steps`: 可选，`[{text, math?}]`，2–5 步；用于真实计算或有顺序的操作，每条建议≤48字。页面渲染为编号步骤；`math` 是展示模式原始 TeX（不包 `$`）。
