@@ -51,7 +51,7 @@ plugin_manager action=install_bundle target=<克隆目录绝对路径>
 - **按章取资料，Markdown 优先**：`lesson` 只返回当前章讲义、公开题面和实际存在的配图路径；答案解析只在服务端 `submit` 后返回，`status` 不泄漏。
 - **冷启动友好**：没有课程时 `status` 返回 `empty:true` 与建课指引，导师会先要资料再开讲，绝不凭空编课。
 - **可判分的聊天测验**：单选、多选、数字题；缺题、重复题号、错格式不会落成绩。
-- **12 类原生图解**：`timeline`、`flow`、`compare`、`lab`、`matrix`、`plot`、`memory`、`tree`、`sequence`、`code`、`image`、`custom`。`lab` 是可拖滑块的参数实验台（高斯/双边/中值/均值/锐化，实时重算画布）；`image` 支持 PPT 原图热点标注与前后对比；`plot` 画曲线并带滑动读数；预置都装不下时，模型可按规范用 `custom` 自创方块/箭头示意图；`html` 仅作沙箱降级，不参与主题与响应式。
+- **13 类原生图解**：`timeline`、`flow`、`compare`、`lanes`（共享区 + 每单元私有块，如进程/线程资源）、`lab`、`matrix`、`plot`、`memory`、`tree`、`sequence`、`code`、`image`、`custom`。`lab` 是可拖滑块的参数实验台（高斯/双边/中值/均值/锐化，实时重算画布）；`image` 支持 PPT 原图热点标注与前后对比；`plot` 画曲线并带滑动读数；预置都装不下时，模型可按规范用 `custom` 自创方块/箭头示意图；`html` 仅作沙箱降级，不参与主题与响应式。
 - **真实门禁**：通过以后若重做答错，立即撤销当前通过状态。
 - **六份自动维护的记忆**：`memory/overview.md`、`progress.md`、`mastery.md`、`mistakes.md` 由真实作答与读取事件生成；`questions.md`（提问本）与 `teaching.md`（有效讲法）由模型调用 `note` 归档。
 - **后续资料入库**：`ingest` 支持 Markdown / TXT / PPTX；PPTX 按页另存原始嵌入位图（PNG/JPEG/GIF/WebP），EMF/WMF 等如实记录为未解包。

@@ -190,7 +190,7 @@ test('包元数据、客户端入口与工具白名单', async () => {
 
 // ---------------- 2. 内容契约 ----------------
 test('内容契约：12 类图解写进 coach、spec 与 skill', async () => {
-  const types = ['flow', 'compare', 'timeline', 'lab', 'matrix', 'plot', 'memory', 'tree', 'sequence', 'code', 'image', 'custom', 'html'];
+  const types = ['flow', 'compare', 'timeline', 'lanes', 'lab', 'matrix', 'plot', 'memory', 'tree', 'sequence', 'code', 'image', 'custom', 'html'];
   const spec = await read(ROOT, 'docs/presentation-spec.md');
   let contentSpec = null;
   try { contentSpec = await read(ROOT, 'content/presentation-spec.md'); } catch { /* 公开仓库不带课程内容，跳过副本校验 */ }
@@ -204,7 +204,7 @@ test('内容契约：12 类图解写进 coach、spec 与 skill', async () => {
     assert.match(doc, /images/);
     assert.match(doc, /https/);
   }
-  for (const type of ['矩阵', '曲线', '内存', '树', '时序', '代码', '图片', '自定义', 'HTML']) {
+  for (const type of ['矩阵', '曲线', '内存', '树', '时序', '代码', '图片', '自定义', 'HTML', '分层']) {
     assert.match(coach, new RegExp(type), `coach 未提到 ${type} 图解`);
   }
   assert.match(coach, /PPT/);
@@ -222,6 +222,7 @@ test('normalizeVisual：12 类归一化、边界裁剪与非法输入拒绝', as
   const samples = {
     flow: { nodes: [{ label: '采集', detail: '读取原图' }, { label: '处理' }, { label: '输出' }] },
     compare: { columns: ['维度', '旧', '新'], rows: [['速度', '慢', '快']] },
+    lanes: { shared: { label: '所有线程共享', items: ['PCB', '代码段', '堆'] }, lanes: [{ label: '线程 A', cells: [{ label: 'TCB', sub: 'PC=100' }, { label: '用户栈' }] }, { label: '线程 B', cells: [{ label: 'TCB', sub: 'PC=200' }] }] },
     timeline: { max: 20, tracks: [{ name: 'CPU', total: 20, rows: [{ label: '进程 A', segments: [{ from: 0, to: 12, label: '运行' }] }], markers: [{ at: 12, label: '截止' }] }] },
     lab: { controls: [{ id: 'sd', label: '空间标准差', min: 1, max: 6, step: 0.5, value: 3 }], panels: [{ kind: 'source', label: '带噪' }, { kind: 'gaussian', sigma: 'sd', label: '高斯' }] },
     matrix: { panels: [{ label: '输入', rows: [[1, 2], [3, 4]] }], highlight: [0, 0] },
@@ -258,6 +259,7 @@ test('VisualBlock：12 类图解都渲染出可识别结构', async () => {
   const samples = {
     flow: { nodes: [{ label: '采集' }, { label: '处理' }] },
     compare: { columns: ['维度', '旧', '新'], rows: [['速度', '慢', '快']] },
+    lanes: { shared: { label: '所有线程共享', items: ['PCB', '代码段'] }, lanes: [{ label: '线程 A', cells: [{ label: 'TCB', sub: 'PC=100' }, { label: '用户栈' }] }] },
     timeline: { max: 20, tracks: [{ name: 'CPU', total: 20, rows: [{ label: '进程 A', segments: [{ from: 0, to: 12, label: '运行' }] }], markers: [{ at: 12, label: '截止' }] }] },
     lab: { controls: [{ id: 'sd', label: '空间标准差', min: 1, max: 6, step: 0.5, value: 3 }], panels: [{ kind: 'source', label: '带噪' }, { kind: 'gaussian', sigma: 'sd', label: '高斯' }] },
     matrix: { panels: [{ label: '输入', rows: [[1, 2], [3, 4]] }] },

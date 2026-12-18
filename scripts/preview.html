@@ -181,6 +181,27 @@ function renderNode(node) {
           beforeLabel: '线性', afterLabel: 'Gamma'
         }, caption: '向右拖动看提亮效果'
       } },
+      { title: '共享/私有：分层块图', text: '哪些东西是共享的，哪些每个单元各有一份，一眼分开。', visual: {
+        type: 'lanes', title: '一个多线程进程 P',
+        lead: '共享区在上，每个线程私有的上下文和栈分列排开。',
+        shared: { label: '所有线程共享', items: ['PCB', '代码段', '数据段', '堆', '打开的文件', '地址空间'] },
+        lanes: [
+          { label: '线程 A', meta: 'PC=100', cells: [
+            { label: 'TCB', sub: '寄存器', tone: 'compute' },
+            { label: '用户栈 A' }, { label: '内核栈 A', tone: 'idle' }
+          ] },
+          { label: '线程 B', meta: 'PC=200', cells: [
+            { label: 'TCB', sub: '寄存器', tone: 'compute' },
+            { label: '用户栈 B' }, { label: '内核栈 B', tone: 'idle' }
+          ] },
+          { label: '线程 C', meta: 'PC=300', cells: [
+            { label: 'TCB', sub: '寄存器', tone: 'compute' },
+            { label: '用户栈 C' }, { label: '内核栈 C', tone: 'idle' }
+          ] }
+        ],
+        footer: '每个可调度线程有各自上下文和栈',
+        caption: '课件 P9 模型：共享的在上面，私有的各一列'
+      } },
       { title: '手绘图：声明式', text: '当现有图解都不合适，用方块和箭头自己画。', visual: {
         type: 'custom', title: '虚拟地址到物理地址', width: 420, height: 200,
         shapes: [

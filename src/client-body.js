@@ -651,6 +651,29 @@ function createPlugin(require) {
   .csl-plot-readout-x{font-size:11px}
   .csl-tree-label small{display:none}
 }
+
+  /* ---- lanes：共享区 + 每单元私有块 ---- */
+  .csl-lanes-frame{border:1px solid var(--csl-line);border-radius:14px;padding:14px;background:rgba(255,255,255,.014)}
+  .csl-lanes-shared{display:flex;flex-direction:column;align-items:center;gap:3px;padding:13px 16px;margin-bottom:11px;border-radius:10px;border:1px solid rgba(120,186,214,.36);background:linear-gradient(180deg,rgba(88,150,180,.22),rgba(88,150,180,.07));text-align:center}
+  .csl-lanes-shared strong{font-size:13px;line-height:1.6;font-weight:650;letter-spacing:.02em;color:#d3ecf7}
+  .csl-lanes-shared-items{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;font-size:13.5px;line-height:1.8;color:#c8d6df}
+  .csl-lanes-grid{display:grid;grid-template-columns:repeat(var(--csl-lanes,3),minmax(0,1fr));gap:10px}
+  .csl-lane{display:flex;flex-direction:column;gap:7px;padding:10px;border:1px solid var(--csl-line);border-radius:11px;background:rgba(255,255,255,.012)}
+  .csl-lane-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .csl-lane-head strong{font-size:14px;font-weight:650;line-height:1.5;color:var(--csl-strong)}
+  .csl-lane-meta{font-size:11.5px;color:var(--csl-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .csl-lane-cells{display:flex;flex-direction:column;gap:6px}
+  .csl-lane-cell{display:flex;flex-direction:column;gap:3px;padding:9px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.075);background:rgba(255,255,255,.045)}
+  .csl-lane-cell-label{font-size:13.5px;line-height:1.55;color:var(--csl-strong)}
+  .csl-lane-cell-sub{font-size:12px;line-height:1.6;color:var(--csl-muted);font-variant-numeric:tabular-nums}
+  .csl-lane-cell.tone-compute{background:rgba(37,126,158,.3);border-color:rgba(92,196,222,.38)}
+  .csl-lane-cell.tone-io{background:rgba(190,118,50,.26);border-color:rgba(242,174,97,.36)}
+  .csl-lane-cell.tone-wait{background:rgba(188,69,91,.26);border-color:rgba(255,129,146,.34)}
+  .csl-lane-cell.tone-system{background:rgba(122,91,190,.28);border-color:rgba(177,142,232,.38)}
+  .csl-lane-cell.tone-done{background:rgba(43,144,108,.26);border-color:rgba(99,208,165,.36)}
+  .csl-lane-cell.tone-idle{background:rgba(255,255,255,.022);border-style:dashed}
+  .csl-lane-foot{margin-top:auto;padding-top:6px;border-top:1px dashed rgba(255,255,255,.14);font-size:11.5px;line-height:1.7;color:var(--csl-muted)}
+  @media (max-width:640px){.csl-lanes-grid{grid-template-columns:1fr}.csl-lane-foot{margin-top:0}}
 `;
   const CSS_FINAL = CSS + CSS_VISUAL;
 
@@ -1533,6 +1556,43 @@ function createPlugin(require) {
         note: cleanText(raw.note, 140),
       };
     }
+    if (type === 'lanes') {
+      const sharedRaw = raw.shared && typeof raw.shared === 'object' ? raw.shared : null;
+      const shared = sharedRaw ? {
+        label: cleanText(sharedRaw.label, 30) || '共享',
+        items: (Array.isArray(sharedRaw.items) ? sharedRaw.items : [sharedRaw.items])
+          .slice(0, 8).map((item) => cleanText(item, 60)).filter(Boolean),
+      } : null;
+      const lanes = [];
+      for (const rawLane of arrayOf(raw.lanes).slice(0, 4)) {
+        if (!rawLane || typeof rawLane !== 'object') continue;
+        const cells = [];
+        for (const rawCell of arrayOf(rawLane.cells).slice(0, 6)) {
+          if (!rawCell || typeof rawCell !== 'object') continue;
+          const label = cleanText(rawCell.label, 40);
+          if (!label) continue;
+          cells.push({
+            label,
+            sub: cleanText(rawCell.sub, 60),
+            tone: VISUAL_TONES.includes(rawCell.tone) ? rawCell.tone : '',
+          });
+        }
+        const laneLabel = cleanText(rawLane.label, 30);
+        if (!laneLabel && !cells.length) continue;
+        lanes.push({
+          label: laneLabel || '单元 ' + (lanes.length + 1),
+          meta: cleanText(rawLane.meta, 40),
+          cells,
+          footer: cleanText(rawLane.footer, 60),
+        });
+      }
+      if (!shared && !lanes.length) return null;
+      return {
+        type: 'lanes', title, lead, shared, lanes,
+        caption: cleanText(raw.caption, 180),
+        note: cleanText(raw.note, 160),
+      };
+    }
     if (type === 'custom') {
       const width = Math.max(160, Math.min(720, finiteNumber(raw.width) || 360));
       const height = Math.max(100, Math.min(720, finiteNumber(raw.height) || 220));
@@ -1658,7 +1718,7 @@ function createPlugin(require) {
       timeline: '可拖动时间轴', flow: '点击流程图', compare: '对比表', lab: '可拖动参数实验',
       matrix: '矩阵观察窗', plot: '函数曲线 · 移动读数', memory: '地址空间地图',
       tree: '层级结构', sequence: '交互时序', code: '逐行讲解', image: '原图 · 可点',
-      custom: '手绘图解', html: '自定义 HTML',
+      custom: '手绘图解', html: '自定义 HTML', lanes: '共享 / 私有分层',
     };
     return h('header', { className: 'csl-visual-head' },
       h('div', { className: 'csl-visual-badge' }, badges[visual.type] || '图解'),
@@ -2544,10 +2604,33 @@ function createPlugin(require) {
       visual.note ? h('p', { className: 'csl-visual-note' }, renderRich(visual.note, 'htmlbottom')) : null);
   }
 
+  function LanesVisual(props) {
+    const visual = props.visual;
+    return h('section', { className: 'csl-visual csl-visual-lanes', 'data-visual': 'lanes', 'aria-label': visual.title || '分层结构图' },
+      h(VisualHeader, { visual }),
+      h('div', { className: 'csl-lanes-frame' },
+        visual.shared ? h('div', { className: 'csl-lanes-shared' },
+          h('strong', null, visual.shared.label),
+          visual.shared.items.length ? h('div', { className: 'csl-lanes-shared-items' }, visual.shared.items.map((item, index) => h('span', { key: index }, renderRich(item, 'laneshare' + index)))) : null) : null,
+        h('div', { className: 'csl-lanes-grid', style: { '--csl-lanes': String(Math.max(1, visual.lanes.length)) } },
+          visual.lanes.map((lane, laneIndex) => h('div', { key: laneIndex, className: 'csl-lane' },
+            h('div', { className: 'csl-lane-head' },
+              h('strong', null, lane.label),
+              lane.meta ? h('span', { className: 'csl-lane-meta' }, lane.meta) : null),
+            h('div', { className: 'csl-lane-cells' }, lane.cells.map((cell, cellIndex) =>
+              h('div', { key: cellIndex, className: 'csl-lane-cell' + (cell.tone ? ' tone-' + cell.tone : '') },
+                h('span', { className: 'csl-lane-cell-label' }, cell.label),
+                cell.sub ? h('span', { className: 'csl-lane-cell-sub' }, cell.sub) : null))),
+            lane.footer ? h('div', { className: 'csl-lane-foot' }, lane.footer) : null)))),
+      visual.caption ? h('p', { className: 'csl-cmp-note' }, renderRich(visual.caption, 'lanecap')) : null,
+      visual.note ? h('p', { className: 'csl-cmp-note' }, renderRich(visual.note, 'lanenote')) : null);
+  }
+
   function VisualBlock(props) {
     const visual = props.visual;
     if (!visual) return null;
     if (visual.type === 'timeline') return h(TimelineVisual, { visual });
+    if (visual.type === 'lanes') return h(LanesVisual, { visual });
     if (visual.type === 'flow') return h(FlowVisual, { visual });
     if (visual.type === 'compare') return h(CompareVisual, { visual });
     if (visual.type === 'lab') return h(LabVisual, { visual });
@@ -2673,7 +2756,7 @@ function createPlugin(require) {
     name: 'dsh-course-studio-rich-chat',
     inject: ['slots'],
     // Exposed for focused renderer tests; not a DSH slot or global API.
-  testApi: { LessonCard, normalizeLesson, parseLesson, normalizeFigure, figureSrc, renderRich, renderSymbol, renderKatexHtml, MathView, MathBlock, cleanMathSource, normalizeMathSource, auditMathStyle, normalizeVisual, timelineActiveRows, layoutTimelineMarkers, sharedTimelineMarkers, TimelineMarkerRail, VisualBlock, TimelineVisual, FlowVisual, CompareVisual, LabVisual, labScene, labApply, compilePlotExpr },
+    testApi: { LessonCard, normalizeLesson, parseLesson, normalizeFigure, figureSrc, renderRich, renderSymbol, renderKatexHtml, MathView, MathBlock, cleanMathSource, normalizeMathSource, auditMathStyle, normalizeVisual, timelineActiveRows, layoutTimelineMarkers, sharedTimelineMarkers, TimelineMarkerRail, VisualBlock, TimelineVisual, FlowVisual, CompareVisual, LanesVisual, LabVisual, labScene, labApply, compilePlotExpr },
     apply(ctx) {
       ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
         name: 'conversation.chat.markdown.fence',
