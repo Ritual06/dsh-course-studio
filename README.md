@@ -2,13 +2,22 @@
 
 把真实课程资料做成 DeepSeek Harness（DSH）里一位**有教材、有记忆、能真正阅卷的聊天导师**：按章先读 Markdown 讲义，用完整机制、反例、数值算例、对比边界和考试落点讲透一个考点群；先讲后测，整章答案一次提交；答错写入错题本，订正到当前全对后才放行下一章。讲解留在对话里，以聊天内嵌教学卡呈现。
 
-当前包版本 `3.13.0`。核心特性是**「图解优先、短句讲透」**：讲解先抓矛盾、再放可操作的原生图，最后用短步骤/算式收束，不用大段文字复述机制。讲解级原生 `visual` 有四种：可拖时间轴 `timeline`、可点步骤流程图 `flow`、真实语义表格 `compare`、可拖动参数的实时像素实验 `lab`（滑块调 σ，画面里高斯/双边/中值滤波实时重算，可附权重柱状图），由统一标注层处理时间点对齐、避让与多轨去重。
+当前包版本 **3.15.0**。支持 13 类原生图解。测验卡列出漏答题号，支持复制部分答案，数值格式有误时先提示修改。复制只生成草稿，发送给导师并交卷后才判分。
+
+跳章学习时，当前章通过后会优先推荐后续未通过的章节，再回到前面补漏。全部章节当前都通过才能结课。提问本中同一章的待回看问题用原文和 `status=resolved` 关闭。
+
+## 读图与分步讲解
+
+- 讲解先给问题、机制与结论。展开推导时，在 points 项指定 expand 作为展开标题，或提供三条及以上 steps。核心结论放在 conclusion。
+- 时间轴可用方向键、标注、上一个或下一个事件及复位按钮。时间段左闭右开，同一行重叠时提示核对。未标注的空档不推断为空闲。
+- 曲线随容器宽度重排。移动鼠标或使用滑块读数，离散折线在相邻点间线性插值，超出定义域显示横线。函数图使用有限采样，间断点附近请结合定义域核对。
+- course_tutor 的 status 和 lesson 可传 brief:true，保留学习进度或讲义正文与完整题面，省略冗余路径和图片清单。核对 PPT 原图时省略 brief。工具返回不变更判分规则。
 
 ## 前置条件
 
 - 已安装并运行的 **DeepSeek Harness**（桌面版或 Web 版均可）。
 - Node.js ≥ 20。
-- 本仓库自带 KaTeX 公式渲染所需字体（`vendor/katex-fonts/`），无需联网下载。
+- KaTeX 字体优先使用 vendor/katex-fonts，缺少时使用本地 katex 依赖。
 
 ## 安装
 
@@ -16,6 +25,8 @@
 
 ```bash
 git clone https://github.com/Ritual06/dsh-course-studio.git
+cd dsh-course-studio
+npm ci
 ```
 
 2. 打开 DSH 的「插件」管理界面（或对话中让 Agent 使用 `plugin_manager` 工具），安装本地 bundle：
@@ -32,11 +43,11 @@ plugin_manager action=install_bundle target=<克隆目录绝对路径>
 
 ## 首次使用：准备你自己的课程
 
-仓库不带课程内容，开箱即冷启动。第一次对导师说「开始学」，它会告诉你把课件发给它：
+已有课程可直接继续学习。若目录中没有课程，第一次说「开始学」时导师会请你提供课件。
 
 1. 把你的 PPTX / Markdown / TXT（或截图）发给导师，说「把这些资料入库」。`ingest` 动作会把 PPTX 解析成 Markdown、按页保存可查看的嵌入位图，并生成资料索引。
 2. 导师读完资料后与你商定章节划分，用 `save_chapter` 建立第一章（讲义 + 可判分题库），随后正式开始。之后随时可以继续 `ingest` 新资料或让导师重写某一章。
-3. 想手工管理也可以：课程数据默认保存在 `~/.dsh-course-studio/content/`（Windows 为 `C:\Users\<你>\.dsh-course-studio\content\`），`course.json` 是章节索引（每章含 title、importance、weightHint、examFocus、objectives、file、questionFile），`chapters/*.md` 是讲义正文，`questions/*.json` 是题库（单选、多选、数值三类，支持容差）。可用插件配置 `rootDir` 或环境变量 `COURSE_STUDIO_DIR` 改位置；学习记忆在旁边的 `memory/` 目录。
+3. 数据目录按优先级选用配置 rootDir、环境变量 COURSE_STUDIO_DIR、用户目录 ~/.dsh-course-studio。若用户目录尚无课程和记录，且插件目录里已有课程或记录，则继续使用插件目录。课程清单位于 `content/course.json`，讲义在 `content/chapters/`，题库在 `content/questions/`，学习档案在 `memory/`。每题使用全课唯一题号，建章时省略题号可自动生成。切换数据目录前先备份，插件不会自动迁移原课程。
 
 ## 使用
 
@@ -61,7 +72,7 @@ plugin_manager action=install_bundle target=<克隆目录绝对路径>
 
 ```text
 dsh-course-studio/
-├─ package.json               # 3.12.0；导出导师运行时与聊天内嵌客户端
+├─ package.json               # 导出导师运行时与聊天内嵌客户端
 ├─ cordis.patch.yml           # 声明 preset-image-enhancement（@deepseek-ai/dsh-agent-preset）
 ├─ runtime.js                 # course_tutor 工具实现（canonical）：status/lesson/submit/next/ingest/save_chapter/note
 ├─ runtime-v32.js             # 与 runtime.js 同内容的版本化入口，供预设补丁与真实重载使用
@@ -76,7 +87,7 @@ dsh-course-studio/
 ├─ tests/run-tests.mjs        # 主流程回归（内容契约、图解归一化、PPTX、入库、交卷）
 ├─ scripts/preview.html       # 图解静态预览（静态渲染，看排版）
 ├─ scripts/lab-live.html      # 实验图解真实 React 预览（需要浏览器渲染画布）
-├─ vendor/katex-fonts/        # KaTeX 离线字体
+├─ lib/numeric-answer.js      # 测验卡与判分端共享的数值解析器
 └─ scripts/build-client.mjs   # 客户端重建脚本（esbuild）
 ```
 
@@ -85,16 +96,16 @@ dsh-course-studio/
 ## 开发
 
 ```powershell
-npm install          # 仅 devDependency：esbuild（公式字体已内置）
+npm ci                          # 安装 esbuild 和 KaTeX
 node scripts/build-client.mjs   # 重建聊天内嵌客户端
 node tests/run-tests.mjs        # 回归测试（不依赖 DSH 主进程）
 ```
 
 ## 数据与隐私
 
-- 课程资料、讲义、题库、学习进度、错题、提问本全部写在用户目录的 `~/.dsh-course-studio/`（可用 `rootDir` / `COURSE_STUDIO_DIR` 改位置），不上传任何外部服务。
-- 仓库本身不含任何课程内容；`ingest` 导入的资料只保存在你本机。
-- 如需清空学习记录，删除其中的 `memory/` 目录即可。
+- 课程和学习记录保存在数据根目录。若插件目录位于 OneDrive 等同步目录，文件可能会随该目录同步。分发插件前检查打包清单，避免包含个人教材和题库。
+- DSH 调用模型时会按会话配置处理对话和工具返回的资料。插件的本地存储不代表模型调用离线。
+- 更新插件或重置学习档案前，先备份 `content/` 和 `memory/`。同一进程内的预设实例按档案目录串行写入，多个独立进程应避免同时修改同一份数据。
 
 ## 许可
 

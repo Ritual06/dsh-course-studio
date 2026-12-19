@@ -4,3 +4,7 @@ memory/
 evidence-*
 *.log
 .DS_Store
+/content/
+/library/
+/archive/
+/evidence/

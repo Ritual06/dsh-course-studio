@@ -1,11 +1,11 @@
 /**
- * DSH Course Studio · v3.4
+ * DSH Course Studio
  * 普通聊天消息里的 enhance-lesson JSON 围栏 → 单栏讲义与过程步骤
  * 所有交互都发生在本机浏览器内存；不直接判分、不改写学习记录。
  */
 function createPlugin(require) {
   const React = require('react');
-  const { useState, useRef, useEffect } = React;
+  const { useState, useRef, useEffect, useMemo } = React;
   const h = React.createElement;
 
   const CSS_LEGACY = `
@@ -649,7 +649,7 @@ function createPlugin(require) {
   .csl-sq-label{max-width:52%;font-size:10.5px}
   .csl-sq-hint{text-align:left}
   .csl-plot-readout-x{font-size:11px}
-  .csl-tree-label small{display:none}
+  .csl-tree-label small{font-size:12px}
 }
 
   /* ---- lanes：共享区 + 每单元私有块 ---- */
@@ -675,7 +675,61 @@ function createPlugin(require) {
   .csl-lane-foot{margin-top:auto;padding-top:6px;border-top:1px dashed rgba(255,255,255,.14);font-size:11.5px;line-height:1.7;color:var(--csl-muted)}
   @media (max-width:640px){.csl-lanes-grid{grid-template-columns:1fr}.csl-lane-foot{margin-top:0}}
 `;
-  const CSS_FINAL = CSS + CSS_VISUAL;
+  const CSS_FINAL = CSS + CSS_VISUAL + `
+.csl-root{container-type:inline-size;overflow-wrap:anywhere}
+.csl-root :is(summary,button,input):focus-visible{outline:2px solid #a4e6ff;outline-offset:2px}
+.csl-root .csl-visual{background:linear-gradient(150deg,#20292f,#191e23 75%);box-shadow:none;border-color:#374249}
+.csl-root .csl-visual-lead,.csl-root .csl-visual-note{font-size:14px;line-height:1.65;color:#c9d4db}
+.csl-more{margin:14px 0;border-block:1px solid #353c40}
+.csl-more summary{cursor:pointer;padding:11px 2px;color:#aee3ed;font-size:14px;font-weight:600}
+.csl-more summary span{float:right;color:#bcc9d2;font-size:13px;font-weight:400}
+.csl-more .csl-steps{margin:2px 0 15px}
+.csl-tl-nav{display:flex;justify-content:center;gap:8px;margin-top:7px}
+.csl-root .csl-flow-btn{min-height:34px;font-size:13px}
+.csl-tl-track-head{flex-wrap:wrap;gap:2px 10px}
+.csl-tl-total{flex:0 1 auto;color:#d3dee5;font-size:13px}
+.csl-tl-total.is-late{color:#ffacb7}
+.csl-tl-total.is-ontime{color:#7ee4be}
+.csl-tl-marker-rail{pointer-events:auto}
+.csl-tl-marker-label{cursor:pointer;max-width:100%;justify-content:center;transform:none;font-size:12px}
+.csl-tl-marker-rail.is-shared,.csl-tl-axis{margin-left:74px;margin-right:12px}
+.csl-root .csl-tl-row{grid-template-columns:54px minmax(0,1fr);gap:8px}
+.csl-tl-marker-rail:not(.is-shared){margin-left:62px}
+.csl-tl-seg{opacity:1;font-size:12.5px;padding:0}
+.csl-tl-seg span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.csl-tl-cursor{background:linear-gradient(#fff 20%,rgba(255,255,255,.15) 22% 78%,#fff 80%);box-shadow:none}
+.csl-tl-cursor:before{content:"";position:absolute;top:-2px;left:-3px;border:4px solid transparent;border-top-color:#fff}
+.csl-tl-seg[data-series="b"]{background:#574282;border-color:#bfa4fa;color:#fff}
+.csl-tl-seg[data-series="c"]{background:#75482b;border-color:#eab073;color:#fff}
+.csl-tl-seg.is-active{box-shadow:inset 0 0 0 1px #f7ffff;filter:brightness(1.2)}
+.csl-tl-status>b,.csl-tl-legend,.csl-tl-axis span{font-size:12px}
+.csl-tl-status>p,.csl-tl-track-name,.csl-plot-readout-item,.csl-plot-readout-x{font-size:13px}
+.csl-tl-rowlabel{white-space:normal}
+.csl-plot-slider{width:100%;margin:9px 0 0;accent-color:#78d5df;cursor:pointer}
+.csl-plot-svg{touch-action:pan-y}
+.csl-plot-tick,.csl-plot-axislabel,.csl-plot-marklabel{font-size:12px;fill:#cad5df}
+.csl-plot-legend{font-size:13px}
+.csl-flow-node{font-size:13.5px}
+.csl-cmp-table tbody th,.csl-cmp-table thead th:first-child{position:sticky;left:0;background:#242e35;box-shadow:1px 0 #414a50}
+.csl-cmp-table td,.csl-cmp-table tbody th{font-size:14px}
+@container (max-width:600px){
+ .csl-paper{padding:18px 12px 26px}
+ .csl-title{font-size:23px}
+ .csl-visual{padding:12px}
+ .csl-tl-track{padding-inline:7px}
+ .csl-root .csl-tl-row{grid-template-columns:44px minmax(0,1fr);gap:6px}
+ .csl-tl-marker-rail:not(.is-shared){margin-left:50px}
+ .csl-tl-marker-rail.is-shared,.csl-tl-axis{margin-left:58px;margin-right:8px}
+ .csl-tl-scrub-head span:last-child{display:none}
+ .csl-tl-seg{font-size:11.5px}
+ .csl-tl-now,.csl-lanes-grid{grid-template-columns:minmax(0,1fr)}
+ .csl-tl-status{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 9px}
+ .csl-tl-status>b{margin:0}
+ .csl-tl-status p{margin:0}
+ .csl-cmp-table{min-width:350px}
+}
+@media (prefers-reduced-motion:reduce){.csl-root *{transition:none!important}}
+`;
 
   const PALETTES = {
     teal: { a: '#32a8cc', b: '#32a8cc' },
@@ -1075,6 +1129,20 @@ function createPlugin(require) {
     );
   }
 
+  function quizDraft(questions, answers) {
+    const normalized = questions.map((q, index) => {
+      const value = answers[q.key];
+      const filled = Array.isArray(value) ? value.length > 0 : isFilled(value);
+      const invalid = q.type === 'number' && filled && parseNumericAnswer(value) == null;
+      return { ...q, index, value, invalid, answered: filled && !invalid };
+    });
+    const pending = normalized.filter(q => !q.answered).map(q => q.index + 1);
+    const answerText = normalized.filter(q => q.answered).map(q =>
+      '第' + (q.index + 1) + '题：' + (Array.isArray(q.value) ? q.value.join('') : String(q.value).trim())
+    ).join('；');
+    return { normalized, pending, answerText, canCopy: !!answerText && !normalized.some(q => q.invalid) };
+  }
+
   function Quiz(props) {
     const quiz = props.quiz || {};
     const questions = Array.isArray(quiz.questions) ? quiz.questions : [];
@@ -1096,17 +1164,11 @@ function createPlugin(require) {
       setCopyState('idle');
       setAnswers(prev => Object.assign({}, prev, { [q.key]: value }));
     }
-    const normalized = questions.map((q, i) => {
-      const value = answers[q.key];
-      const answered = q.type === 'number' ? String(value == null ? '' : value).trim().length > 0 : Array.isArray(value) ? value.length > 0 : isFilled(value);
-      return Object.assign({}, q, { index: i, value, answered });
-    });
-    const done = normalized.filter(q => q.answered).length;
+    const { normalized, pending, answerText, canCopy } = quizDraft(questions, answers);
+    const done = normalized.length - pending.length;
     const intro = normalized.length === 1 && String(quiz.prompt || '').trim() === String(normalized[0].prompt || '').trim() ? '' : quiz.prompt;
-    const answerText = normalized.map((q, i) => q.answered ? ('第' + (i + 1) + '题：' + (Array.isArray(q.value) ? q.value.join('') : q.value)) : null).filter(Boolean).join('；');
-    const hasAny = answerText.length > 0;
     async function copyAnswers() {
-      if (!hasAny) return;
+      if (!canCopy) return;
       try {
         if (globalThis.navigator && globalThis.navigator.clipboard && globalThis.navigator.clipboard.writeText) {
           await globalThis.navigator.clipboard.writeText(answerText);
@@ -1128,7 +1190,8 @@ function createPlugin(require) {
         return h('div', { key: q.key, className: 'csl-question' },
           h('div', { className: 'csl-question-meta' }, h('span', { className: 'csl-qno' }, String(q.index + 1)), h('span', { className: 'csl-qtype' }, TYPE_LABEL[q.type] || '单选')),
           h('p', { className: 'csl-qprompt' }, renderRich(q.prompt, 'q' + q.index)),
-          number ? h('input', { className: 'csl-num-input', type: 'text', inputMode: 'decimal', placeholder: q.placeholder || '输入你的数值', 'aria-label': '第' + (q.index + 1) + '题作答', value: q.value == null ? '' : q.value, onChange: event => setNumber(q, event.target.value) }) :
+          number ? h('div', null, h('input', { className: 'csl-num-input', 'aria-invalid': q.invalid, type: 'text', inputMode: 'decimal', placeholder: q.placeholder || '输入你的数值', 'aria-label': '第' + (q.index + 1) + '题作答', value: q.value == null ? '' : q.value, onChange: event => setNumber(q, event.target.value) }),
+            q.invalid ? h('div', { role: 'status', style: { color: 'var(--csl-a)', fontSize: '13px' } }, '请输入一个有效数字，例如 7.32 或 1,000。') : null) :
           h('div', { className: 'csl-options', role: multiple ? 'group' : 'radiogroup', 'aria-label': '第' + (q.index + 1) + '题选项' }, (q.options || []).map((option, oi) => {
             const key = typeof option === 'object' && option ? option.key || option.label || String.fromCharCode(65 + oi) : String.fromCharCode(65 + oi);
             const rawText = typeof option === 'object' && option ? (option.text || option.label || '') : String(option);
@@ -1140,12 +1203,12 @@ function createPlugin(require) {
       })),
       h('div', { className: 'csl-quiz-foot' },
         h('div', { className: 'csl-draft', role: 'status', 'aria-live': 'polite' },
-          h('b', null, '草稿 ' + done + '/' + normalized.length), ' · 不即时判分、不显示正误',
-          hasAny ? h('span', { className: 'csl-answer-preview' }, '我的答案：' + answerText) : h('span', { className: 'csl-answer-preview' }, '选好后复制答案，再发送给导师统一交卷。'),
+          h('b', null, '草稿 ' + done + '/' + normalized.length), pending.length ? ' · 待完成第 ' + pending.join('、') + ' 题' : ' · 已答齐，发送给导师后统一判分',
+          answerText ? h('span', { className: 'csl-answer-preview' }, '我的答案：' + answerText) : h('span', { className: 'csl-answer-preview' }, '选好后复制答案，再发送给导师统一交卷。'),
           copyState === 'copied' ? h('span', { style: { display: 'block', color: 'var(--csl-a)', marginTop: '2px' } }, '已复制。现在粘贴到下方输入框并发送。') : null,
           copyState === 'manual' ? h('span', { style: { display: 'block', color: '#ffd0a8', marginTop: '2px' } }, '剪贴板不可用，请照上方的“我的答案”手动输入。') : null),
-        h('button', { type: 'button', className: 'csl-submit', disabled: !hasAny, onClick: copyAnswers },
-          h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } }, h(Icon, { name: copyState === 'copied' ? 'check' : 'copy', size: 14 }), copyState === 'copied' ? '已复制答案' : copyState === 'manual' ? '请手动输入' : '复制我的答案'))));
+        h('button', { type: 'button', className: 'csl-submit', disabled: !canCopy, onClick: copyAnswers },
+          h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } }, h(Icon, { name: copyState === 'copied' ? 'check' : 'copy', size: 14 }), copyState === 'copied' ? '已复制答案' : copyState === 'manual' ? '请手动输入' : normalized.some(q => q.invalid) ? '请先修正数值' : pending.length ? '复制部分答案' : '复制我的答案'))));
   }
 
   const VISUAL_TONES = ['compute', 'io', 'wait', 'system', 'done', 'idle'];
@@ -1194,7 +1257,7 @@ function createPlugin(require) {
       const max = finiteNumber(raw.max);
       if (!(max > 0 && max <= 100000)) return null;
       const stepNumber = finiteNumber(raw.step);
-      const step = stepNumber > 0 && stepNumber <= max ? stepNumber : 1;
+      const step = stepNumber > 0 && stepNumber <= max ? stepNumber : (max < 1 ? max / 100 : 1);
       const clamp = value => Math.max(0, Math.min(max, value));
       const startNumber = finiteNumber(raw.start);
       const tracks = [];
@@ -1212,12 +1275,16 @@ function createPlugin(require) {
             const rawTone = String(rawSeg.tone || '').toLowerCase();
             segments.push({
               from, to,
+              series: ['a', 'b', 'c'].includes(rawSeg.series) ? rawSeg.series : '',
               label: cleanText(rawSeg.label, 36) || '…',
               tone: VISUAL_TONES.includes(rawTone) ? rawTone : 'compute',
             });
           }
           if (!segments.length) continue;
           segments.sort((a, b) => a.from - b.from || a.to - b.to);
+          if (segments.some((seg, i) => i && seg.from < segments[i - 1].to)) {
+            return { type: 'invalid', title, lead: '同一行的时间段重叠，无法确定当前状态。请核对起止时间，或将并发活动分行。' };
+          }
           rows.push({ label: cleanText(rawRow.label, 24) || '资源', segments });
         }
         if (!rows.length) continue;
@@ -1384,7 +1451,10 @@ function createPlugin(require) {
       const curves = [];
       for (const rawCurve of arrayOf(raw.curves).slice(0, 4)) {
         if (!rawCurve || typeof rawCurve !== 'object') continue;
-        const expr = cleanText(rawCurve.expr || rawCurve.f, 160).replace(/\s+/g, '');
+        const expr = String(rawCurve.expr || rawCurve.f || '').trim();
+        if (expr && !compilePlotExpr(expr)) {
+          return { type: 'invalid', title, lead: '曲线表达式无法解析，请核对括号、乘号和函数名。' };
+        }
         const points = [];
         for (const point of arrayOf(rawCurve.points).slice(0, 240)) {
           if (!Array.isArray(point)) continue;
@@ -1660,11 +1730,12 @@ function createPlugin(require) {
   function timelineActiveRows(track, at, max) {
     const time = Math.max(0, Math.min(max, at));
     return track.rows.map(row => {
-      const active = row.segments.find(seg => time >= seg.from && (time < seg.to || (time === max && seg.to === max)));
-      return { label: row.label, text: active ? active.label : '空闲', tone: active ? active.tone : 'idle' };
+      const active = row.segments.find(seg => time >= seg.from && (time < seg.to));
+      if (active) return { label: row.label, text: active.label, tone: active.tone };
+      return { label: row.label, text: time === max ? '时间轴结束' : '未标注', tone: 'idle' };
     });
   }
-  function layoutTimelineMarkers(markers, max) {
+  function layoutTimelineMarkers(markers, max, width = 500) {
     const sorted = [];
     const seen = new Set();
     for (const marker of (Array.isArray(markers) ? markers : [])) {
@@ -1677,13 +1748,15 @@ function createPlugin(require) {
       sorted.push({ at, label });
     }
     sorted.sort((a, b) => a.at - b.at || a.label.localeCompare(b.label));
-    // 标注互撞由组件统一解决：同一条横向标注线上至少留出轨道总长的 18%，否则下移一层。
-    const lastAtByLevel = [];
+    // 根据实际可用像素分层，两端的标签保持在轨道内。
+    const ends = [];
     return sorted.map(marker => {
+      const size = Math.min(width, 24 + Array.from(marker.label).reduce((n, ch) => n + (ch.charCodeAt(0) > 127 ? 13 : 8), 0));
+      const left = Math.max(0, Math.min(width - size, marker.at / max * width - size / 2));
       let level = 0;
-      while (level < lastAtByLevel.length && (marker.at - lastAtByLevel[level]) / max < 0.18) level++;
-      lastAtByLevel[level] = marker.at;
-      return { ...marker, level };
+      while (level < ends.length && left < ends[level] + 6) level++;
+      ends[level] = left + size;
+      return { ...marker, level, left, size };
     });
   }
   function sharedTimelineMarkers(tracks) {
@@ -1693,24 +1766,23 @@ function createPlugin(require) {
     return tracks.every(track => signature(track) === first) ? tracks[0].markers : [];
   }
   function TimelineMarkerRail(props) {
-    const placed = layoutTimelineMarkers(props.markers, props.max);
+    const [ref, width] = useChartWidth(500);
+    const placed = layoutTimelineMarkers(props.markers, props.max, width);
     if (!placed.length) return null;
     const levels = Math.max(...placed.map(marker => marker.level)) + 1;
     return h('div', {
-      className: 'csl-tl-marker-rail' + (props.shared ? ' is-shared' : ''), style: { height: (levels * 24) + 'px' },
+      ref, className: 'csl-tl-marker-rail' + (props.shared ? ' is-shared' : ''), style: { height: (levels * 24) + 'px' },
       role: 'group', 'aria-label': '时间点标注',
     }, placed.map((marker, index) => {
-      const ratio = marker.at / props.max;
-      const edge = ratio <= 0.06 ? ' is-start' : ratio >= 0.94 ? ' is-end' : '';
-      return h('span', {
-        key: index, className: 'csl-tl-marker-label' + edge, title: marker.label,
-        style: { left: (ratio * 100) + '%', top: (marker.level * 24) + 'px' },
+      return h('button', {
+        key: index, type: 'button', className: 'csl-tl-marker-label', title: marker.label,
+        onClick: () => props.jump(marker.at),
+        style: { left: marker.left + 'px', width: marker.size + 'px', top: (marker.level * 24) + 'px' },
       }, renderRich(marker.label, 'tlmarkerlabel' + index));
     }));
   }
   function compactNumber(value) {
-    const rounded = Math.round(Number(value) * 100) / 100;
-    return String(rounded);
+    return String(Number(Number(value).toPrecision(10)));
   }
   function VisualHeader(props) {
     const visual = props.visual;
@@ -1729,29 +1801,38 @@ function createPlugin(require) {
     const visual = props.visual;
     const [rawTime, setTime] = useState(visual.start);
     const time = Math.max(0, Math.min(visual.max, Number.isFinite(rawTime) ? rawTime : visual.start));
+    const events = new Set([0, visual.max]);
+    for (const track of visual.tracks) {
+      for (const marker of track.markers) events.add(marker.at);
+      for (const row of track.rows) for (const seg of row.segments) { events.add(seg.from); events.add(seg.to); }
+    }
+    const ordered = [...events].sort((a, b) => a - b);
+    const prev = ordered.filter(t => t < time).at(-1);
+    const next = ordered.find(t => t > time);
     const fmt = compactNumber;
-    const ticks = [0, .25, .5, .75, 1].map(part => Math.round(visual.max * part * 100) / 100);
+    const ticks = [0, .25, .5, .75, 1].map(part => visual.max * part);
     const toneNames = { compute: 'CPU 计算', io: '输入 / 输出', wait: '等待', system: '系统', done: '完成', idle: '空闲' };
     const presentTones = [];
     visual.tracks.forEach(track => track.rows.forEach(row => row.segments.forEach(seg => {
       if (toneNames[seg.tone] && !presentTones.includes(seg.tone)) presentTones.push(seg.tone);
     })));
     // 把图例限定在本图实际出现的状态，让颜色一眼有名字，而不是靠猜。
-    const legend = presentTones.length > 1
+    const hasSeries = visual.tracks.some(track => track.rows.some(row => row.segments.some(seg => seg.series)));
+    const legend = !hasSeries && presentTones.length > 1
       ? h('div', { className: 'csl-tl-legend', 'aria-label': '时间轴颜色图例' }, presentTones.map(tone =>
           h('span', { key: tone, className: 'csl-tl-legend-item' },
             h('i', { className: 'csl-tl-legend-dot tone-' + tone, 'aria-hidden': true }), toneNames[tone])))
       : null;
     // 多轨展示时，共用同组时间点只在最上方说明一次；竖线仍贯穿每条轨道，重复的红字不再出现。
     const sharedMarkers = sharedTimelineMarkers(visual.tracks);
-    const sharedRail = sharedMarkers.length ? h(TimelineMarkerRail, { markers: sharedMarkers, max: visual.max, shared: true }) : null;
+    const sharedRail = sharedMarkers.length ? h(TimelineMarkerRail, { markers: sharedMarkers, jump: setTime, max: visual.max, shared: true }) : null;
     const trackNodes = visual.tracks.map((track, ti) => {
       const rows = track.rows.map((row, ri) => {
         const segments = row.segments.map((seg, si) => {
-          const active = time >= seg.from && (time < seg.to || (time === visual.max && seg.to === visual.max));
+          const active = time >= seg.from && (time < seg.to);
           const style = { left: (seg.from / visual.max * 100) + '%', width: ((seg.to - seg.from) / visual.max * 100) + '%' };
           return h('div', {
-            key: si, className: 'csl-tl-seg tone-' + seg.tone + (active ? ' is-active' : ''), style,
+            key: si, 'data-series': seg.tone === 'compute' ? seg.series : '', className: 'csl-tl-seg tone-' + seg.tone + (active ? ' is-active' : ''), style,
             title: fmt(seg.from) + '–' + fmt(seg.to) + ' ' + visual.unit + ' · ' + seg.label,
           }, h('span', null, renderRich(seg.label, 'tlseg' + ti + '-' + ri + '-' + si)));
         });
@@ -1767,8 +1848,8 @@ function createPlugin(require) {
       return h('div', { key: ti, className: 'csl-tl-track' },
         h('div', { className: 'csl-tl-track-head' },
           h('span', { className: 'csl-tl-track-name' }, renderRich(track.name, 'tltrack' + ti)),
-          track.total ? h('span', { className: 'csl-tl-total' }, renderRich(track.total, 'tltotal' + ti)) : null),
-        sharedMarkers.length ? null : h(TimelineMarkerRail, { markers: track.markers, max: visual.max }),
+          track.total ? h('span', { className: 'csl-tl-total' + (/超期|逾期|错过|未满足/.test(track.total) ? ' is-late' : /满足期限|按时完成/.test(track.total) ? ' is-ontime' : '') }, renderRich(track.total, 'tltotal' + ti)) : null),
+        sharedMarkers.length ? null : h(TimelineMarkerRail, { markers: track.markers, jump: setTime, max: visual.max }),
         ...rows);
     });
     const axis = h('div', { className: 'csl-tl-axis', 'aria-hidden': true }, ticks.map((tick, ti) =>
@@ -1783,18 +1864,29 @@ function createPlugin(require) {
       h(VisualHeader, { visual }),
       h('div', { className: 'csl-tl-tools' },
         h('div', { className: 'csl-tl-clock' }, h('b', null, fmt(time)), h('span', null, '/ ' + fmt(visual.max) + ' ' + visual.unit)),
-        h('span', { className: 'csl-tl-clockhint' }, '拖动下方时间游标')),
+        h('span', { className: 'csl-tl-clockhint' }, visual.tracks.some(track => track.markers.length) ? '点标注或逐事件观察' : '拖动或逐事件观察')),
       legend,
       h('div', { className: 'csl-tl-tracks' }, sharedRail, ...trackNodes, axis),
       h('div', { className: 'csl-tl-scrub' },
         h('div', { className: 'csl-tl-scrub-head' }, h('span', null, '模拟时钟'), h('span', null, '← 拖动观察 · 方向键微调 →')),
         h('input', {
-          type: 'range', className: 'csl-tl-range', min: 0, max: visual.max, step: visual.step, value: time,
+          type: 'range', className: 'csl-tl-range', min: 0, max: visual.max, step: 'any', value: time,
+          onKeyDown: event => {
+            const delta = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
+            if (delta) { event.preventDefault(); setTime(Number(fmt(Math.max(0, Math.min(visual.max, time + delta * visual.step))))); }
+          },
           'aria-label': '模拟时钟，拖动观察：' + visual.title,
           'aria-valuetext': fmt(time) + ' ' + visual.unit,
           'data-visual-control': 'timeline',
-          onChange: event => setTime(Number(event.currentTarget.value)),
+          onChange: event => {
+            const value = Number(event.currentTarget.value);
+            setTime(value === visual.max ? value : Math.min(visual.max, Number(fmt(Math.round(value / visual.step) * visual.step))));
+          },
         })),
+      h('div', { className: 'csl-tl-nav' },
+        h('button', { type: 'button', className: 'csl-flow-btn', disabled: prev == null, onClick: () => setTime(prev) }, '上一事件'),
+        h('button', { type: 'button', className: 'csl-flow-btn csl-tl-reset', onClick: () => setTime(visual.start) }, '复位'),
+        h('button', { type: 'button', className: 'csl-flow-btn csl-tl-next', disabled: next == null, onClick: () => setTime(next) }, '下一事件')),
       now);
   }
   function FlowVisual(props) {
@@ -1802,6 +1894,14 @@ function createPlugin(require) {
     const [rawActive, setActive] = useState(0);
     const active = Math.max(0, Math.min(visual.nodes.length - 1, Number.isInteger(rawActive) ? rawActive : 0));
     const node = visual.nodes[active];
+    const trackRef = useRef(null);
+    useEffect(() => {
+      const rail = trackRef.current;
+      const item = rail?.querySelector('.is-active');
+      if (item && rail.scrollWidth > rail.clientWidth) {
+        rail.scrollLeft += item.getBoundingClientRect().left - rail.getBoundingClientRect().left + (item.offsetWidth - rail.clientWidth) / 2;
+      }
+    }, [active]);
     const track = [];
     visual.nodes.forEach((item, index) => {
       if (index) track.push(h('span', { key: 'arrow' + index, className: 'csl-flow-arrow', 'aria-hidden': true }, '→'));
@@ -1812,8 +1912,8 @@ function createPlugin(require) {
     });
     return h('section', { className: 'csl-visual csl-visual-flow', 'data-visual': 'flow', 'aria-label': visual.title || '交互流程图' },
       h(VisualHeader, { visual }),
-      h('div', { className: 'csl-flow-track', role: 'group', 'aria-label': '流程步骤' }, ...track),
-      h('div', { className: 'csl-flow-detail', role: 'tabpanel', 'aria-live': 'polite' },
+      h('div', { className: 'csl-flow-track', ref: trackRef, role: 'group', 'aria-label': '流程步骤' }, ...track),
+      h('div', { className: 'csl-flow-detail', role: 'region', 'aria-label': '当前步骤', 'aria-live': 'polite' },
         h('p', { className: 'csl-flow-detail-text' }, renderRich(node.detail, 'flowdetail'))),
       h('div', { className: 'csl-flow-foot' },
         h('span', { className: 'csl-flow-count' }, String(active + 1).padStart(2, '0') + ' / ' + String(visual.nodes.length).padStart(2, '0')),
@@ -2043,13 +2143,15 @@ function createPlugin(require) {
     floor: Math.floor, ceil: Math.ceil, round: Math.round,
   };
   function compilePlotExpr(expr) {
-    const clean = String(expr || '').replace(/\s+/g, '');
+    const source = String(expr || '').trim();
+    if (/\d\s+\d/.test(source)) return null;
+    const clean = source.replace(/\s+/g, '');
     if (!clean || clean.length > 160 || !/^[0-9A-Za-z_+\-*/^().]+$/.test(clean)) return null;
     const tokens = clean.match(/\d+(?:\.\d+)?|\.\d+|[A-Za-z_][A-Za-z0-9_]*|\*\*|[-+*/^()]/g) || [];
     if (tokens.join('') !== clean) return null;
     const out = [];
     const ops = [];
-    const precedence = { '+': 1, '-': 1, '*': 2, '/': 2, '^': 3, 'u-': 4 };
+    const precedence = { '+': 1, '-': 1, '*': 2, '/': 2, '^': 3, 'u-': 3 };
     const pushOp = (op) => {
       while (ops.length) {
         const top = ops[ops.length - 1];
@@ -2065,6 +2167,7 @@ function createPlugin(require) {
     for (let index = 0; index < tokens.length; index += 1) {
       const token = tokens[index];
       if (/^\d/.test(token) || (token[0] === '.' && token.length > 1)) {
+        if (!expectValue) return null;
         const value = Number(token);
         if (!Number.isFinite(value)) return null;
         out.push(value);
@@ -2072,14 +2175,16 @@ function createPlugin(require) {
         continue;
       }
       if (/^[A-Za-z_]/.test(token)) {
-        if (PLOT_FUNCS[token]) { ops.push(token); expectValue = true; continue; }
+        if (!expectValue) return null;
+        if (Object.hasOwn(PLOT_FUNCS, token) && tokens[index + 1] === '(') { ops.push(token); expectValue = true; continue; }
         if (token === 'x') { out.push('x'); expectValue = false; continue; }
         if (token === 'pi') { out.push(Math.PI); expectValue = false; continue; }
         if (token === 'e') { out.push(Math.E); expectValue = false; continue; }
         return null;
       }
-      if (token === '(') { ops.push('('); expectValue = true; continue; }
+      if (token === '(') { if (!expectValue) return null; ops.push('('); expectValue = true; continue; }
       if (token === ')') {
+        if (expectValue) return null;
         while (ops.length && ops[ops.length - 1] !== '(') out.push(ops.pop());
         if (!ops.length) return null;
         ops.pop();
@@ -2087,6 +2192,8 @@ function createPlugin(require) {
         expectValue = false;
         continue;
       }
+      if (token === '+' && expectValue) continue;
+      if (expectValue && token !== '-') return null;
       if (token === '**') { pushOp('^'); expectValue = true; continue; }
       if (token === '-' && expectValue) { ops.push('u-'); continue; }
       if (precedence[token]) { pushOp(token); expectValue = true; continue; }
@@ -2097,7 +2204,7 @@ function createPlugin(require) {
       if (op === '(') return null;
       out.push(op);
     }
-    if (out.length < 2) return null;
+    if (expectValue || !out.length) return null;
     return (x) => {
       const stack = [];
       for (let index = 0; index < out.length; index += 1) {
@@ -2147,7 +2254,7 @@ function createPlugin(require) {
     if (!Number.isFinite(value)) return '';
     const abs = Math.abs(value);
     if (abs !== 0 && (abs >= 100000 || abs < 0.001)) return value.toExponential(1);
-    return String(Math.round(value * 1000) / 1000);
+    return String(Number(value.toPrecision(5)));
   }
   function MatrixVisual(props) {
     const visual = props.visual;
@@ -2191,10 +2298,36 @@ function createPlugin(require) {
       visual.note ? h('p', { className: 'csl-visual-note' }, renderRich(visual.note, 'mxbottom')) : null);
   }
 
-  const PLOT_VIEW = { width: 720, height: 344, left: 54, right: 20, top: 16, bottom: 42 };
-  function PlotVisual(props) {
-    const visual = props.visual;
-    const [cursor, setCursor] = useState(null);
+  function useChartWidth(initial) {
+    const ref = useRef(null);
+    const [width, setWidth] = useState(initial);
+    useEffect(() => {
+      if (!ref.current || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width > 0) setWidth(Math.round(entry.contentRect.width));
+      });
+      observer.observe(ref.current);
+      return () => observer.disconnect();
+    }, []);
+    return [ref, width];
+  }
+
+  // 沿实际绘制的线段读数。区间外和多值位置不猜测唯一值。
+  function samplePolyline(points, x) {
+    let y = NaN;
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = points[i - 1], [c, d] = points[i];
+      if (x < Math.min(a, c) || x > Math.max(a, c)) continue;
+      if (a === c && b !== d) return NaN;
+      const value = x === a ? b : x === c ? d : b + (d - b) * ((x - a) / (c - a));
+      if (Number.isFinite(y) && value !== y) return NaN;
+      y = value;
+    }
+    return y;
+  }
+
+  function preparePlot(visual, width) {
+    const PLOT_VIEW = { width: Math.max(275, width), height: width < 480 ? 248 : 318, left: 59, right: 25, top: 32, bottom: 49 };
     const plotWidth = PLOT_VIEW.width - PLOT_VIEW.left - PLOT_VIEW.right;
     const plotHeight = PLOT_VIEW.height - PLOT_VIEW.top - PLOT_VIEW.bottom;
     const compiled = visual.curves.map((curve) => ({
@@ -2242,35 +2375,37 @@ function createPlugin(require) {
     }
     const mapX = (x) => PLOT_VIEW.left + ((x - minX) / (maxX - minX)) * plotWidth;
     const mapY = (y) => PLOT_VIEW.top + plotHeight - ((y - minY) / (maxY - minY)) * plotHeight;
-    const xTicks = plotTicks(minX, maxX, 6);
+    const xTicks = plotTicks(minX, maxX, Math.max(2, Math.floor(plotWidth / 78)));
     const yTicks = plotTicks(minY, maxY, 5);
     const gap = (maxY - minY) * 1.6;
-    const paths = samples.map((points) => {
+    const paths = samples.map((points, curveIndex) => {
       let line = '';
       let previous = null;
       points.forEach((point) => {
         const y = point[1];
-        if (!Number.isFinite(y) || y < minY - (maxY - minY) * 4 || y > maxY + (maxY - minY) * 4) { previous = null; return; }
+        if (!Number.isFinite(y)) { previous = null; return; }
         const px = mapX(point[0]);
         const py = mapY(y);
-        if (previous == null || Math.abs(y - previous) > gap) line += 'M' + px.toFixed(1) + ' ' + py.toFixed(1);
+        if (previous == null || (compiled[curveIndex].fn && Math.abs(y - previous) > gap)) line += 'M' + px.toFixed(1) + ' ' + py.toFixed(1);
         else line += 'L' + px.toFixed(1) + ' ' + py.toFixed(1);
         previous = y;
       });
       return line;
     });
+    return { PLOT_VIEW, compiled, samples, minX, maxX, minY, maxY, mapX, mapY, plotWidth, plotHeight, xTicks, yTicks, paths };
+  }
+
+  function PlotVisual(props) {
+    const visual = props.visual;
+    const [ref, width] = useChartWidth(680);
+    const model = useMemo(() => preparePlot(visual, width), [visual, width]);
+    const { PLOT_VIEW, compiled, samples, minX, maxX, minY, maxY, mapX, mapY, plotWidth, plotHeight, xTicks, yTicks, paths } = model;
+    const [selected, setCursor] = useState(null);
+    const cursor = !visual.readout ? null : Math.min(maxX, Math.max(minX, selected ?? (minX + maxX) / 2));
     const readouts = cursor == null ? [] : compiled.map((item, index) => {
       let y = NaN;
       if (item.fn) y = item.fn(cursor);
-      else {
-        const points = samples[index];
-        let best = null;
-        points.forEach((point) => {
-          if (!Number.isFinite(point[1])) return;
-          if (!best || Math.abs(point[0] - cursor) < Math.abs(best[0] - cursor)) best = point;
-        });
-        y = best ? best[1] : NaN;
-      }
+      else y = samplePolyline(samples[index], cursor);
       return { label: visual.curves[index].label, tone: visual.curves[index].tone, y };
     });
     const move = (event) => {
@@ -2283,7 +2418,7 @@ function createPlugin(require) {
     const svg = h('svg', {
       viewBox: '0 0 ' + PLOT_VIEW.width + ' ' + PLOT_VIEW.height,
       className: 'csl-plot-svg', role: 'img', 'aria-label': visual.title,
-      onPointerMove: move, onPointerLeave: () => setCursor(null),
+      onPointerMove: visual.readout ? move : undefined, onPointerDown: visual.readout ? move : undefined,
     },
     h('rect', { x: PLOT_VIEW.left, y: PLOT_VIEW.top, width: plotWidth, height: plotHeight, className: 'csl-plot-bg', rx: 8 }),
     yTicks.map((tick, index) => h('g', { key: 'y' + index },
@@ -2291,19 +2426,21 @@ function createPlugin(require) {
       h('text', { x: PLOT_VIEW.left - 9, y: mapY(tick) + 3.5, className: 'csl-plot-tick', textAnchor: 'end' }, plotTickText(tick)))),
     xTicks.map((tick, index) => h('text', { key: 'x' + index, x: mapX(tick), y: PLOT_VIEW.height - PLOT_VIEW.bottom + 17, className: 'csl-plot-tick', textAnchor: 'middle' }, plotTickText(tick))),
     h('line', { x1: PLOT_VIEW.left, x2: PLOT_VIEW.width - PLOT_VIEW.right, y1: mapY(Math.max(minY, Math.min(maxY, 0))), y2: mapY(Math.max(minY, Math.min(maxY, 0))), className: 'csl-plot-axis' }),
-    h('line', { x1: PLOT_VIEW.left, x2: PLOT_VIEW.left, y1: PLOT_VIEW.top, y2: PLOT_VIEW.height - PLOT_VIEW.bottom, className: 'csl-plot-axis' }),
+    h('line', { x1: mapX(Math.max(minX, Math.min(maxX, 0))), x2: mapX(Math.max(minX, Math.min(maxX, 0))), y1: PLOT_VIEW.top, y2: PLOT_VIEW.height - PLOT_VIEW.bottom, className: 'csl-plot-axis' }),
     h('text', { x: PLOT_VIEW.width - PLOT_VIEW.right, y: PLOT_VIEW.height - 6, className: 'csl-plot-axislabel', textAnchor: 'end' }, visual.x.label),
-    h('text', { x: 12, y: PLOT_VIEW.top + 4, className: 'csl-plot-axislabel' }, visual.y.label),
+    h('text', { x: PLOT_VIEW.left, y: 18, className: 'csl-plot-axislabel' }, visual.y.label),
+    h('svg', { x: PLOT_VIEW.left, y: PLOT_VIEW.top, width: plotWidth, height: plotHeight, overflow: 'hidden',
+      viewBox: [PLOT_VIEW.left, PLOT_VIEW.top, plotWidth, plotHeight].join(' ') },
     paths.map((line, index) => line ? h('path', {
       key: 'line' + index, d: line,
       className: 'csl-plot-line tone-' + visual.curves[index].tone + (visual.curves[index].dashed ? ' is-dashed' : ''),
-    }) : null),
-    visual.markers.map((marker, index) => h('g', { key: 'marker' + index },
+    }) : null)),
+    visual.markers.filter(m => m.x >= minX && m.x <= maxX && m.y >= minY && m.y <= maxY).map((marker, index) => h('g', { key: 'marker' + index },
       h('circle', { cx: mapX(marker.x), cy: mapY(marker.y), r: 4.2, className: 'csl-plot-dot' }),
-      marker.label ? h('text', { x: mapX(marker.x) + 7, y: mapY(marker.y) - 6, className: 'csl-plot-marklabel' }, marker.label) : null)),
+      marker.label ? h('text', { x: mapX(marker.x) + (mapX(marker.x) > width / 2 ? -7 : 7), textAnchor: mapX(marker.x) > width / 2 ? 'end' : 'start', y: Math.max(PLOT_VIEW.top + 12, mapY(marker.y) - 6), className: 'csl-plot-marklabel' }, marker.label) : null)),
     cursor == null ? null : h('g', { className: 'csl-plot-cursor' },
       h('line', { x1: mapX(cursor), x2: mapX(cursor), y1: PLOT_VIEW.top, y2: PLOT_VIEW.height - PLOT_VIEW.bottom }),
-      readouts.map((readout, index) => Number.isFinite(readout.y) ? h('circle', {
+      readouts.map((readout, index) => readout.y >= minY && readout.y <= maxY ? h('circle', {
         key: 'c' + index, cx: mapX(cursor), cy: mapY(readout.y), r: 3.6, className: 'csl-plot-cursor-dot tone-' + readout.tone,
       }) : null)));
     const legend = h('div', { className: 'csl-plot-legend' }, visual.curves.map((curve, index) => h('span', { key: index, className: 'csl-plot-legend-item' },
@@ -2311,16 +2448,19 @@ function createPlugin(require) {
       curve.label)));
     let readoutNode = null;
     if (visual.readout) {
-      const items = cursor == null ? [] : readouts.map((readout, index) => h('span', { key: index, className: 'csl-plot-readout-item' },
+      const items = readouts.map((readout, index) => h('span', { key: index, className: 'csl-plot-readout-item' },
         h('i', { className: 'tone-' + readout.tone }),
         readout.label + ' = ' + (Number.isFinite(readout.y) ? plotTickText(readout.y) : '—')));
-      readoutNode = h('div', { className: 'csl-plot-readout' + (cursor == null ? ' is-idle' : '') },
-        h('span', { className: 'csl-plot-readout-x' }, cursor == null ? '在图上移动，读数会跟着游标' : 'x = ' + plotTickText(cursor)),
+      readoutNode = h('div', { className: 'csl-plot-readout' },
+        h('span', { className: 'csl-plot-readout-x' }, 'x = ' + plotTickText(cursor)),
         items);
     }
     return h('section', { className: 'csl-visual csl-visual-plot', 'data-visual': 'plot' },
       h(VisualHeader, { visual }),
-      h('div', { className: 'csl-plot' }, svg, legend, readoutNode),
+      h('div', { className: 'csl-plot', ref }, svg, legend,
+        visual.readout ? h('input', { className: 'csl-plot-slider', type: 'range', min: minX, max: maxX,
+          step: (maxX - minX) / 400, value: cursor, 'aria-label': '调整横坐标 ' + visual.x.label,
+          onChange: e => setCursor(Number(e.currentTarget.value)) }) : null, readoutNode),
       visual.note ? h('p', { className: 'csl-visual-note' }, renderRich(visual.note, 'plotbottom')) : null);
   }
   function MemoryVisual(props) {
@@ -2629,6 +2769,7 @@ function createPlugin(require) {
   function VisualBlock(props) {
     const visual = props.visual;
     if (!visual) return null;
+    if (visual.type === 'invalid') return h('p', { role: 'status', className: 'csl-visual-note' }, visual.title + ' · ' + visual.lead);
     if (visual.type === 'timeline') return h(TimelineVisual, { visual });
     if (visual.type === 'lanes') return h(LanesVisual, { visual });
     if (visual.type === 'flow') return h(FlowVisual, { visual });
@@ -2656,6 +2797,7 @@ function createPlugin(require) {
       text: point.text || '',
       steps: Array.isArray(point.steps) ? point.steps.map(step => typeof step === 'string' ? { text: step, math: '' } : { text: (step && (step.text || step.label)) || '', math: (step && step.math) || '' }).filter(step => step.text || step.math) : [],
       conclusion: point.conclusion || '',
+      expand: point.expand || '',
       figure: normalizeFigure(point.figure),
       visual: normalizeVisual(point.visual),
     })) : [];
@@ -2691,7 +2833,9 @@ function createPlugin(require) {
         h('div', { className: 'csl-point-copy' },
           point.text ? h('p', { className: 'csl-point-text' }, renderRich(point.text, 'point' + i)) : null,
           visual,
-          steps,
+          steps && (point.expand || point.steps.length >= 3)
+            ? h('details', { className: 'csl-more' }, h('summary', null, point.expand || '逐步看推导', h('span', null, point.steps.length + ' 步')), steps)
+            : steps,
           point.conclusion ? h('p', { className: 'csl-point-conclusion' }, renderRich(point.conclusion, 'concl' + i)) : null),
         point.figure ? h(Figure, { figure: point.figure }) : null);
     });
@@ -2699,7 +2843,7 @@ function createPlugin(require) {
       h('style', null, CSS_FINAL),
       h('div', { className: 'csl-paper' }, h('div', { className: 'csl-shell' },
         h('header', { className: 'csl-hero' },
-          h('div', { className: 'csl-eyebrow' }, data.eyebrow || '图像增强基础'),
+          h('div', { className: 'csl-eyebrow' }, data.eyebrow || '学习模式'),
           h('h1', { className: 'csl-title' }, renderRich(data.title || '本节讲解', 'title')),
           data.subtitle ? h('p', { className: 'csl-subtitle' }, renderRich(data.subtitle, 'subtitle')) : null),
         h('div', { className: 'csl-body' },
@@ -2720,7 +2864,7 @@ function createPlugin(require) {
             view.trap.text ? h('p', { className: 'csl-trap-text' }, renderRich(view.trap.text, 'trap')) : null,
             view.trap.figure ? h(Figure, { figure: view.trap.figure }) : null) : null,
           view.lab ? h(ExposureLab, { config: view.lab, palette }) : null,
-          view.quiz ? h(Quiz, { quiz: view.quiz }) : null))));
+          view.quiz ? h(Quiz, { key: JSON.stringify(view.quiz.questions), quiz: view.quiz }) : null))));
   }
 
   function parseLesson(raw) {
@@ -2743,7 +2887,7 @@ function createPlugin(require) {
       normalized.quiz = Object.assign({}, data.quiz, { questions: data.quiz.questions.map((q, i) => {
         if (!q || typeof q !== 'object') return { key: 'q' + i, type: 'single', prompt: '', options: [] };
         const next = Object.assign({}, q);
-        next.key = next.id || next.key || ('q' + i);
+        next.key = 'q' + i + '-' + (next.id || next.key || '');
         const t = String(next.type || 'single').toLowerCase();
         next.type = ['multiple', 'multi', 'checkbox'].includes(t) ? 'multiple' : ['number', 'numeric', 'calc'].includes(t) ? 'number' : 'single';
         return next;
@@ -2756,7 +2900,7 @@ function createPlugin(require) {
     name: 'dsh-course-studio-rich-chat',
     inject: ['slots'],
     // Exposed for focused renderer tests; not a DSH slot or global API.
-    testApi: { LessonCard, normalizeLesson, parseLesson, normalizeFigure, figureSrc, renderRich, renderSymbol, renderKatexHtml, MathView, MathBlock, cleanMathSource, normalizeMathSource, auditMathStyle, normalizeVisual, timelineActiveRows, layoutTimelineMarkers, sharedTimelineMarkers, TimelineMarkerRail, VisualBlock, TimelineVisual, FlowVisual, CompareVisual, LanesVisual, LabVisual, labScene, labApply, compilePlotExpr },
+    testApi: { samplePolyline, quizDraft, LessonCard, normalizeLesson, parseLesson, normalizeFigure, figureSrc, renderRich, renderSymbol, renderKatexHtml, MathView, MathBlock, cleanMathSource, normalizeMathSource, auditMathStyle, normalizeVisual, timelineActiveRows, layoutTimelineMarkers, sharedTimelineMarkers, TimelineMarkerRail, VisualBlock, TimelineVisual, FlowVisual, CompareVisual, LanesVisual, LabVisual, labScene, labApply, compilePlotExpr },
     apply(ctx) {
       ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
         name: 'conversation.chat.markdown.fence',

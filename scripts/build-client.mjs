@@ -20,6 +20,7 @@ const scopedCss = katexCss.replace(/url\(fonts\/([^)]+)\)/g, 'url("/course-studi
 const banner = `/* DSH Course Studio v${pkg.version} · guided enhance-lesson fences with KaTeX. */`;
 const entry = [
   "import KATEX from 'katex';",
+  "import { parseNumericAnswer } from './lib/numeric-answer.js';",
   'const KATEX_CSS = ' + JSON.stringify(scopedCss) + ';',
   'window.__ModuleLoader__.load({',
   '  id: "dsh-course-studio",',

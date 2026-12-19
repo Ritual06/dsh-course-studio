@@ -1,14 +1,14 @@
 /**
- * HOST + CLIENT TESTS — v3.13 视觉讲解版
+ * HOST + CLIENT TESTS — 学习模式
  *
  * 覆盖：
  *  1. 包元数据与工具白名单
- *  2. 内容契约：12 类图解写进 coach / spec / skill / content 规范
- *  3. 客户端 normalizeVisual：12 类图解字段归一化、边界与拒绝
- *  4. 客户端渲染：12 类图解都能产出可识别的 DOM 结构
+ *  2. 内容契约：13 类图解写进 coach / spec / skill / content 规范
+ *  3. 客户端 normalizeVisual：13 类图解字段归一化、边界与拒绝
+ *  4. 客户端渲染：13 类图解都能产出可识别的 DOM 结构
  *  5. 公式规范化与 KaTeX 渲染
  *  6. PPTX → Markdown 与原始图片解包（含 lesson.images）
- *  7. 资源路由：鉴权、越界、MIME 白名单
+ *  7. 资源路由：认证配置、越界、MIME 白名单
  *  8. 资料入库：Markdown / TXT / PNG / PPTX，拒绝未知类型
  *  9. 交卷门禁：少答拒收、错题进错题本、全对才推进
  * 10. 章节维护与笔记：saveChapter 校验、note 写入记忆
@@ -22,12 +22,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import katex from 'katex';
-import { TutorService } from '../lib/tutor.js';
+import { parseNumericAnswer } from '../lib/numeric-answer.js';
+import { TutorService, normalizeAnswer } from '../lib/tutor.js';
 import { parsePptx } from '../lib/pptx.js';
-import { createPresentationAssetHandler, TUTOR_TOOL_ALLOWLIST } from '../runtime-v32.js';
+import { apply, defaultDataDir, createPresentationAssetHandler, TUTOR_TOOL_ALLOWLIST } from '../runtime-v32.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE_CONTENT = path.join(ROOT, 'content');
 const tests = [];
 const tempRoots = [];
 const test = (name, fn) => tests.push({ name, fn });
@@ -45,18 +45,17 @@ async function rejectsCode(promise, code) {
   });
 }
 
-async function fresh() {
+async function fresh(seed = true) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-tutor-v3-'));
   tempRoots.push(root);
   const contentDir = path.join(root, 'content');
   const memoryDir = path.join(root, 'memory');
-  await fs.cp(SOURCE_CONTENT, contentDir, { recursive: true });
   let tick = Date.parse('2026-12-18T00:00:00.000Z');
   const svc = new TutorService({ contentDir, memoryDir, now: () => new Date((tick += 1000)).toISOString() });
-  // 公开仓库不带课程内容：临时目录里种一张配图和一章可交卷的种子课，保证路由/交卷测例自足。
+  // 始终使用临时题库，不读取本机课程或学习记录。
   await fs.mkdir(path.join(contentDir, 'figures'), { recursive: true });
   await fs.writeFile(path.join(contentDir, 'figures', 'ch04-ct-window.png'), TINY_PNG);
-  if (!manifestExists(await readJsonIfExists(path.join(contentDir, 'course.json')))) {
+  if (seed) {
     await svc.saveChapter({
       chapter: { id: 'ch-seed', title: '种子章', number: 1, importance: '核心', minutes: 10, body: '# 种子\n\n正文。\n' },
       questions: [
@@ -66,14 +65,6 @@ async function fresh() {
     });
   }
   return { root, contentDir, memoryDir, svc };
-}
-
-async function readJsonIfExists(file) {
-  try { return JSON.parse(await fs.readFile(file, 'utf8')); } catch { return null; }
-}
-
-function manifestExists(manifest) {
-  return !!(manifest && Array.isArray(manifest.chapters) && manifest.chapters.length);
 }
 
 function crc32(buffer) {
@@ -152,7 +143,7 @@ function pptxBuffer() {
 // ---------------- 客户端加载：把 src/client-body.js 放进 vm ----------------
 async function loadClient() {
   const body = await read(ROOT, 'src/client-body.js');
-  const factory = vm.runInNewContext(`${body}\n;createPlugin`, { console, KATEX: katex });
+  const factory = vm.runInNewContext(`${body}\n;createPlugin`, { console, KATEX: katex, parseNumericAnswer });
   const react = {
     createElement: (type, props, ...children) => (
       typeof type === 'function'
@@ -176,6 +167,8 @@ async function loadClient() {
 // ---------------- 1. 包与工具白名单 ----------------
 test('包元数据、客户端入口与工具白名单', async () => {
   const pkg = JSON.parse(await read(ROOT, 'package.json'));
+  assert.equal(await read(ROOT, 'runtime.js'), await read(ROOT, 'runtime-v32.js'));
+  assert.ok((await read(ROOT, 'client.js')).startsWith('/* DSH Course Studio v' + pkg.version + ' '));
   assert.match(pkg.version, /^3\.\d+\.\d+$/);
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
   assert.deepEqual(pkg.dsh.client, { platform: 'web', immediately: true, inject: ['@deepseek-ai/dsh-client-ui-conversation'] });
@@ -189,7 +182,7 @@ test('包元数据、客户端入口与工具白名单', async () => {
 });
 
 // ---------------- 2. 内容契约 ----------------
-test('内容契约：12 类图解写进 coach、spec 与 skill', async () => {
+test('内容契约：13 类图解写进 coach、spec 与 skill', async () => {
   const types = ['flow', 'compare', 'timeline', 'lanes', 'lab', 'matrix', 'plot', 'memory', 'tree', 'sequence', 'code', 'image', 'custom', 'html'];
   const spec = await read(ROOT, 'docs/presentation-spec.md');
   let contentSpec = null;
@@ -216,7 +209,7 @@ test('内容契约：12 类图解写进 coach、spec 与 skill', async () => {
 });
 
 // ---------------- 3. 图解归一化 ----------------
-test('normalizeVisual：12 类归一化、边界裁剪与非法输入拒绝', async () => {
+test('normalizeVisual：13 类归一化、边界裁剪与非法输入拒绝', async () => {
   const api = await loadClient();
   const base = { title: '测试图解' };
   const samples = {
@@ -254,7 +247,7 @@ test('normalizeVisual：12 类归一化、边界裁剪与非法输入拒绝', as
 });
 
 // ---------------- 4. 渲染 ----------------
-test('VisualBlock：12 类图解都渲染出可识别结构', async () => {
+test('VisualBlock：13 类图解都渲染出可识别结构', async () => {
   const api = await loadClient();
   const samples = {
     flow: { nodes: [{ label: '采集' }, { label: '处理' }] },
@@ -326,11 +319,11 @@ test('PPTX：文字稿、嵌入图片解包与出界拒绝', async () => {
 });
 
 // ---------------- 7. 资源路由 ----------------
-test('资源路由：无认证 401、越界 404、扩展名白名单', async () => {
+test('资源路由：HEAD、缓存再验证、越界 404、扩展名白名单', async () => {
   const { contentDir } = await fresh();
   const handler = createPresentationAssetHandler(contentDir, 'images');
-  const call = (url, authenticated = true) => new Promise((resolve) => {
-    const req = { url, method: 'GET', authenticated };
+  const call = (url, method = 'GET', headers = {}) => new Promise((resolve) => {
+    const req = { url, method, headers };
     const res = {
       statusCode: 200,
       headers: {},
@@ -342,6 +335,14 @@ test('资源路由：无认证 401、越界 404、扩展名白名单', async () 
   const ok = await call('/course-studio/api/content/figures/ch04-ct-window.png');
   assert.equal(ok.status, 200);
   assert.match(ok.headers['content-type'], /image\/png/);
+  const url = '/course-studio/api/content/figures/ch04-ct-window.png';
+  const head = await call(url, 'HEAD');
+  assert.equal(head.body, undefined);
+  assert.equal(head.headers['content-length'], String(TINY_PNG.length));
+  const conditional = { 'if-none-match': ok.headers.etag };
+  assert.equal((await call(url, 'GET', conditional)).status, 304);
+  await fs.writeFile(path.join(contentDir, 'figures/ch04-ct-window.png'), PNG_1PX);
+  assert.equal((await call(url, 'GET', conditional)).status, 200);
   const method = await new Promise((resolve) => {
     const res = { statusCode: 200, setHeader() {}, end() { resolve(this.statusCode); } };
     handler({ url: '/course-studio/api/content/figures/ch04-ct-window.png', method: 'POST' }, res);
@@ -355,7 +356,7 @@ test('资源路由：无认证 401、越界 404、扩展名白名单', async () 
 
 // ---------------- 8. 资料入库 ----------------
 test('资料入库：MD/TXT/PNG 落盘、索引与拒绝未知类型', async () => {
-  const { svc } = await fresh();
+  const { svc, memoryDir } = await fresh();
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-materials-'));
   tempRoots.push(dir);
   const md = path.join(dir, 'note.md');
@@ -377,8 +378,7 @@ test('资料入库：MD/TXT/PNG 落盘、索引与拒绝未知类型', async () 
   assert.match(index, /shot/);
   const manifest = JSON.parse(await fs.readFile(path.join(result.added[0].file, '..', '..', 'course.json'), 'utf8'));
   assert.equal(manifest.materials.length, 3);
-  const memory = await read(ROOT, 'memory/materials.md').catch(() => null);
-  if (memory) assert.match(memory, /已吸收资料/);
+  assert.match(await read(memoryDir, 'materials.md'), /已吸收资料/);
 });
 
 // ---------------- 9. 交卷门禁 ----------------
@@ -407,6 +407,10 @@ test('交卷：少答拒收、错题进错题本、全对才推进', async () =>
   assert.equal(failed.next.chapter, null, '没有全对不得推进');
   const mistakes = await fs.readFile(path.join(memoryDir, 'mistakes.md'), 'utf8');
   assert.match(mistakes, new RegExp(first.id));
+  assert.ok(mistakes.includes('**你上次的错误答案**：A. 1'));
+  assert.ok(mistakes.includes('**正确答案**：B. 2') && mistakes.includes(first.explanation));
+  assert.doesNotMatch(mistakes, /null|undefined/);
+  assert.doesNotMatch(JSON.stringify([await svc.lesson(), await svc.status()]), /"answer":|"explanation":|两个一相加/);
 
   const passed = await svc.submit({ chapterId: chapter.id, answers: all });
   assert.equal(passed.passed, true);
@@ -414,6 +418,11 @@ test('交卷：少答拒收、错题进错题本、全对才推进', async () =>
   const status = await svc.status();
   assert.equal(status.progress.passedChapters, 1);
   assert.equal(status.hasRecordedProgress, true);
+  assert.doesNotMatch(status.nextStep, /尚无作答/);
+  assert.equal((await svc.lesson()).chapter.status, 'passed');
+  assert.equal((await svc.next()).done, true);
+  await svc.submit({ answers: wrong });
+  await rejectsCode(svc.next(), 'CHAPTER_NOT_PASSED');
 });
 
 // ---------------- 10. 章节维护与笔记 ----------------
@@ -440,6 +449,154 @@ test('章节维护：saveChapter 校验与保留旧题库；note 写入记忆', 
   const teachingDoc = await fs.readFile(path.join(memoryDir, 'teaching.md'), 'utf8');
   assert.match(questionsDoc, /为什么先算边界/);
   assert.match(teachingDoc, /窗口中心对齐/);
+});
+
+test('真实工具入口：空课、先入库后建章、独立目录和路由认证配置', async () => {
+  const { root, contentDir } = await fresh(false);
+  const routes = [];
+  let tool;
+  apply({
+    effect: fn => fn(), on: () => () => {},
+    webServer: { register: route => { routes.push(route); } },
+    inject: (_, register) => register({ tools: { register: spec => { tool = spec; } } }),
+  }, { rootDir: root });
+  assert.equal(routes.length, 2);
+  assert.ok(routes.every(route => route.auth === 'required'));
+  const run = (action, params) => tool.execute({ action, ...params });
+  assert.equal((await run('status')).empty, true);
+  await rejectsCode(run('lesson'), 'COURSE_EMPTY');
+  const file = path.join(root, '课件.txt');
+  await fs.writeFile(file, '十进制');
+  assert.equal((await run('ingest', { paths: [file] })).count, 1);
+  assert.equal((await run('status')).materials.length, 1);
+  await run('save_chapter', { chapter: { id: 'ch01', title: '第一章', body: '正文' },
+    questions: [{ type: 'number', prompt: '一千二百', answer: 1200, explanation: '十进制' }] });
+  const status = await run('status');
+  const light = await run('status', { brief: true });
+  assert.deepEqual(light.progress, status.progress);
+  assert.ok(JSON.stringify(light).length < JSON.stringify(status).length);
+  const lesson = await run('lesson');
+  const brief = await run('lesson', { brief: true });
+  assert.equal(lesson.body, brief.body);
+  assert.deepEqual(lesson.questions, brief.questions);
+  assert.equal(brief.images, undefined);
+  assert.equal(lesson.questions[0].id, 'ch01-q1');
+  assert.equal((await run('submit', { answers: { 'ch01-q1': '１，２００' } })).passed, true);
+  assert.equal((await run('next')).done, true);
+  await fs.unlink(path.join(contentDir, 'course.json'));
+  await rejectsCode(run('status'), 'COURSE_UNAVAILABLE');
+  await fs.writeFile(path.join(contentDir, 'course.json'), '{');
+  await rejectsCode(run('status'), 'COURSE_UNAVAILABLE');
+});
+
+test('末章先通过时回补前章，每次交卷每章题库只读一次', async () => {
+  const { svc } = await fresh();
+  await svc.saveChapter({ chapter: { id: 'last', title: '最后一章', body: '新章' },
+    questions: [{ type: 'number', prompt: '一', answer: 1, explanation: '数一数' }] });
+  const load = svc.loadQuestions.bind(svc);
+  let reads = 0;
+  svc.loadQuestions = ch => { reads++; return load(ch); };
+  const result = await svc.submit({ chapterId: 'last', answers: { 'last-q1': 1 } });
+  assert.equal(reads, 2);
+  assert.equal(result.next.chapter.id, 'ch-seed');
+  assert.equal((await svc.next()).currentId, 'ch-seed');
+  await svc.submit({ answers: { q1: 'B', q2: 'A' } });
+  assert.equal((await svc.next()).done, true);
+});
+
+test('跨章重号、未知题号、损坏档案在写入前拒绝', async () => {
+  const { svc, contentDir, memoryDir } = await fresh();
+  const before = await read(contentDir, 'course.json');
+  const chapter = { id: 'ch02', title: '副本', body: '正文' };
+  const questions = [{ id: 'q1', type: 'number', prompt: '一', answer: 1, explanation: '数一数' }];
+  await rejectsCode(svc.saveChapter({ chapter, questions }), 'INVALID_QUESTION');
+  await rejectsCode(svc.submit({ answers: { q1: 'B', q2: 'A', other: 1 } }), 'INVALID_ANSWERS');
+  assert.equal((await svc.status()).progress.totalAttempts, 0);
+  await fs.writeFile(path.join(memoryDir, 'state.json'), JSON.stringify({ courseId: 'other' }));
+  await rejectsCode(svc.status(), 'MEMORY_UNREADABLE');
+  await fs.writeFile(path.join(memoryDir, 'state.json'), '{');
+  await rejectsCode(svc.saveChapter({ chapter, questions: [{ ...questions[0], id: 'unique' }] }), 'MEMORY_UNREADABLE');
+  assert.equal(await read(contentDir, 'course.json'), before);
+  await assert.rejects(fs.stat(path.join(contentDir, 'chapters/ch02.md')), { code: 'ENOENT' });
+});
+
+test('同进程两实例并发笔记不丢失，重复提问与解决沿用原编号', async () => {
+  const { svc, contentDir, memoryDir } = await fresh();
+  const second = new TutorService({ contentDir, memoryDir });
+  const question = { kind: 'question', content: '为什么？', status: 'open' };
+  const [a, b] = await Promise.all([svc.note(question), second.note(question),
+    ...Array.from({ length: 6 }, (_, i) => (i % 2 ? second : svc).note({ kind: 'teaching', content: '方法' + i }))]);
+  assert.equal(a.entry.id, b.entry.id);
+  const resolved = await svc.note({ ...question, status: 'resolved' });
+  assert.equal(resolved.entry.id, a.entry.id);
+  assert.deepEqual((await second.status()).learnerRecords, { questions: 1, openQuestions: 0, teachingNotes: 6 });
+  assert.match(await read(memoryDir, 'questions.md'), /待回看的问题（0）/);
+});
+
+test('测验卡和判分端共享数值规则，漏答与错误格式分开提示', async () => {
+  const { quizDraft } = await loadClient();
+  const questions = [{ key: 'a', type: 'single' }, { key: 'n', type: 'number' }];
+  const draft = n => quizDraft(questions, { a: 'B', n });
+  assert.equal(draft('').answerText, '第1题：B');
+  assert.equal(draft('').canCopy, true);
+  for (const text of ['1,2', '1..2', 'NaN', '1e999']) {
+    assert.equal(draft(text).canCopy, false);
+    assert.throws(() => normalizeAnswer(questions[1], text), { code: 'INVALID_ANSWER' });
+  }
+  for (const [text, value] of [['０', 0], ['−０．５', -0.5], ['1,200', 1200], ['2e-5', 0.00002]]) {
+    assert.equal(draft(text).pending.length, 0);
+    assert.equal(normalizeAnswer(questions[1], text), value);
+  }
+  assert.deepEqual(normalizeAnswer({ type: 'multiple', options: ['甲', '乙'] }, 'Ｂ、Ａ'), ['A', 'B']);
+});
+
+test('曲线：常数、幂优先级、域外与折线插值', async () => {
+  const { compilePlotExpr: fn, samplePolyline: sample, normalizeVisual } = await loadClient();
+  for (const [expr, result] of [['x', 2], ['3', 3], ['-x^2', -4], ['(-x)^2', 4], ['x^-2', 0.25], ['2^3^2', 512], ['-2^-2', -0.25]]) {
+    assert.equal(fn(expr)(2), result, expr);
+  }
+  for (const expr of ['sin', '1 2', '2(x)', 'x*', 'x()', 'sin()', 'x..0']) assert.equal(fn(expr), null, expr);
+  assert.equal(normalizeVisual({ type: 'plot', curves: [{expr:'oops'}] }).type, 'invalid');
+  assert.equal(sample([[0, 4], [10, 24]], 2), 8);
+  assert.ok(Number.isNaN(sample([[0, 4], [10, 24]], -1)));
+  assert.ok(Number.isNaN(sample([[1, 1], [1, 2]], 1)));
+});
+
+test('时间轴：切换点、终点、未标注间隙、重叠与标注分层', async () => {
+  const { normalizeVisual, timelineActiveRows, layoutTimelineMarkers } = await loadClient();
+  const segments = [{ from: 0, to: 2, label: 'A' }, { from: 2, to: 3, label: 'B' }, { from: 4, to: 5, label: 'C' }];
+  const raw = { type: 'timeline', max: 5, tracks: [{ rows: [{ label: 'CPU', segments }] }] };
+  const track = normalizeVisual(raw).tracks[0];
+  for (const [at, expected] of [[0,'A'],[2,'B'],[3,'未标注'],[4,'C'],[5,'时间轴结束']]) {
+    assert.equal(timelineActiveRows(track, at, 5)[0].text, expected);
+  }
+  segments[1].from = 1;
+  assert.equal(normalizeVisual(raw).type, 'invalid');
+  const positions = layoutTimelineMarkers([{ at: 0, label: '任务到达' }, { at: 2, label: '下一任务到达' }, { at: 5, label: '截止' }], 5, 150);
+  assert.ok(positions.every(p => p.left >= 0 && p.left + p.size <= 150));
+  assert.notEqual(positions[0].level, positions[1].level);
+});
+
+test('教学示例：标题、图解、展开推导与结论可渲染', async () => {
+  const { LessonCard, normalizeLesson } = await loadClient();
+  const example = JSON.parse((await read(ROOT, 'prompts/coach.md')).match(/enhance-lesson\s*(\{[\s\S]*?\})\s*`{3}/)[1]);
+  const point = normalizeLesson(example).points[0];
+  assert.equal(point.visual.type, 'compare');
+  assert.ok(point.steps.length && point.conclusion);
+  const tree = JSON.stringify(LessonCard({ data: example }));
+  assert.ok(tree.includes('details') && tree.includes(point.expand));
+});
+
+test('数据目录：空安装、旧本地课程与用户目录优先级', async () => {
+  const {root} = await fresh(false);
+  const home = path.join(root, 'home');
+  const user = path.join(home, '.dsh-course-studio');
+  assert.equal(defaultDataDir(root, home), user);
+  await fs.writeFile(path.join(root, 'content/course.json'), '{}');
+  assert.equal(defaultDataDir(root, home), root);
+  await fs.mkdir(path.join(user, 'content'), {recursive: true});
+  await fs.writeFile(path.join(user, 'content/course.json'), '{}');
+  assert.equal(defaultDataDir(root, home), user);
 });
 
 // ---------------- runner ----------------

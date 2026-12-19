@@ -1,11 +1,11 @@
-/**
- * 学习模式（v3.2）· 仅作为独立 Agent 预设里的专属工具插件加载。
+﻿/**
+ * 学习模式· 仅作为独立 Agent 预设里的专属工具插件加载。
  * 提示词与教学技能由预设里的 dsh-persona / dsh-skill-filesystem 提供；
  * 这里只注册 course_tutor，不注册任何全局技能或 Web 面板。
  */
 import path from 'node:path';
 import os from 'node:os';
-import fsSync from 'node:fs';
+import { existsSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { TutorError, TutorService } from './lib/tutor-runtime.js';
@@ -54,12 +54,17 @@ export function createPresentationAssetHandler(baseDir, kind) {
       if (!realInside || realInside.startsWith('..') || path.isAbsolute(realInside) || !types[path.extname(real).slice(1).toLowerCase()]) {
         res.statusCode = 404; res.end('Not Found'); return;
       }
-      const data = await fs.readFile(real);
+      const stat = await fs.stat(real, { bigint: true });
+      if (!stat.isFile()) { res.statusCode = 404; res.end('Not Found'); return; }
+      const etag = 'W/"' + stat.size + '-' + stat.mtimeNs + '"';
+      res.setHeader('ETag', etag);
+      res.setHeader('Cache-Control', kind === 'images' ? 'private, no-cache' : 'private, max-age=3600');
+      const tags = String(req.headers?.['if-none-match'] ?? '').split(',').map(tag => tag.trim());
+      if (tags.includes(etag) || tags.includes('*')) { res.statusCode = 304; res.end(); return; }
+      const data = req.method === 'HEAD' ? null : await fs.readFile(real);
       res.statusCode = 200;
       res.setHeader('Content-Type', type);
-      res.setHeader('Content-Length', String(data.length));
-      // 讲义示意图会随课件修订而重绘；图片每次重新验证，避免浏览器在一小时内继续显示旧图。
-      res.setHeader('Cache-Control', kind === 'images' ? 'private, no-cache' : 'private, max-age=3600');
+      res.setHeader('Content-Length', String(data?.length ?? stat.size));
       res.setHeader('X-Content-Type-Options', 'nosniff');
       if (req.method === 'HEAD') res.end(); else res.end(data);
     } catch (error) {
@@ -89,13 +94,12 @@ export function packageRoot(metaUrl = import.meta.url) {
 }
 
 const TOOL_DESCRIPTION = [
-  '学习模式导师的唯一数据与判分工具（课程清单是 content/course.json；课程未建立时 status 返回 empty:true）。',
+  '当前课程导师的数据与判分工具。未建课时 status 返回 empty=true，可先 ingest 再 save_chapter。',
   'status：读取课程清单、真实进度与可检索的记忆文件路径；lesson：仅取当前/指定章讲义、题面与配图（figures 的 ref 可直接写入讲稿 figure.ref）；',
   'submit：在用户交齐本章答案后统一判分并自动写记忆；next：仅当用户同意且本章当前全对时推进；',
   'note：kind=question 把用户真正提出的问题写入提问本；kind=teaching 把本轮验证有效的讲法、例子或偏好写入教学记忆；',
   'ingest：把用户后续提供的 Markdown/TXT/PPTX/图片转存到课程资料目录并建索引；',
   'save_chapter：把已阅读的材料整理成新章节/新题，或更新已有章（更新已有章时先读现有章节与题库）。',
-  '课程或章节不存在（COURSE_MISSING/COURSE_EMPTY）时：先引导用户发资料再 ingest，然后 save_chapter 建第一章；不要凭空开讲。',
   '不要用本工具替用户作答，也不要绕过它自行编造进度、掌握度或答案。',
 ].join('');
 
@@ -104,15 +108,40 @@ const OUTPUT = {
   render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
 };
 
+// 保留已有本地课程。新安装默认沿用公开版本的用户数据目录。
+export function defaultDataDir(pkg, home = os.homedir()) {
+  const user = path.join(home, '.dsh-course-studio');
+  const hasCourse = dir => existsSync(path.join(dir, 'content', 'course.json')) || existsSync(path.join(dir, 'memory', 'state.json'));
+  return !hasCourse(user) && hasCourse(pkg) ? pkg : user;
+}
+
+function briefStatus(s) {
+  return {
+    empty: s.empty, course: s.course, currentId: s.currentId,
+    progress: s.progress, learnerRecords: s.learnerRecords, hasRecordedProgress: s.hasRecordedProgress,
+    chapters: s.chapters.map(({ id, title, status, questionCount }) => ({ id, title, status, questionCount })),
+    memory: { dir: s.memory.dir }, priorityNote: s.priorityNote,
+    materials: s.materials.map(({ title, kind, file }) => ({ title, kind, file })),
+    nextStep: s.empty ? s.nextStep : '按需读取相关记忆或取当前章 lesson。',
+  };
+}
+
+function briefLesson(lesson) {
+  const { chapter, body, hint, questions, figures, images } = lesson;
+  return { chapter, body, hint, questions,
+    figures: figures.map(({ ref, caption }) => ({ ref, caption })),
+    availableImages: images.length,
+  };
+}
+
 export function apply(ctx, config = {}) {
-  const pkgDir = packageRoot();
-  // 课程数据（讲义/题库/记忆）不写进 node_modules：默认用户目录，可被 config.rootDir 或 COURSE_STUDIO_DIR 覆盖。
-  const dataDir = config?.rootDir || process.env.COURSE_STUDIO_DIR || path.join(os.homedir(), '.dsh-course-studio');
-  const contentDir = config?.contentDir || path.join(dataDir, 'content');
-  const katexFontsDir = config?.katexFontsDir || [path.join(pkgDir, 'vendor', 'katex-fonts'), path.join(pkgDir, 'node_modules', 'katex', 'dist', 'fonts')].find(p => fsSync.existsSync(p)) || path.join(pkgDir, 'vendor', 'katex-fonts');
+  const rootDir = config?.rootDir || process.env.COURSE_STUDIO_DIR || defaultDataDir(packageRoot());
+  const contentDir = config?.contentDir || path.join(rootDir, 'content');
+  const vendor = path.join(packageRoot(), 'vendor', 'katex-fonts');
+  const katexFontsDir = config?.katexFontsDir || (existsSync(vendor) ? vendor : path.join(packageRoot(), 'node_modules', 'katex', 'dist', 'fonts'));
   const tutor = new TutorService({
     contentDir,
-    memoryDir: config?.memoryDir || path.join(dataDir, 'memory'),
+    memoryDir: config?.memoryDir || path.join(rootDir, 'memory'),
   });
 
   // 只注册展示资源。宿主行本身不暴露 /course-studio 课程面板或进度读写 API。
@@ -145,6 +174,7 @@ export function apply(ctx, config = {}) {
             enum: ['status', 'lesson', 'submit', 'next', 'ingest', 'save_chapter', 'note'],
             description: '要执行的动作。开始/继续学习先 status，再用 read 看 memory/overview.md；只取当前章用 lesson；收齐用户的答案才 submit；用户同意后 next；后续资料 ingest / save_chapter；用户提出值得回看的问题或出现真正有效的讲法时 note。',
           },
+          brief: { type: 'boolean', description: 'status / lesson 建议 true，保留进度或完整讲义和题面，省略重复路径与图片清单。查原图时用 false。' },
           chapterId: {
             type: 'string',
             description: 'lesson / submit / note 用：章节 id，如 "ch01"。省略时使用记忆里的当前章；用户明确选择其它章或已有错题时传对应章 id。',
@@ -161,7 +191,7 @@ export function apply(ctx, config = {}) {
           status: {
             type: 'string',
             enum: ['open', 'resolved'],
-            description: '仅 note 且 kind=question：open=仍需回看的困惑；resolved=当前已解决或仅需留档（默认）。teaching 省略此字段。',
+            description: '仅 note 且 kind=question：open=仍需回看的困惑；resolved=当前已解决或仅需留档（默认）。解决旧问题时请使用原章节和原问题全文。teaching 省略此字段。',
           },
           answers: {
             type: 'object',
@@ -205,11 +235,11 @@ export function apply(ctx, config = {}) {
           },
           questions: {
             type: 'array',
-            description: '仅 save_chapter：新增章的题目，或要替换已有章的完整新题库。每章至少一道题，可覆盖本章全部随堂题；题号在本章内唯一。',
+            description: '仅 save_chapter：新增章的题目，或要替换已有章的完整新题库。每章至少一道题，可覆盖本章全部随堂题；题号在全课内唯一。',
             items: {
               type: 'object',
               properties: {
-                id: { type: 'string', description: '本章唯一题号，如 ch06-q1。' },
+                id: { type: 'string', description: '全课唯一题号，如 ch06-q1。省略时自动加章节前缀生成。' },
                 type: { type: 'string', enum: ['single', 'multiple', 'number'] },
                 prompt: { type: 'string', description: '完整清晰的题干。' },
                 options: { type: 'array', items: { type: 'string' }, description: 'single/multiple 的选项文本（至少两项），按 A、B、C… 顺序；number 不填。' },
@@ -229,8 +259,14 @@ export function apply(ctx, config = {}) {
       async execute(args = {}) {
         if (!args || typeof args !== 'object') throw new TutorError('INVALID_ACTION', '请传入 action。');
         switch (args.action) {
-          case 'status': return tutor.status();
-          case 'lesson': return tutor.lesson({ chapterId: args.chapterId });
+          case 'status': {
+            const result = await tutor.status();
+            return args.brief ? briefStatus(result) : result;
+          }
+          case 'lesson': {
+            const result = await tutor.lesson({ chapterId: args.chapterId });
+            return args.brief ? briefLesson(result) : result;
+          }
           case 'submit': return tutor.submit({ chapterId: args.chapterId, answers: args.answers });
           case 'next': return tutor.next();
           case 'ingest': return tutor.ingestMaterials({ paths: args.paths });
