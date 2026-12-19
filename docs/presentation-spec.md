@@ -61,3 +61,33 @@ timeline 每行区间按 [from,to) 判定；同一行不得重叠。刻度终点
 plot 的 expr 使用显式乘法，幂先于负号。折线按 points 顺序连线，游标线性插值，区间外或多值位置不提供唯一读数。
 
 时间轴中可用 segments[].series 取 a、b、c 来区分不同任务的 compute 段。跨轨为同一任务指定相同的 series，并保留文字标签。
+
+## 3.16 跨学科交互
+
+以下对象放在 points[].visual。所有类型可加 title、lead。按钮支持放大还原，实验在本地运行，预测、模拟和重置不提交成绩。
+
+- experiment 用于至多 5 个独立滑块和 5 个派生读数。id 为小写单字母，e 保留。step 默认 1，初值需落在步长网格中。表达式使用 plot 允许的函数、常数和显式乘号。除零等无效值会明确提示，不自动换算单位。
+- simulation 提供 2–40 个已验算的脚本步骤。cells 最多 20 格，active 为从 0 开始的高亮下标。question 在预测模式揭晓前显示，why 用于解释原因，math 为 TeX。脚本步骤由讲义提供，插件不验证任意推导的数学正确性。
+- state 有 2–12 个不重名状态、至多 36 条事件。start、from、to 从 0 开始，保留最近 100 步供撤回。
+- scheduler 有 1–8 个任务。单核、无 I/O 与切换开销，arrival 为 0–99、burst 与 quantum 为 1–40 的整数。FCFS、非抢占 SJF、RR 支持切换。时间片边界先入队新到任务，再入队尚未完成的当前任务。
+- paging 支持 1–8 个页框，1–40 次访问，整数页号 0–999。FIFO、LRU、OPT 可切换。OPT 用未来访问作理论比较，多个页面以后都不用时按页框顺序选。
+
+```json
+{"type":"experiment","title":"同一段路，加速能省多少时间？","lead":"先把速度从 40 调到 60，再从 60 调到 80。两次都快了 20 km/h，节省的时间一样吗？","controls":[{"id":"d","label":"路程","unit":"km","min":30,"max":240,"value":120,"step":10},{"id":"v","label":"平均速度","unit":"km/h","min":20,"max":120,"value":40,"step":5}],"outputs":[{"label":"行驶时间","expr":"d/v","unit":"h"},{"label":"换算成分钟","expr":"60*d/v","unit":"min"}]}
+```
+
+```json
+{"type":"simulation","title":"为什么等式两边要做同样的运算？","lead":"把等式想成一架平衡的天平。勾选“先预测”，自己想好再揭晓。","steps":[{"label":"从原式开始","math":"2x+6=16","question":"先消去哪个常数？","cells":["2x","+6","=","16"],"active":[1],"why":"左边的 +6 挡在最外层，先消去它。"},{"label":"两边同时减去 6","math":"2x=16-6=10","cells":["2x","=","10"],"active":[2],"question":"左边减 6，右边应怎样变？","why":"两边的差仍然为零，所以等式成立。"},{"label":"两边同时除以 2","math":"x=5","question":"怎样让 x 前的系数变成 1？","cells":["x","=","5"],"active":[0,2],"why":"代回原式，2 × 5 + 6 = 16，左右相等。"}]}
+```
+
+```json
+{"type":"state","title":"水在三种状态间如何转变？","lead":"点一个事件，再看当前有哪些变化可以发生。","nodes":["固态","液态","气态"],"start":1,"transitions":[{"from":1,"to":0,"event":"凝固","why":"液态水变成冰，向外界放热。"},{"from":0,"to":1,"event":"熔化","why":"冰吸热变成液态水。"},{"from":1,"to":2,"event":"汽化","why":"液态水吸热变成水蒸气。"},{"from":2,"to":1,"event":"液化","why":"水蒸气变成液滴，向外界放热。"},{"from":0,"to":2,"event":"升华","why":"冰可以直接变成水蒸气。"},{"from":2,"to":0,"event":"凝华","why":"水蒸气也可以直接变成冰晶。"}]}
+```
+
+```json
+{"type":"scheduler","title":"时间片怎样改变等待时间？","lead":"比较 FCFS 与时间片为 2 的 RR，观察 B 何时第一次得到 CPU。","algorithm":"RR","quantum":2,"processes":[{"id":"A","arrival":0,"burst":8},{"id":"B","arrival":2,"burst":3},{"id":"C","arrival":3,"burst":1}]}
+```
+
+```json
+{"type":"paging","title":"同一串访问，哪种策略缺页更少？","lead":"先用 3 个页框走一遍 FIFO，再换成 LRU 或 OPT。","algorithm":"FIFO","frames":3,"refs":[7,0,1,2,0,3,0,4,2,3,0,3,2]}
+```

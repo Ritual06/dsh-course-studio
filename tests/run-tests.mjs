@@ -22,6 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import katex from 'katex';
+import { createExperimentKit, normalizeExperiment, experimentTypes, schedule, pageTrace } from '../src/experiments.js';
 import { parseNumericAnswer } from '../lib/numeric-answer.js';
 import { TutorService, normalizeAnswer } from '../lib/tutor.js';
 import { parsePptx } from '../lib/pptx.js';
@@ -143,7 +144,7 @@ function pptxBuffer() {
 // ---------------- 客户端加载：把 src/client-body.js 放进 vm ----------------
 async function loadClient() {
   const body = await read(ROOT, 'src/client-body.js');
-  const factory = vm.runInNewContext(`${body}\n;createPlugin`, { console, KATEX: katex, parseNumericAnswer });
+  const factory = vm.runInNewContext(`${body}\n;createPlugin`, { console, KATEX: katex, parseNumericAnswer, createExperimentKit, normalizeExperiment, experimentTypes });
   const react = {
     createElement: (type, props, ...children) => (
       typeof type === 'function'
@@ -598,6 +599,100 @@ test('数据目录：空安装、旧本地课程与用户目录优先级', async
   await fs.writeFile(path.join(user, 'content/course.json'), '{}');
   assert.equal(defaultDataDir(root, home), user);
 });
+
+test('PPTX 知识库：入库即索引，定位页码和原图，不计入学习进度', async () => {
+  const {svc,root,memoryDir}=await fresh(false);
+  const slides=path.join(root,'example.pptx');
+  await fs.writeFile(slides,pptxBuffer());
+  const added=await svc.ingestMaterials({paths:[slides]});
+  assert.equal(added.knowledge.sources,1);
+  const id=added.added[0].id;
+  const state=await read(memoryDir,'state.json');
+  const r=await svc.lookup({action:'search',sourceId:id,query:'带一张原始图'});
+  assert.equal(r.hits[0].page,2);
+  assert.equal(r.hits[0].deck,'example.pptx');
+  assert.ok(r.hits[0].images[0].endsWith('.png'));
+  assert.equal((await svc.lookup({action:'catalog',sourceId:id})).topics.length,2);
+  assert.equal(await read(memoryDir,'state.json'),state);
+});
+
+test('知识库：同页码不同来源、非计算机学科、无关词、缓存更新和损坏恢复', async () => {
+  const {svc,root,memoryDir,contentDir}=await fresh();
+  const file=path.join(root,'物理.md');
+  await fs.writeFile(file,'source: "力学.pptx"\n## 第 1 页 · 物理实验\n弹簧振子\n振动周期\nsource: "电学.pptx"\n## 第 1 页 · 物理实验\n欧姆定律\n电压与电流成正比');
+  const item=(await svc.ingestMaterials({paths:[file]})).added[0];
+  const ask=query=>svc.lookup({action:'search',query});
+  const guide=await svc.lookup({action:'catalog',sourceId:item.id});
+  assert.equal(guide.topics[1].deck,'电学.pptx');
+  assert.equal(guide.topics[1].page,1);
+  assert.ok(guide.topics[1].keywords.includes('欧姆定律'));
+  assert.equal((await ask('欧姆定律')).hits[0].deck,'电学.pptx');
+  assert.equal((await ask('振动周期')).hits[0].deck,'力学.pptx');
+  assert.equal((await ask('量子算法')).hits.length,0);
+  assert.equal((await ask('瑞利散射')).hits.length,0,'不能索引服务端题库解释');
+  await fs.writeFile(item.file,'# 文学\n意象与叙述视角');
+  assert.equal((await ask('振动周期')).hits.length,0);
+  assert.equal((await ask('叙述视角')).hits.length,1);
+  await fs.writeFile(path.join(memoryDir,'knowledge-index.json'),'{');
+  const restarted=new TutorService({contentDir,memoryDir});
+  assert.equal((await restarted.lookup({action:'search',query:'叙述视角'})).hits.length,1);
+  await fs.unlink(item.file);
+  assert.equal((await ask('叙述视角')).hits.length,0);
+});
+
+test('同名 PPT 页面分页、查询上限、跨页分段及章节更新',async()=>{
+  const {svc}=await fresh();
+  const body=Array.from({length:10},(_,i)=>'## 第 '+(i+1)+' 页 · 语言现象\n语法结构 '+i).join('\n');
+  await svc.saveChapter({chapter:{id:'ch-seed',title:'语言学',body}});
+  const a=await svc.lookup({action:'search',query:'语法结构',limit:50});
+  assert.equal(a.hits.length,6);
+  assert.equal(a.more,true);
+  const b=await svc.lookup({action:'search',query:'语法结构',offset:6,limit:6});
+  assert.equal(b.hits.length,4);
+  assert.equal(b.more,false);
+  await svc.saveChapter({chapter:{id:'ch-seed',title:'语言学',body:'语义分析。'.repeat(400)}});
+  const updated=await svc.lookup({action:'search',query:'语义分析'});
+  assert.ok(updated.hits.length && updated.hits.every(h=>h.text.length<=720));
+  const section=await svc.lookup({action:'search',sourceId:'ch-seed',offset:1,limit:1});
+  assert.equal(section.hits[0].part,2);
+  assert.equal((await svc.lookup({action:'search',query:'语法结构'})).hits.length,0);
+});
+
+test('跨学科实验：同一表达式引擎、安全边界、原生交互类型与输入校验',async()=>{
+  const api=await loadClient();
+  const f=api.compilePlotExpr('d/v',['d','v']);
+  assert.equal(f(null,{d:120,v:60}),2);
+  assert.ok(Number.isNaN(f(null,{d:120,v:0})));
+  assert.equal(api.compilePlotExpr('f(y)',['x']),null);
+  for(const sample of [
+    {type:'experiment',controls:[{id:'x',min:0,max:10,value:3}],outputs:[{label:'面积',expr:'x^2'}]},
+    {type:'simulation',steps:[{label:'合并同类项'},{label:'验证',math:'x=3'}]},
+    {type:'state',nodes:['液态','气态'],transitions:[{from:0,to:1,event:'汽化'}]},
+    {type:'paging',algorithm:'LRU',frames:2,refs:[1,2,1,3]},
+    {type:'scheduler',algorithm:'RR',processes:[{id:'A',arrival:0,burst:4}]},
+  ]) {
+    const visual=api.normalizeVisual(sample);
+    assert.equal(visual.type,sample.type);
+    assert.ok(JSON.stringify(api.VisualBlock({visual})).includes('"data-visual":"'+sample.type+'"'));
+    assert.equal(api.normalizeVisual({type:sample.type}).type,'invalid');
+  }
+});
+
+test('模拟器：调度边界与 FIFO、LRU、OPT 标准序列',async()=>{
+  const jobs=[{id:'A',arrival:0,burst:8},{id:'B',arrival:2,burst:3},{id:'C',arrival:3,burst:1}];
+  const rr=schedule(jobs,'RR',2);
+  assert.deepEqual(rr.events.map(e=>e.id),['A','B','A','C','B','A','A']);
+  assert.deepEqual(rr.metrics.map(m=>m.wait),[3,3,4]);
+  assert.deepEqual(schedule(jobs,'SJF',2).events.map(e=>e.id),['A','C','B']);
+  assert.deepEqual(schedule(jobs,'FCFS',2).events.map(e=>e.id),['A','B','C']);
+  const refs=[7,0,1,2,0,3,0,4,2,3,0,3,2];
+  for(const [name,count] of [['FIFO',10],['LRU',9],['OPT',7]]) {
+    const trace=pageTrace(refs,name,3);
+    assert.equal(trace.at(-1).faults,count);
+    assert.deepEqual(trace[0].cells,[7,null,null]);
+  }
+});
+
 
 // ---------------- runner ----------------
 let passed = 0;

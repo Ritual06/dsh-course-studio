@@ -21,6 +21,7 @@ const banner = `/* DSH Course Studio v${pkg.version} · guided enhance-lesson fe
 const entry = [
   "import KATEX from 'katex';",
   "import { parseNumericAnswer } from './lib/numeric-answer.js';",
+  "import { createExperimentKit, normalizeExperiment, experimentTypes } from './src/experiments.js';",
   'const KATEX_CSS = ' + JSON.stringify(scopedCss) + ';',
   'window.__ModuleLoader__.load({',
   '  id: "dsh-course-studio",',

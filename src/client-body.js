@@ -676,6 +676,42 @@ function createPlugin(require) {
   @media (max-width:640px){.csl-lanes-grid{grid-template-columns:1fr}.csl-lane-foot{margin-top:0}}
 `;
   const CSS_FINAL = CSS + CSS_VISUAL + `
+.csl-zoom-frame{position:relative;margin:16px 0 0;min-width:0}
+.csl-zoom-frame>.csl-visual{margin:0}
+.csl-zoom-frame .csl-visual-badge{max-width:calc(100% - 68px)}
+.csl-zoom-frame:popover-open,.csl-zoom-frame:fullscreen{box-sizing:border-box;margin:auto;inset:0;width:min(1140px,96vw);max-width:98vw;max-height:94vh;overflow:auto;padding:0;background:#192127;color:#eaf5fa;border:1px solid #47636e;border-radius:16px;container-type:inline-size;overscroll-behavior:contain}
+.csl-zoom-frame:popover-open::backdrop{background:#070e17de}
+.csl-root .csl-zoom-button{display:block;position:absolute;z-index:6;top:10px;right:10px;border:1px solid #47616d;border-radius:8px;background:#19252e;color:#c6e4ed;cursor:pointer;font-family:inherit;font-size:13px;padding:5px 10px}
+.csl-interactive{--glow:#85dfed;font-size:14px;line-height:1.65}
+.csl-interactive :is(button,select,input:not([type=range],[type=checkbox])){font:inherit;font-size:14px;padding:6px 11px;min-width:0;max-width:100%;border-radius:8px;color:#e9f4f9;background:#26353f;border:1px solid #485965}
+.csl-interactive :is(button,select){cursor:pointer}
+.csl-interactive button:disabled{cursor:default;opacity:.5}
+.csl-interactive button:hover:not(:disabled){border-color:var(--glow);background:#235164}
+.csl-interactive input[type=number]{width:72px}
+.csl-interactive :is(select, input){accent-color:var(--glow)}
+.csl-interactive p{margin:6px 0 10px;color:#d3e0e7}
+.csl-exp-line,.csl-exp-actions,.csl-exp-control span{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+.csl-exp-line,.csl-exp-control span{justify-content:space-between}
+.csl-exp-line>input{flex:1}
+.csl-exp-control{display:block;margin:14px 0}
+.csl-exp-control span{margin:0}
+.csl-exp-control b,.csl-player strong{color:var(--glow);font-variant-numeric:tabular-nums}
+.csl-exp-control input{width:100%;margin:6px 0}
+.csl-player progress{display:block;width:100%;height:5px;accent-color:var(--glow)}
+.csl-exp-outputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px;margin:14px 0}
+.csl-exp-answer,.csl-exp-outputs>div{padding:14px;margin-top:12px;border:1px solid #374854;background:#121d24;border-radius:10px}
+.csl-exp-outputs b{display:block;font-size:22px;color:var(--glow);font-variant-numeric:tabular-nums}
+.csl-exp-outputs code{color:#c1d4df;background:none;padding:0}
+.csl-exp-outputs mark{color:#18202b;background:#91e9ec}
+.csl-cells{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.csl-cells>span,.csl-state-line{padding:6px 10px;border-radius:7px;border:1px solid #445361;background:#25333d;color:#cadce6;min-width:36px;text-align:center}
+.csl-state-line{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:7px 0}
+.csl-interactive .is-current{background:#174256;border-color:#75dbe6;color:#ecfeff;box-shadow:inset 0 -2px #75dbe6}
+.csl-gantt small{display:block;font-size:11px;font-variant-numeric:tabular-nums}
+.csl-points>.csl-point:first-child:has(>.csl-point-copy:first-child){margin-top:0;padding-top:0;border-top:0}
+.csl-gantt{display:grid;grid-auto-columns:minmax(54px,1fr);overflow:auto;padding:4px 0 10px;margin-bottom:7px;gap:1px}
+.csl-gantt span{grid-row:1;text-align:center;padding:6px 0;overflow:hidden;background:hsl(calc(194 + var(--id)*65) 38% 32%);border-radius:4px;color:#fff}
+
 .csl-root{container-type:inline-size;overflow-wrap:anywhere}
 .csl-root :is(summary,button,input):focus-visible{outline:2px solid #a4e6ff;outline-offset:2px}
 .csl-root .csl-visual{background:linear-gradient(150deg,#20292f,#191e23 75%);box-shadow:none;border-color:#374249}
@@ -1251,6 +1287,7 @@ function createPlugin(require) {
   function normalizeVisual(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const type = String(raw.type || '').toLowerCase();
+    if (experimentTypes.includes(type)) return normalizeExperiment({...raw,type});
     const title = cleanText(raw.title, 90) || VISUAL_TITLES[type] || '图解';
     const lead = cleanText(raw.lead || raw.hint, 180);
     if (type === 'timeline') {
@@ -1787,6 +1824,7 @@ function createPlugin(require) {
   function VisualHeader(props) {
     const visual = props.visual;
     const badges = {
+      experiment:'参数实验', state:'状态转换', simulation:'逐步推演', scheduler:'调度实验', paging:'页面置换',
       timeline: '可拖动时间轴', flow: '点击流程图', compare: '对比表', lab: '可拖动参数实验',
       matrix: '矩阵观察窗', plot: '函数曲线 · 移动读数', memory: '地址空间地图',
       tree: '层级结构', sequence: '交互时序', code: '逐行讲解', image: '原图 · 可点',
@@ -2142,7 +2180,7 @@ function createPlugin(require) {
     exp: Math.exp, log: Math.log10, ln: Math.log, sqrt: Math.sqrt, abs: Math.abs,
     floor: Math.floor, ceil: Math.ceil, round: Math.round,
   };
-  function compilePlotExpr(expr) {
+  function compilePlotExpr(expr, variables = ['x']) {
     const source = String(expr || '').trim();
     if (/\d\s+\d/.test(source)) return null;
     const clean = source.replace(/\s+/g, '');
@@ -2177,7 +2215,7 @@ function createPlugin(require) {
       if (/^[A-Za-z_]/.test(token)) {
         if (!expectValue) return null;
         if (Object.hasOwn(PLOT_FUNCS, token) && tokens[index + 1] === '(') { ops.push(token); expectValue = true; continue; }
-        if (token === 'x') { out.push('x'); expectValue = false; continue; }
+        if (variables.includes(token)) { out.push(token); expectValue = false; continue; }
         if (token === 'pi') { out.push(Math.PI); expectValue = false; continue; }
         if (token === 'e') { out.push(Math.E); expectValue = false; continue; }
         return null;
@@ -2205,12 +2243,12 @@ function createPlugin(require) {
       out.push(op);
     }
     if (expectValue || !out.length) return null;
-    return (x) => {
+    return (x, values) => {
       const stack = [];
       for (let index = 0; index < out.length; index += 1) {
         const token = out[index];
         if (typeof token === 'number') { stack.push(token); continue; }
-        if (token === 'x') { stack.push(x); continue; }
+        if (variables.includes(token)) { stack.push(values ? values[token] : x); continue; }
         if (token === 'u-') { stack.push(-stack.pop()); continue; }
         if (PLOT_FUNCS[token]) {
           const value = stack.pop();
@@ -2766,9 +2804,48 @@ function createPlugin(require) {
       visual.note ? h('p', { className: 'csl-cmp-note' }, renderRich(visual.note, 'lanenote')) : null);
   }
 
+  const Interactive = createExperimentKit(React, {compile:compilePlotExpr,rich:renderRich,math:MathBlock,header:VisualHeader});
+
+  // Keep the same mounted component and its current step when moving into the browser's top layer.
+  function ZoomFrame({visual}) {
+    const ref = useRef(null);
+    const [wide,setWide] = useState(false);
+    function toggle() {
+      const box=ref.current;
+      if (!box) return;
+      if (typeof box.showPopover !== 'function') {
+        if (document.fullscreenElement===box) document.exitFullscreen?.();
+        else box.requestFullscreen?.();
+        return;
+      }
+      if (wide) { box.hidePopover(); box.removeAttribute('popover'); }
+      else { box.setAttribute('popover','manual'); box.showPopover(); }
+      setWide(!wide);
+    }
+    useEffect(()=>{
+      const box=ref.current;
+      if (!box) return;
+      const sync=()=>{ if (!box.hasAttribute('popover')) setWide(document.fullscreenElement===box); };
+      const escape=event=>{
+        if (event.key==='Escape' && box.hasAttribute('popover')) {
+          box.hidePopover(); box.removeAttribute('popover'); setWide(false);
+          box.querySelector('.csl-zoom-button')?.focus();
+        }
+      };
+      document.addEventListener('fullscreenchange',sync);
+      document.addEventListener('keydown',escape);
+      return ()=>{document.removeEventListener('keydown',escape); document.removeEventListener('fullscreenchange',sync);};
+    },[]);
+    return h('div',{ref,className:'csl-zoom-frame'},
+      h('button',{type:'button',className:'csl-zoom-button',onClick:toggle,'aria-pressed':wide,
+        'aria-label':wide?'退出放大':'放大图解'},wide?'↙ 还原':'↗ 放大'),
+      h(VisualBlock,{visual}));
+  }
+
   function VisualBlock(props) {
     const visual = props.visual;
     if (!visual) return null;
+    if (experimentTypes.includes(visual.type)) return h(Interactive,{visual});
     if (visual.type === 'invalid') return h('p', { role: 'status', className: 'csl-visual-note' }, visual.title + ' · ' + visual.lead);
     if (visual.type === 'timeline') return h(TimelineVisual, { visual });
     if (visual.type === 'lanes') return h(LanesVisual, { visual });
@@ -2825,7 +2902,7 @@ function createPlugin(require) {
                 step.text ? h('span', { className: 'csl-step-text' }, renderRich(step.text, 'step' + i + '-' + si)) : null,
                 step.math ? h(MathBlock, { source: step.math, className: 'csl-step-math' }) : null))))
         : null;
-      const visual = point.visual ? h(VisualBlock, { visual: point.visual }) : null;
+      const visual = point.visual ? h(ZoomFrame, { visual: point.visual }) : null;
       return h('section', { key: i, className: 'csl-panel csl-point' },
         point.title ? h('div', { className: 'csl-point-head' },
           h('span', { className: 'csl-point-index', 'aria-hidden': true }, String(i + 1).padStart(2, '0')),

@@ -7,12 +7,16 @@ description: 学习模式的教学方法与 enhance-lesson 图解字段。首次
 
 先找学生会在哪一步猜错。术语第一次出现时，紧跟一句解释它解决什么问题。用同一组小数字贯穿预测、操作和验证，最后只改一个条件问结论还成立吗。若用户说没听懂，先分清卡在概念、因果还是计算，换一种表示方式演示那个缺口。
 
-例如讲调度时，先区别“到达时刻、需要运行多久、最晚何时完成”。让学习者在紧急任务到达前预测谁会让出 CPU，再跳到到达时刻，比较两种策略。最后把执行时间改长，检验“可抢占一定按时”这句猜想。不要照搬例子到其他课程。
+可用同一方法讲理科和文科。例如固定路程，把速度提高两次，对比各自节省的时间。分析史料时只改一个条件，请学生找出哪条推论不再成立，明确区分原文与反事实假设。
 
 ## 选图与字段
 
 每个 visual 含 type、title，可用 lead 提一个观察任务。标签用短语，长解释放在详情或图下。数字写数值，时间、坐标与单位统一。以下是字段速查，按实际题材选用。
 
+- experiment 探索定量关系。controls:[{id:"v",label:"速度",min:20,max:120,step:5,value:40,unit:"km/h"}]，outputs:[{label:"120 km 用时",expr:"120/v",unit:"h"}]。变量用单个小写字母（e 保留），显式乘号。核对单位和定义域。
+- simulation 用于公式、算法、历史或语法推理。steps:[{label,question,why,math,cells,active}] 至少两步，label 必填，其余可选。question 用于揭晓前预测；cells 是当前完整状态的短文字数组，active 是高亮下标数组，从 0 开始。只展示经验证的推演。
+- state 演示状态与条件分支。nodes 为状态名数组，start 为初始下标，transitions:[{from,to,event,why}]，下标从 0 开始。
+- scheduler 单核无切换开销，algorithm 选 FCFS、非抢占 SJF 或 RR，quantum、processes:[{id,arrival,burst}]。paging 用 algorithm:FIFO/LRU/OPT、frames 和 refs 整数数组。以上两种只填初始条件，由本地重算。
 - timeline 比较时间分配。max、unit、start、step，tracks:[{name,total,rows:[{label,segments:[{from,to,label,tone}]}],markers:[{at,label}]}]。每行一个对象，左闭右开，间隙无数据，空闲请显式写 idle。tone 取 compute/io/wait/system/done/idle，表示活动类别，不要用 system 代替第二个任务的颜色。同类计算段用 series 区分任务（a、b、c），label 写清任务名，跨轨保持一致。最多四轨，每轨四行、四个标注，每行十六段。
 - flow 解释因果链。nodes:[{label,detail}]，2–6 步，每步指出输入、变化或结果。compare 做条件对照，columns 为 2–4 个列名，rows 为等长二维数组，首列放比较维度。
 - sequence 看谁先通知谁。actors 为角色名数组，messages:[{from,to,label,detail,dashed}]，下标从 0 开始。lanes 区分共享和私有，shared:{label,items:[字符串]}，lanes:[{label,cells:[{label,sub}]}]。

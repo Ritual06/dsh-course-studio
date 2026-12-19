@@ -94,13 +94,9 @@ export function packageRoot(metaUrl = import.meta.url) {
 }
 
 const TOOL_DESCRIPTION = [
-  '当前课程导师的数据与判分工具。未建课时 status 返回 empty=true，可先 ingest 再 save_chapter。',
-  'status：读取课程清单、真实进度与可检索的记忆文件路径；lesson：仅取当前/指定章讲义、题面与配图（figures 的 ref 可直接写入讲稿 figure.ref）；',
-  'submit：在用户交齐本章答案后统一判分并自动写记忆；next：仅当用户同意且本章当前全对时推进；',
-  'note：kind=question 把用户真正提出的问题写入提问本；kind=teaching 把本轮验证有效的讲法、例子或偏好写入教学记忆；',
-  'ingest：把用户后续提供的 Markdown/TXT/PPTX/图片转存到课程资料目录并建索引；',
-  'save_chapter：把已阅读的材料整理成新章节/新题，或更新已有章（更新已有章时先读现有章节与题库）。',
-  '不要用本工具替用户作答，也不要绕过它自行编造进度、掌握度或答案。',
+  '学习模式。catalog 查课程或来源目录，search 查知识点原文与页码，status 查进度和记忆目录，lesson 取一章讲义、公开题面和配图。',
+  'ingest 将本地课件转存并建索引，save_chapter 建章或修订，note 记真实疑问或有效讲法。',
+  '收齐用户答案才 submit，当前全对且用户同意才 next。禁止代答或编造记录。',
 ].join('');
 
 const OUTPUT = {
@@ -171,13 +167,18 @@ export function apply(ctx, config = {}) {
         properties: {
           action: {
             type: 'string',
-            enum: ['status', 'lesson', 'submit', 'next', 'ingest', 'save_chapter', 'note'],
-            description: '要执行的动作。开始/继续学习先 status，再用 read 看 memory/overview.md；只取当前章用 lesson；收齐用户的答案才 submit；用户同意后 next；后续资料 ingest / save_chapter；用户提出值得回看的问题或出现真正有效的讲法时 note。',
+            enum: ['status', 'catalog', 'search', 'lesson', 'submit', 'next', 'ingest', 'save_chapter', 'note'],
+            description: '按需要选择一个动作。未建课时先 ingest 再 save_chapter。',
           },
-          brief: { type: 'boolean', description: 'status / lesson 建议 true，保留进度或完整讲义和题面，省略重复路径与图片清单。查原图时用 false。' },
+          query: {type:'string', description:'search 的知识点原词、缩写或短语。'},
+          sourceId: {type:'string', description:'catalog/search 限定章或资料 id。无 query 时按原文顺序取片段。'},
+          page: {type:'integer', minimum:1, description:'原课件页码，从 1 开始。'},
+          offset: {type:'integer', minimum:0, description:'跳过的结果数。'},
+          limit: {type:'integer', minimum:1, maximum:24, description:'search 默认 3 最多 6，catalog 默认 12 最多 24。'},
+          brief: { type: 'boolean', description: 'status / lesson / ingest 建议 true，保留进度或完整讲义和题面，省略重复路径与图片清单。查原图时用 false。' },
           chapterId: {
             type: 'string',
-            description: 'lesson / submit / note 用：章节 id，如 "ch01"。省略时使用记忆里的当前章；用户明确选择其它章或已有错题时传对应章 id。',
+            description: '章节 id。可限定 catalog 和 search。lesson/submit/note 默认当前章。',
           },
           kind: {
             type: 'string',
@@ -259,6 +260,7 @@ export function apply(ctx, config = {}) {
       async execute(args = {}) {
         if (!args || typeof args !== 'object') throw new TutorError('INVALID_ACTION', '请传入 action。');
         switch (args.action) {
+          case 'catalog': case 'search': return tutor.lookup(args);
           case 'status': {
             const result = await tutor.status();
             return args.brief ? briefStatus(result) : result;
@@ -269,10 +271,15 @@ export function apply(ctx, config = {}) {
           }
           case 'submit': return tutor.submit({ chapterId: args.chapterId, answers: args.answers });
           case 'next': return tutor.next();
-          case 'ingest': return tutor.ingestMaterials({ paths: args.paths });
+          case 'ingest': {
+            const result = await tutor.ingestMaterials({paths:args.paths});
+            if (!args.brief) return result;
+            return { count:result.count, rejected:result.rejected, knowledge:result.knowledge,
+              added:result.added.map(({id,title,kind,file,images})=>({id,title,kind,file,imageCount:images.length})) };
+          }
           case 'save_chapter': return tutor.saveChapter({ chapter: args.chapter, questions: args.questions });
           case 'note': return tutor.note({ kind: args.kind, content: args.content, chapterId: args.chapterId, status: args.status });
-          default: throw new TutorError('UNKNOWN_ACTION', 'action 只能是 status、lesson、submit、next、ingest、save_chapter 或 note。');
+          default: throw new TutorError('UNKNOWN_ACTION', 'action 只能是 catalog、search、status、lesson、submit、next、ingest、save_chapter 或 note。');
         }
       },
     });
