@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 学习模式· 仅作为独立 Agent 预设里的专属工具插件加载。
  * 提示词与教学技能由预设里的 dsh-persona / dsh-skill-filesystem 提供；
  * 这里只注册 course_tutor，不注册任何全局技能或 Web 面板。
@@ -12,6 +12,7 @@ import { localConfig } from './lib/local.js';
 import { recognize } from './lib/ocr.js';
 import { retrieve } from './lib/rag.js';
 import { TutorError, TutorService } from './lib/tutor-runtime.js';
+import { createSettingsStore } from './lib/settings.js';
 
 export const name = 'dsh-course-studio';
 export const inject = ['tools', 'webServer'];
@@ -76,6 +77,16 @@ export function createPresentationAssetHandler(baseDir, kind) {
       res.end('Asset unavailable');
     }
   };
+}
+
+// 每轮装配都会调用：文件没变时命中 mtime 缓存，改完设置下一轮立即生效。
+function learnerPrompt(store) {
+  const s = store.get();
+  const lines = [];
+  if (s.coachAppend.trim()) lines.push('学员对讲法的补充要求（优先遵守）：\n' + s.coachAppend.trim());
+  if (s.highlightKeys) lines.push('术语标记：每个小节用 <red>…</red> 标出 1–3 个关键术语（例如「抢占式优先级调度」），术语首次定义可用 <blue>…</blue>；只标词语或短句，不要整句着色，也不要重复标记同一词。');
+  if (s.pointSubtitle) lines.push('小节标题：points[].title 写概念全称（如「三类系统的进程调度」），另给 points[].subtitle 一句读者会追问的话（如「高优先级任务一定能赶上期限吗」）；追问句显示在标题下方，不要用问句充当主标题。');
+  return lines.join('\n\n');
 }
 
 // 只保留导师教学闭环必需的继承工具。其余全局工具（搜索、CUA、RTK、
@@ -167,6 +178,7 @@ export function apply(ctx, config = {}) {
     contentDir,
     memoryDir: config?.memoryDir || path.join(rootDir, 'memory'),
   });
+  const settings = createSettingsStore(path.join(rootDir, 'settings.json'));
 
   // 只注册展示资源。宿主行本身不暴露 /course-studio 课程面板或进度读写 API。
   ctx.effect(() => {
@@ -292,6 +304,16 @@ export function apply(ctx, config = {}) {
       output: OUTPUT,
       async execute(args = {}) {
         if (!args || typeof args !== 'object') throw new TutorError('INVALID_ACTION', '请传入 action。');
+        const prefs = settings.get();
+        if (args.action === 'catalog' || args.action === 'search') {
+          args = Object.assign({}, args);
+          if (args.limit == null) args.limit = prefs.searchLimit;
+          if (args.strict == null) args.strict = prefs.strict;
+          if (args.budget == null && prefs.budget > 0) args.budget = prefs.budget;
+        } else if (args.action === 'ingest') {
+          args = Object.assign({}, args);
+          if (args.ocr == null) args.ocr = prefs.ocr;
+        }
         switch (args.action) {
           case 'environment': return environmentStatus();
           case 'catalog': case 'search': return tutor.lookup(args);
@@ -331,6 +353,16 @@ export function apply(ctx, config = {}) {
       const selected = root.get('agentPresets')?.composedPreset(agent.ctx);
       if (selected !== 'image-enhancement') return;
       filtered.add(agent);
+      const prompt = agent.ctx.get?.('systemPrompt');
+      if (prompt) {
+        prompt.section({
+          name: 'course-studio/coach',
+          order: 95,
+          text: () => learnerPrompt(settings),
+          replacement: '学习模式的导师提示词与讲授偏好已更新。',
+          retirement: '学习模式的导师补充提示词已停用。',
+        });
+      }
       const allow = Array.isArray(config?.allowedTools) ? config.allowedTools : TUTOR_TOOL_ALLOWLIST;
       // 可选全局插件可能被用户停用：只把此刻确实可继承的工具交给 restrict，
       // 避免某个可选依赖缺席导致整个导师会话无法创建。

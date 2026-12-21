@@ -1,70 +1,71 @@
-# 学习模式 · DSH Agent 预设插件
+# 学习模式 · DSH 预设插件
 
-把真实课程资料做成 DeepSeek Harness（DSH）里一位**有教材、有记忆、能真正阅卷的聊天导师**：按章先读 Markdown 讲义，用完整机制、反例、数值算例、对比边界和考试落点讲透一个考点群；先讲后测，整章答案一次提交；答错写入错题本，订正到当前全对后才放行下一章。讲解留在对话里，以聊天内嵌教学卡呈现。
+给 DeepSeek Harness（DSH）加一位**读你的课件、按章讲课、当堂测验的课程导师**。讲解以聊天里的教学卡呈现：标题、要点、对比表、时间轴、参数实验和折叠推导都在原位渲染；讲完一章出题，整章答案一次提交，只订正错题，全对并同意后才进入下一章。
 
-当前包版本 **3.20.0**。支持 18 类原生图解。测验卡列出漏答题号，支持复制部分答案，数值格式有误时先提示修改。复制只生成草稿，发送给导师并交卷后才判分。
+当前版本 **3.21.0**。
 
-跳章学习时，当前章通过后会优先推荐后续未通过的章节，再回到前面补漏。全部章节当前都通过才能结课。提问本中同一章的待回看问题用原文和 `status=resolved` 关闭。
+## 能力
 
-## 跨章查找与证据判断
+- **教材留在本地**：PPTX、Markdown、TXT 入库后按页切分、建章节索引；回答带页码，能回查原图和原句。
+- **讲机制，不背题**：每个考点有白话解释、反例或数字算例、适用边界和考试落点；复杂推导默认折叠。
+- **真判分**：单选、多选、数值题统一交卷；漏答、格式错、重复题号都不记成绩；通过后重做答错会撤销通过。
+- **讲义可读**：标题给概念，副标题写读者会追问的那句话，关键术语红蓝标出；同类概念先给对比表再逐条展开。
+- **学习档案**：`progress.md`、`mastery.md`、`mistakes.md` 由真实作答生成，`questions.md` 与 `teaching.md` 按需归档。
+- **检索可离线**：默认 BM25；配好本地模型后启用向量召回与精排，CPU 与 NVIDIA GPU 自动选设备。
 
-问“这章的能量守恒和后面光学实验有什么关系”时，先查本章原文，再按需查看相关章节。
+## 快速开始
 
-~~~json
-{"action":"search","chapterId":"ch01","query":"能量守恒","related":true,"limit":1}
-~~~
+```text
+1. 装 bundle，完全重启 DSH
+2. 可选：运行 Setup.cmd / Setup.command 准备本地语义模型与 OCR
+3. 新建会话选「学习模式」，说「开始学」
+```
 
-主结果 hits 仍然限定在 ch01。可选的 related 只提供其他已建章节的索引，每章最多一条，总计最多两条。相关章节按共同术语和词的稀有程度排序，过滤重复正文和待核对的片段。shared 给出关联线索，不能据此断言依赖、因果或先修关系。省略 related 时不附加索引。指定 budget 时索引与正文共用预算，优先保留正文。
+第 2 步跳过也能用：PPTX 解析、公式图表、BM25 和基础 OCR 都可用，只是没有语义召回。
 
-例如 related 中 sourceId 为 ch04、part 为 7，使用下面的调用核对。part 是来源中从 1 起计的片段序号，读取时不要再加 page 或类型过滤。
+## 设置
 
-~~~json
-{"action":"search","sourceId":"ch04","offset":6,"limit":1}
-~~~
+**设置 → 学习模式** 有一页参数，改完下一轮对话生效，无需重启；保存在数据根目录 `settings.json`。
 
-有 query 时，match 仅说明当前返回列表的首条匹配强度。它无法保证答案正确，也不代表后面的片段。
+| 设置项 | 默认 | 作用 |
+|---|---|---|
+| 导师提示词补充 | 空 | 追加在 `prompts/coach.md` 之后，如「多用对比表」 |
+| 讲义标记关键术语 | 开 | 用 `<red>…</red>`、`<blue>…</blue>` 标 1–3 个会考的术语 |
+| 小节显示追问句副标题 | 开 | 主标题写概念全称，副标题写追问，显示为浅蓝小字 |
+| 默认检索条数 | 3 | `search` 未指定 `limit` 时使用，1–6 |
+| 片段估算上限 | 0（自动） | 0 表示按查询长度自动（短词 370、长提问 900 token），或设 128–4096 |
+| 导入课件默认 OCR | 自动 | 只识别少字页；可改全部页或关闭 |
+| 默认严格过滤弱证据 | 关 | 只保留 `exact` / `likely` 命中 |
 
-| match | 如何使用 |
+## 讲义卡
+
+- `title` 写概念名，`subtitle` 写一句追问；`thesis` 写本章要义，算例前提放正文或推导里。
+- 关键术语红色、首次定义蓝色；分类概念先用 `compare` 表给目标、分配方式、典型算法、代价。
+- 支持 18 种原生图解：`timeline`、`flow`、`compare`、`lanes`、`lab`、`matrix`、`plot`、`memory`、`tree`、`sequence`、`code`、`image`、`custom`、`experiment`、`simulation`、`state`、`scheduler`、`paging`；图解可放大，时间轴可用方向键逐事件查看。
+
+## 搜索证据
+
+`match` 只描述本次首条命中强度：
+
+| match | 含义 |
 |---|---|
-| exact | 原词出现在标题或正文。需检查上下文，特别是缩写和同名概念。 |
-| likely | 精排和向量检索均支持。核对限定条件、数据和页码。 |
-| weak | 只作查找线索。OCR 文字、待核对结构也归入此类。优先看原图或换用教材术语。 |
-| none | 本次没有返回证据。可能未命中、过滤后为空或翻页到末尾。 |
+| `exact` | 原词在标题或正文，仍需读上下文 |
+| `likely` | 语义与精排支持，核对限定条件与页码 |
+| `weak` | 只能当线索，优先核对原图或换术语 |
+| `none` | 本次无证据，不代表课件没提 |
 
-strict 为 true 时对每条候选单独筛选，只保留 exact 或 likely。该模式减少误引，也可能漏掉正确的口语改述。没有语义模型时严格模式只保留符合条件的原词命中。顺序阅读和目录不受影响。
+`strict:true` 只留 `exact` / `likely`；`related:true` 给出其他章节索引线索，共词不等于因果或先修。
 
-## PPTX 图表和公式
+## 课件与数据
 
-新导入的 PPTX 保留原生表格行列、图表缓存中的系列与数据点、常见 Office 分式、根式和上下标。search 返回片段类型 evidence。传 evidenceType 可只查公式、图表缓存、表格或 OCR，省略 query 可逐段查阅。公式采用带括号的线性表达，复杂结构会提示核对。图表缓存原值可能与幻灯片显示格式不同，缺值不会补零。仅使用包内缓存，不连接外部工作簿。图片文字继续使用可选的本地 OCR。旧转写稿不会自动覆盖。
-
-## 跨学科知识库
-
-用户可直接问“这门课有哪些章节”“第三章有哪些知识点”“时间片轮转在哪一页”。支持 PPTX 提取的文字与备注、Markdown、TXT 和已有 library/index.json 登记的课件转写稿。老式 .ppt 需先转换为 .pptx。Windows 可在导入时为少字页补做本地 OCR，识别内容标为待核对。复杂公式和图表应查原图。题库文件与学生记忆不进入检索范围，课件正文仍可能包含教师给出的例题与答案。
-
-- catalog 列出来源 id、标题与概览。指定 sourceId 或 chapterId 后列出分节、关键词、课件名和页码。长节合并显示 part 至 endPart。关键词从原文提取，可能需要用原词或同义词复查。
-- search 用 query 查原词或自然语言问题，可用 budget 调整返回量，默认返回最多 3 段，每段正文至多 720 个字符。limit 最大 6。offset 跳过已读结果。指定 sourceId 并省略 query 可顺序取片段，part 从 1 开始，对应 offset 为 part 减一。page 按源课件从 1 开始，合订本需同时核对 deck。带图的 PPTX 材料可返回对应原图引用。
-- 初次查询、保存章节和导入资料时维护 memory/knowledge-index.json。按文件时间、大小和清单元数据复用未变正文，进程内缓存倒排表。查询不会切换章节、计入阅读或改变成绩。故障时先恢复课件与清单，缓存可由原文重新生成。
-- 索引含教材原文，按课程数据保护。使用同步盘时注意同步范围。默认 BM25 原词检索，可选本机 GPU 向量召回与精排。详见[本地模型安装、性能测试和 OCR 设置](docs/local-retrieval.md)。发送给导师的检索片段仍计入上下文。
-
-## 读图与分步讲解
-
-新增跨学科参数实验、带预测的分步推演和状态转换。处理机调度与页面置换使用本地计算。可在图解右上角放大，按 Esc 还原。具体字段、边界和示例见 docs/presentation-spec.md。
-
-
-- 讲解先给问题、机制与结论。展开推导时，在 points 项指定 expand 作为展开标题，或提供三条及以上 steps。核心结论放在 conclusion。
-- 时间轴可用方向键、标注、上一个或下一个事件及复位按钮。时间段左闭右开，同一行重叠时提示核对。未标注的空档不推断为空闲。
-- 曲线随容器宽度重排。移动鼠标或使用滑块读数，离散折线在相邻点间线性插值，超出定义域显示横线。函数图使用有限采样，间断点附近请结合定义域核对。
-- course_tutor 的 status 和 lesson 可传 brief:true，保留学习进度或讲义正文与完整题面，省略冗余路径和图片清单。核对 PPT 原图时省略 brief。工具返回不变更判分规则。
-
-## 前置条件
-
-- 已安装并运行的 **DeepSeek Harness**（桌面版或 Web 版均可）。
-- Node.js ≥ 20。
-- KaTeX 字体优先使用 vendor/katex-fonts，缺少时使用本地 katex 依赖。
+- 支持 PPTX（表格、图表缓存、Office 公式）、Markdown、TXT 和已登记转写稿；老 `.ppt` 先转 `.pptx`。
+- 数据根目录：配置 `rootDir` → `COURSE_STUDIO_DIR` → `~/.dsh-course-studio`。用户目录无课程而插件目录有时，继续用插件目录。
+- 课程清单 `content/course.json`，讲义 `content/chapters/`，题库 `content/questions/`，记忆 `memory/`。
+- 更新或重置前先备份 `content/` 与 `memory/`；同一数据目录不要被多个进程同时改。
 
 ## 安装
 
-1. 克隆本仓库到本地任意目录：
+前置：已安装并能运行 DSH（桌面版或 Web 版），Node.js ≥ 20。
 
 ```bash
 git clone https://github.com/Ritual06/dsh-course-studio.git
@@ -72,83 +73,73 @@ cd dsh-course-studio
 npm ci
 ```
 
-2. 打开 DSH 的「插件」管理界面（或对话中让 Agent 使用 `plugin_manager` 工具），安装本地 bundle：
+在插件管理里安装本地 bundle，或在对话里让 Agent 执行：
 
 ```text
 plugin_manager action=install_bundle target=<克隆目录绝对路径>
 ```
 
-   例如 Windows：`target=C:/tools/dsh-course-studio`。安装会写 profile 配置，属于正常行为。
+装完**完全退出并重启 DSH**：已有会话保留启动时的旧版本，需要新开会话验证。
 
-3. 安装完成后**完全退出并重新启动 DSH**（热重载对本包的运行时入口不可靠，必须重启进程才会加载新版本代码）。
+## 配置器（可选）
 
-4. 新建会话，在模式 / Agent 预设下拉中选择 **「学习模式」**。已有会话保留启动时的插件版本，不能代替新会话验证。
+运行 `Setup.cmd`（Windows）或 `Setup.command`（macOS / Linux）：
 
-## 首次使用：准备你自己的课程
+1. 检测平台、架构、NVIDIA 驱动和磁盘；
+2. 有可用 GPU 装 CUDA 版 PyTorch，否则装 CPU 版；
+3. 下载 `multilingual-e5-small` 与 `bge-reranker-base`（约 1.6 GB），逐个校验 SHA-256；
+4. 安装本地中英文 OCR（RapidOCR，Windows 另有系统 OCR 可选）；
+5. 写 `config.json`，自检两个模型的输入输出与排序，提示重启 DSH。
 
-已有课程可直接继续学习。若目录中没有课程，第一次说「开始学」时导师会请你提供课件。
+组件装在插件目录 `studio-runtime/` 或用户目录，不覆盖已有 Python 解释器；卸载只删带归属标记的目录，全部在本机运行。
 
-1. 把你的 PPTX / Markdown / TXT（或截图）发给导师，说「把这些资料入库」。`ingest` 动作会把 PPTX 解析成 Markdown、按页保存可查看的嵌入位图，并生成资料索引。
-2. 导师读完资料后与你商定章节划分，用 `save_chapter` 建立第一章（讲义 + 可判分题库），随后正式开始。之后随时可以继续 `ingest` 新资料或让导师重写某一章。
-3. 数据目录按优先级选用配置 rootDir、环境变量 COURSE_STUDIO_DIR、用户目录 ~/.dsh-course-studio。若用户目录尚无课程和记录，且插件目录里已有课程或记录，则继续使用插件目录。课程清单位于 `content/course.json`，讲义在 `content/chapters/`，题库在 `content/questions/`，学习档案在 `memory/`。每题使用全课唯一题号，建章时省略题号可自动生成。切换数据目录前先备份，插件不会自动迁移原课程。
+| 选项 | 作用 |
+|---|---|
+| `--cpu` | 强制 CPU 版 PyTorch |
+| `--portable-ocr` | OCR 装进独立环境 |
+| `--check` | 只做环境检查 |
+| `--repair` | 修复缺失或损坏的组件 |
+| `--clear-cache` | 清空下载缓存 |
+| `--uninstall` | 删除插件安装的运行时与模型 |
+| `--help` | 查看说明 |
 
-## 使用
-
-1. 新建会话选择「学习模式」，第一次说「开始学」，导师查询真实状态后给出简短路线；想跳章直接说「先学处理机调度」。
-2. 每轮先读当前章，再把一个考点群讲透：机制、白话/反例、数字算例、对比边界、考试落点；题面来自讲义，做完按提示提交字母或数字（可以一次答多题）。
-3. 未全对时只订正错题；当前题全部答对并同意后，才进入下一章。全部章节通过才结课。
-
-## 主要能力
-
-- **专属人格**：`prompts/coach.md` 作为完整系统提示（`complete: true`），强制先取资料、不背题、不直接倾倒底稿，也不伪造学习进度。
-- **只给必要工具**：进入预设后最终只下发少量工具名（`read`、`read_image`、`skill`、上下文压缩类、`course_tutor` 等），`tool-fs` 仅开放读取文本和图片，禁止在会话中直接改教材或记忆。
-- **按章取资料，Markdown 优先**：`lesson` 只返回当前章讲义、公开题面和实际存在的配图路径；答案解析只在服务端 `submit` 后返回，`status` 不泄漏。
-- **冷启动友好**：没有课程时 `status` 返回 `empty:true` 与建课指引，导师会先要资料再开讲，绝不凭空编课。
-- **可判分的聊天测验**：单选、多选、数字题；缺题、重复题号、错格式不会落成绩。
-- **原有 13 类原生图解**：`timeline`、`flow`、`compare`、`lanes`（共享区 + 每单元私有块，如进程/线程资源）、`lab`、`matrix`、`plot`、`memory`、`tree`、`sequence`、`code`、`image`、`custom`。`lab` 是可拖滑块的参数实验台（高斯/双边/中值/均值/锐化，实时重算画布）；`image` 支持 PPT 原图热点标注与前后对比；`plot` 画曲线并带滑动读数；预置都装不下时，模型可按规范用 `custom` 自创方块/箭头示意图；`html` 仅作沙箱降级，不参与主题与响应式。
-- **真实门禁**：通过以后若重做答错，立即撤销当前通过状态。
-- **六份自动维护的记忆**：`memory/overview.md`、`progress.md`、`mastery.md`、`mistakes.md` 由真实作答与读取事件生成；`questions.md`（提问本）与 `teaching.md`（有效讲法）由模型调用 `note` 归档。
-- **后续资料入库**：`ingest` 支持 Markdown / TXT / PPTX；PPTX 按页另存原始嵌入位图（PNG/JPEG/GIF/WebP），EMF/WMF 等如实记录为未解包。
-- **持续维护教材**：`save_chapter` 支持整章写入/更新，可保留旧题库与通过记录。
+失败或无可用 GPU 时基础功能照常，`environment` 会说明设备与降级原因。
 
 ## 包结构
 
 ```text
 dsh-course-studio/
-├─ package.json               # 导出导师运行时与聊天内嵌客户端
-├─ cordis.patch.yml           # 声明 preset-image-enhancement（@deepseek-ai/dsh-agent-preset）
-├─ runtime.js                 # course_tutor 工具实现（canonical）：status/lesson/submit/next/ingest/save_chapter/note
-├─ runtime-v32.js             # 与 runtime.js 同内容的版本化入口，供预设补丁与真实重载使用
-├─ client.js / src/client-body.js  # enhance-lesson 聊天内嵌教学卡（构建产物与源码）
-├─ client-host.js             # 教学卡客户端宿主入口
-├─ index.js                   # 桌面 Host 入口：注册教学卡客户端与运行时
-├─ lib/tutor-runtime.js       # 纯 Node 服务：状态、判分、记忆、资料入库
-├─ lib/tutor.js               # 兼容入口，re-export tutor-runtime.js
-├─ prompts/coach.md           # 完整导师人格
-├─ skills/image-enhancement-tutor/SKILL.md  # 按需加载的教学法
-├─ docs/presentation-spec.md  # 教学卡的标注与图形规范
-├─ tests/run-tests.mjs        # 主流程回归（内容契约、图解归一化、PPTX、入库、交卷）
-├─ scripts/preview.html       # 图解静态预览（静态渲染，看排版）
-├─ scripts/lab-live.html      # 实验图解真实 React 预览（需要浏览器渲染画布）
-├─ lib/numeric-answer.js      # 测验卡与判分端共享的数值解析器
-└─ scripts/build-client.mjs   # 客户端重建脚本（esbuild）
+├─ package.json
+├─ cordis.patch.yml              # 「学习模式」预设声明
+├─ index.js                      # Host 入口：设置读写接口
+├─ runtime.js / runtime-v32.js   # course_tutor 工具（两份保持同步）
+├─ client.js / src/client-body.js # 讲义卡与设置页（构建产物与源码）
+├─ client-host.js
+├─ lib/tutor-runtime.js          # 学习状态、判分、记忆、入库
+├─ lib/knowledge.js              # 课件解析、索引、检索、证据分级
+├─ lib/rag.js / lib/ocr.js
+├─ lib/settings.js               # 设置与提示词补充
+├─ lib/numeric-answer.js
+├─ scripts/setup.mjs / provision.mjs # 配置器与下载器
+├─ prompts/coach.md              # 导师人格与讲义规范
+├─ skills/image-enhancement-tutor/SKILL.md
+├─ docs/presentation-spec.md / local-retrieval.md
+└─ tests/run-tests.mjs
 ```
 
-维护约定：修改 `runtime.js` / `lib/tutor-runtime.js` 后，把改动同步到 `runtime-v32.js` 并重新协调补丁；`index.js` / `lib/tutor.js` 只作兼容导出。修改前端后运行 `node scripts/build-client.mjs` 重建 `client.js`。
+改 `runtime.js` 后同步 `runtime-v32.js`；改前端后运行 `node scripts/build-client.mjs`。
 
 ## 开发
 
 ```powershell
-npm ci                          # 安装 esbuild 和 KaTeX
-node scripts/build-client.mjs   # 重建聊天内嵌客户端
-node tests/run-tests.mjs        # 回归测试（不依赖 DSH 主进程）
+npm ci
+node scripts/build-client.mjs
+node tests/run-tests.mjs
 ```
 
-## 数据与隐私
+## 隐私
 
-- 课程和学习记录保存在数据根目录。若插件目录位于 OneDrive 等同步目录，文件可能会随该目录同步。分发插件前检查打包清单，避免包含个人教材和题库。
-- DSH 调用模型时会按会话配置处理对话和工具返回的资料。插件的本地存储不代表模型调用离线。
-- 更新插件或重置学习档案前，先备份 `content/` 和 `memory/`。同一进程内的预设实例按档案目录串行写入，多个独立进程应避免同时修改同一份数据。
+课程与学习记录在本机数据目录；调用模型时按会话配置处理对话与工具片段。配置器只从官方源下载组件并校验哈希。
 
 ## 许可
 

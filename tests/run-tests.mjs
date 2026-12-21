@@ -26,6 +26,7 @@ import { createExperimentKit, normalizeExperiment, experimentTypes, schedule, pa
 import { parseNumericAnswer } from '../lib/numeric-answer.js';
 import { TutorService, normalizeAnswer } from '../lib/tutor.js';
 import { parsePptx } from '../lib/pptx.js';
+import { createSettingsHandler, createSettingsStore } from '../lib/settings.js';
 import { apply, defaultDataDir, createPresentationAssetHandler, TUTOR_TOOL_ALLOWLIST } from '../runtime-v32.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -932,6 +933,66 @@ test('未配置语义模型时环境诊断返回基础功能，不下载任何�
     if (original===undefined) delete process.env.COURSE_STUDIO_RAG_DIR;
     else process.env.COURSE_STUDIO_RAG_DIR=original;
   }
+});
+
+// ---------------- 设置：存储与接口 ----------------
+test('设置：默认值、越界收敛、坏文件恢复与提示词补充', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-settings-'));
+  tempRoots.push(dir);
+  const file = path.join(dir, 'settings.json');
+  const store = createSettingsStore(file);
+  assert.deepEqual(store.get(), { coachAppend: '', highlightKeys: true, pointSubtitle: true, searchLimit: 3, strict: false, budget: 0, ocr: 'auto' });
+  const updated = store.update({ searchLimit: 99, budget: -5, ocr: 'bogus', highlightKeys: false, coachAppend: ' 先给反例 ' });
+  assert.equal(updated.searchLimit, 6);
+  assert.equal(updated.budget, 0);
+  assert.equal(updated.ocr, 'auto');
+  assert.equal(updated.highlightKeys, false);
+  assert.equal(store.promptText(), '先给反例');
+  await fs.writeFile(file, '{broken', 'utf8');
+  assert.equal(store.get().searchLimit, 3, '损坏文件应回退默认值');
+  const clamped = store.update({ coachAppend: 'x'.repeat(9000) });
+  assert.equal(clamped.coachAppend.length, 8000);
+  assert.equal(JSON.parse(await fs.readFile(file, 'utf8')).searchLimit, 3);
+});
+
+test('设置接口：GET、POST 局部更新与坏输入拒绝', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-settings-http-'));
+  tempRoots.push(dir);
+  const store = createSettingsStore(path.join(dir, 'settings.json'));
+  const handler = createSettingsHandler(store);
+  const call = async (method, body) => {
+    const chunks = body === undefined ? [] : [Buffer.from(body, 'utf8')];
+    const req = { method, async *[Symbol.asyncIterator]() { for (const chunk of chunks) yield chunk; } };
+    const res = { statusCode: 0, headers: {}, setHeader(key, value) { this.headers[key] = value; }, end(data) { this.body = data ?? ''; } };
+    await handler(req, res);
+    return { status: res.statusCode, body: res.body };
+  };
+  const got = await call('GET');
+  assert.equal(got.status, 200);
+  assert.equal(JSON.parse(got.body).values.searchLimit, 3);
+  const posted = await call('POST', JSON.stringify({ searchLimit: 5, coachAppend: '多给例子' }));
+  assert.equal(posted.status, 200);
+  assert.equal(JSON.parse(posted.body).values.searchLimit, 5);
+  assert.equal(store.get().coachAppend, '多给例子');
+  assert.equal((await call('POST', '{oops')).status, 400);
+  assert.equal((await call('POST', '[]')).status, 400);
+  assert.equal((await call('PUT', 'x')).status, 405);
+  assert.equal((await call('POST', 'x'.repeat(70000))).status, 413);
+});
+
+// ---------------- 讲义：高亮、副标题与设置页 ----------------
+test('讲义：==高亮==、术语副标题与设置页可渲染', async () => {
+  const api = await loadClient();
+  const rich = JSON.stringify(api.renderRich('用 ==抢占式调度== 和 <red>优先级</red> 比较'));
+  assert.match(rich, /csl-hl/);
+  assert.match(rich, /抢占式调度/);
+  assert.match(rich, /csl-sem-red/);
+  const example = JSON.parse((await read(ROOT, 'prompts/coach.md')).match(/enhance-lesson\s*(\{[\s\S]*?\})\s*`{3}/)[1]);
+  const data = api.normalizeLesson(example);
+  assert.equal(data.points[0].title, '抢占式优先级调度');
+  assert.equal(data.points[0].subtitle, '高优先级任务一定能赶上期限吗？');
+  assert.match(JSON.stringify(api.LessonCard({ data })), /csl-point-sub/);
+  assert.match(JSON.stringify(api.LessonSettingsPage({})), /正在读取设置/);
 });
 
 // ---------------- runner ----------------

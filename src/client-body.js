@@ -709,6 +709,9 @@ function createPlugin(require) {
 .csl-interactive .is-current{background:#174256;border-color:#75dbe6;color:#ecfeff;box-shadow:inset 0 -2px #75dbe6}
 .csl-gantt small{display:block;font-size:11px;font-variant-numeric:tabular-nums}
 .csl-points>.csl-point:first-child:has(>.csl-point-copy:first-child){margin-top:0;padding-top:0;border-top:0}
+.csl-point-title-block{display:block;min-width:0}
+.csl-point-sub{margin:6px 0 0;color:#93bcd6;font-size:13.5px;line-height:1.62;font-weight:500;letter-spacing:.01em}
+.csl-hl{background:rgba(226,178,80,.16);border-bottom:1px solid rgba(226,178,80,.45);border-radius:3px;padding:0 .14em;color:#f1d8a1;-webkit-text-fill-color:#f1d8a1}
 .csl-gantt{display:grid;grid-auto-columns:minmax(54px,1fr);overflow:auto;padding:4px 0 10px;margin-bottom:7px;gap:1px}
 .csl-gantt span{grid-row:1;text-align:center;padding:6px 0;overflow:hidden;background:hsl(calc(194 + var(--id)*65) 38% 32%);border-radius:4px;color:#fff}
 
@@ -953,12 +956,12 @@ function createPlugin(require) {
     if (last < input.length) out.push(input.slice(last));
     return out;
   }
-  // 只识别三种记号：$...$ 行内公式、<blue>重点术语</blue>、<red>易错辨析</red>。
+  // 只识别四种记号：$...$ 行内公式、<blue>定义</blue>、<red>关键术语</red>、==高亮==。
   // 它们都可以出现在正文、步骤、结论、图注和测验题里；HTML 一律经 React 转义。
   function renderRich(source, keyPrefix) {
     const text = String(source == null ? '' : source);
     const prefix = keyPrefix || 'rich';
-    const re = /\$([^$\n]+?)\$|\\\(([\s\S]*?)\\\)|<blue>([\s\S]*?)<\/blue>|<red>([\s\S]*?)<\/red>/gi;
+    const re = /\$([^$\n]+?)\$|\\\(([\s\S]*?)\\\)|<blue>([\s\S]*?)<\/blue>|<red>([\s\S]*?)<\/red>|==([\s\S]*?)==/gi;
     const out = [];
     let last = 0, match, n = 0;
     while ((match = re.exec(text))) {
@@ -968,8 +971,10 @@ function createPlugin(require) {
         out.push(h(MathView, { key: prefix + '-m' + (n++), source: math, display: false }));
       } else if (match[3] !== undefined) {
         out.push(h('span', { key: prefix + '-b' + (n++), className: 'csl-sem-blue' }, renderRich(match[3], prefix + '-b' + n)));
-      } else {
+      } else if (match[4] !== undefined) {
         out.push(h('span', { key: prefix + '-r' + (n++), className: 'csl-sem-red' }, renderRich(match[4], prefix + '-r' + n)));
+      } else {
+        out.push(h('mark', { key: prefix + '-h' + (n++), className: 'csl-hl' }, renderRich(match[5], prefix + '-h' + n)));
       }
       last = re.lastIndex;
     }
@@ -2871,6 +2876,7 @@ function createPlugin(require) {
     const formula = data.formula && data.formula.expr ? Object.assign({}, data.formula, { figure: normalizeFigure(data.formula.figure) }) : null;
     const points = Array.isArray(data.points) ? data.points.filter(x => x && (x.text || x.title || x.conclusion || x.figure || x.visual || (Array.isArray(x.steps) && x.steps.length))).map(point => ({
       title: point.title || '',
+      subtitle: point.subtitle || '',
       text: point.text || '',
       steps: Array.isArray(point.steps) ? point.steps.map(step => typeof step === 'string' ? { text: step, math: '' } : { text: (step && (step.text || step.label)) || '', math: (step && step.math) || '' }).filter(step => step.text || step.math) : [],
       conclusion: point.conclusion || '',
@@ -2906,7 +2912,9 @@ function createPlugin(require) {
       return h('section', { key: i, className: 'csl-panel csl-point' },
         point.title ? h('div', { className: 'csl-point-head' },
           h('span', { className: 'csl-point-index', 'aria-hidden': true }, String(i + 1).padStart(2, '0')),
-          h('h2', { className: 'csl-point-title' }, renderRich(point.title, 'pointtitle' + i))) : null,
+          h('div', { className: 'csl-point-title-block' },
+            h('h2', { className: 'csl-point-title' }, renderRich(point.title, 'pointtitle' + i)),
+            point.subtitle ? h('p', { className: 'csl-point-sub' }, renderRich(point.subtitle, 'pointsub' + i)) : null)) : null,
         h('div', { className: 'csl-point-copy' },
           point.text ? h('p', { className: 'csl-point-text' }, renderRich(point.text, 'point' + i)) : null,
           visual,
@@ -2973,17 +2981,107 @@ function createPlugin(require) {
     return h(LessonCard, { data: normalized });
   }
 
+  // 设置 → 学习模式：只改导师侧参数与提示词补充；讲义渲染始终支持新记号。
+  const CSS_SETTINGS = `
+.csl-set{display:flex;flex-direction:column;gap:16px;padding:4px 0 8px;font-size:14px;line-height:1.7;color:inherit}
+.csl-set-title{margin:0;font-size:18px;font-weight:650}
+.csl-set-lead{margin:0;opacity:.75;font-size:13.5px;line-height:1.7}
+.csl-set-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.csl-set-row>span{flex:1 1 auto;min-width:0}
+.csl-set-col{flex-direction:column;align-items:stretch;gap:6px}
+.csl-set-row small{flex:1 1 100%;opacity:.62;font-size:12.5px;line-height:1.6}
+.csl-set textarea,.csl-set input[type=number],.csl-set select{width:100%;box-sizing:border-box;font:inherit;color:inherit;background:rgba(127,127,127,.08);border:1px solid rgba(127,127,127,.34);border-radius:8px;padding:8px 10px}
+.csl-set textarea{resize:vertical;min-height:118px;line-height:1.7}
+.csl-set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px 18px}
+.csl-set-grid .csl-set-row{display:flex}
+.csl-set-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:4px}
+.csl-set-save{font:inherit;font-weight:600;padding:8px 18px;border-radius:8px;border:1px solid rgba(127,127,127,.4);background:#2f6fed;color:#fff;cursor:pointer}
+.csl-set-save:disabled{opacity:.6;cursor:default}
+.csl-set-close{font:inherit;padding:8px 16px;border-radius:8px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;cursor:pointer}
+.csl-set-ok{color:#3aa675;font-size:13px}
+.csl-set-error{color:#d9534f;font-size:13px}
+.csl-set-muted{opacity:.7}
+`;
+  function LessonSettingsPage(props) {
+    const [snap, setSnap] = useState({ state: 'loading', error: '' });
+    const [draft, setDraft] = useState(null);
+    const [save, setSave] = useState({ state: 'idle', message: '' });
+    useEffect(() => {
+      let alive = true;
+      fetch('/course-studio/api/settings', { credentials: 'same-origin', cache: 'no-store' })
+        .then(async (response) => { if (!response.ok) throw new Error('HTTP ' + response.status); return response.json(); })
+        .then((data) => { if (!alive) return; setDraft(data.values || {}); setSnap({ state: 'ready', error: '' }); })
+        .catch((error) => { if (!alive) return; setSnap({ state: 'error', error: String((error && error.message) || error) }); });
+      return () => { alive = false; };
+    }, []);
+    const patch = (key, value) => setDraft((current) => Object.assign({}, current, { [key]: value }));
+    const commit = async () => {
+      setSave({ state: 'saving', message: '' });
+      try {
+        const response = await fetch('/course-studio/api/settings', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        setDraft(data.values || {});
+        setSave({ state: 'saved', message: '已保存，下一轮对话生效' });
+      } catch (error) {
+        setSave({ state: 'error', message: '保存失败：' + String((error && error.message) || error) });
+      }
+    };
+    if (snap.state === 'loading') return h('div', { className: 'csl-set' }, h('style', null, CSS_SETTINGS), h('p', { className: 'csl-set-muted' }, '正在读取设置…'));
+    if (snap.state === 'error') return h('div', { className: 'csl-set' }, h('style', null, CSS_SETTINGS),
+      h('p', { className: 'csl-set-error' }, '设置读取失败：' + snap.error),
+      h('p', { className: 'csl-set-muted' }, '刷新当前页面可重试；如果刚安装，请先完全重启 DSH。'));
+    const values = draft || {};
+    return h('div', { className: 'csl-set' },
+      h('style', null, CSS_SETTINGS),
+      h('h2', { className: 'csl-set-title' }, '学习模式'),
+      h('p', { className: 'csl-set-lead' }, '这里改导师的讲授习惯与检索默认值，保存后下一轮对话生效。讲义里的红蓝术语标记由导师按下面的规则写。'),
+      h('label', { className: 'csl-set-row csl-set-col' },
+        h('span', null, '导师提示词补充'),
+        h('textarea', { rows: 7, value: values.coachAppend || '', placeholder: '例如：多用对比表；先给反例再给定义；公式后面跟一个手算例子。', onChange: (event) => patch('coachAppend', event.target.value) }),
+        h('small', null, '追加在导师系统提示词末尾，留空表示不追加。')),
+      h('label', { className: 'csl-set-row' },
+        h('input', { type: 'checkbox', checked: !!values.highlightKeys, onChange: (event) => patch('highlightKeys', event.target.checked) }),
+        h('span', null, '讲义用红蓝标记关键术语'),
+        h('small', null, '<red>关键术语</red> / <blue>定义</blue>，每小节 1–3 处，只标词语。')),
+      h('label', { className: 'csl-set-row' },
+        h('input', { type: 'checkbox', checked: !!values.pointSubtitle, onChange: (event) => patch('pointSubtitle', event.target.checked) }),
+        h('span', null, '小节显示「追问句」副标题'),
+        h('small', null, '主标题写概念全称，副标题写读者会追问的一句话。')),
+      h('div', { className: 'csl-set-grid' },
+        h('label', { className: 'csl-set-row csl-set-col' }, h('span', null, '默认检索条数'), h('input', { type: 'number', min: 1, max: 6, value: values.searchLimit, onChange: (event) => patch('searchLimit', Number(event.target.value)) })),
+        h('label', { className: 'csl-set-row csl-set-col' }, h('span', null, '片段估算上限（token）'), h('input', { type: 'number', min: 0, max: 4096, step: 32, value: values.budget, onChange: (event) => patch('budget', Number(event.target.value)) }), h('small', null, '0 表示按查询长度自动：短词 370、长提问 900。')),
+        h('label', { className: 'csl-set-row csl-set-col' }, h('span', null, '导入课件默认 OCR'), h('select', { value: values.ocr || 'auto', onChange: (event) => patch('ocr', event.target.value) },
+          h('option', { value: 'auto' }, '自动（仅少字页）'),
+          h('option', { value: 'all' }, '全部页'),
+          h('option', { value: 'off' }, '关闭'))),
+        h('label', { className: 'csl-set-row csl-set-col' }, h('span', null, '默认严格过滤弱证据'), h('input', { type: 'checkbox', checked: !!values.strict, onChange: (event) => patch('strict', event.target.checked) }))),
+      h('div', { className: 'csl-set-actions' },
+        h('button', { type: 'button', className: 'csl-set-save', disabled: save.state === 'saving', onClick: commit }, save.state === 'saving' ? '保存中…' : '保存'),
+        save.message ? h('span', { className: save.state === 'error' ? 'csl-set-error' : 'csl-set-ok' }, save.message) : null,
+        props && typeof props.close === 'function' ? h('button', { type: 'button', className: 'csl-set-close', onClick: () => props.close() }, '完成') : null));
+  }
+
   return {
     name: 'dsh-course-studio-rich-chat',
     inject: ['slots'],
     // Exposed for focused renderer tests; not a DSH slot or global API.
-    testApi: { samplePolyline, quizDraft, LessonCard, normalizeLesson, parseLesson, normalizeFigure, figureSrc, renderRich, renderSymbol, renderKatexHtml, MathView, MathBlock, cleanMathSource, normalizeMathSource, auditMathStyle, normalizeVisual, timelineActiveRows, layoutTimelineMarkers, sharedTimelineMarkers, TimelineMarkerRail, VisualBlock, TimelineVisual, FlowVisual, CompareVisual, LanesVisual, LabVisual, labScene, labApply, compilePlotExpr },
+    testApi: { samplePolyline, quizDraft, LessonCard, LessonSettingsPage, normalizeLesson, parseLesson, normalizeFigure, figureSrc, renderRich, renderSymbol, renderKatexHtml, MathView, MathBlock, cleanMathSource, normalizeMathSource, auditMathStyle, normalizeVisual, timelineActiveRows, layoutTimelineMarkers, sharedTimelineMarkers, TimelineMarkerRail, VisualBlock, TimelineVisual, FlowVisual, CompareVisual, LanesVisual, LabVisual, labScene, labApply, compilePlotExpr },
     apply(ctx) {
       ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
         name: 'conversation.chat.markdown.fence',
         key: 'enhance-lesson',
         id: 'dsh-course-studio/enhance-lesson',
       }, LessonFence));
+      ctx.slots.inject('settings.section', () => ctx.slots.register({
+        name: 'settings.section',
+        id: 'course-studio',
+        order: 35,
+        label: () => '学习模式',
+      }, LessonSettingsPage));
     },
   };
 }
