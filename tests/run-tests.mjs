@@ -694,6 +694,57 @@ test('模拟器：调度边界与 FIFO、LRU、OPT 标准序列',async()=>{
 });
 
 
+test('目录折叠长节、公式与围栏、预算分页保留完整原文',async()=>{
+  const {svc}=await fresh();
+  const intro='分段测试：'+'甲'.repeat(540);
+  const equation='$$\n'+'x+'.repeat(108)+'y\n$$';
+  const code='~~~py\n# 这里是代码注释\n    x = 2\n~~~';
+  await svc.saveChapter({chapter:{id:'ch-seed',title:'数学',body:'# 证明\n'+intro+'\n\n'+equation+'\n'+code+'\n## 第二题\n分段测试：'+'乙'.repeat(300)}});
+  const args={action:'search',sourceId:'ch-seed'};
+  const guide=await svc.lookup({...args,action:'catalog'});
+  assert.equal(guide.topics.length,2);
+  assert.equal(guide.topics[0].endPart,2);
+  const first=await svc.lookup({...args,budget:128});
+  assert.equal(first.hits.length,1);
+  assert.equal(first.hits[0].text,intro);
+  assert.equal(first.more,true);
+  const rest=await svc.lookup({...args,offset:1});
+  assert.ok(rest.hits[0].text.includes(equation));
+  assert.ok(rest.hits[0].text.includes(code));
+  assert.equal(rest.hits[1].part,3);
+  assert.equal(rest.more,false);
+});
+
+test('OCR 保留原生内容，消除重复并显式标记识别结果',async()=>{
+  const {addLines,supplementSlides}=await import('../lib/ocr.js');
+  const {buildMarkdown}=await import('../lib/pptx.js');
+  const slide={title:'月相',paragraphs:['月相','日月位置'],notes:['上弦月'],images:1};
+  assert.equal(addLines(slide,['月 相','上 弦 月','新 月','新月','下 弦 月']),2);
+  assert.deepEqual(slide.ocr,['新月','下弦月']);
+  assert.equal((await supplementSlides([slide],[{slide:1}],'off')).attempted,0);
+  const text=buildMarkdown({title:'天文',slides:[slide],sourceName:'天文.pptx'});
+  assert.match(text,/OCR 待核对 · 新月/);
+  assert.ok(text.includes('日月位置') && text.includes('上弦月'));
+});
+
+test('未配置向量模型时仍可限定来源并用 BM25 检索',async()=>{
+  const {svc,root}=await fresh();
+  const file=path.join(root,'语文.md');
+  await fs.writeFile(file,'# 修辞\n比喻的本体和喻体\n# 语法\n主谓宾结构');
+  const item=(await svc.ingestMaterials({paths:[file]})).added[0];
+  const prev=process.env.COURSE_STUDIO_RAG_DIR;
+  try {
+    process.env.COURSE_STUDIO_RAG_DIR=path.join(root,'none');
+    const r=await svc.lookup({action:'search',sourceId:item.id,query:'喻体 本体'});
+    assert.equal(r.hits[0].heading,'修辞');
+    assert.equal(svc.knowledge.lastStats.mode,'bm25');
+    assert.ok(!JSON.stringify(r).includes(root));
+  } finally {
+    if(prev===undefined) delete process.env.COURSE_STUDIO_RAG_DIR;
+    else process.env.COURSE_STUDIO_RAG_DIR=prev;
+  }
+});
+
 // ---------------- runner ----------------
 let passed = 0;
 const failures = [];

@@ -170,7 +170,9 @@ export function apply(ctx, config = {}) {
             enum: ['status', 'catalog', 'search', 'lesson', 'submit', 'next', 'ingest', 'save_chapter', 'note'],
             description: '按需要选择一个动作。未建课时先 ingest 再 save_chapter。',
           },
-          query: {type:'string', description:'search 的知识点原词、缩写或短语。'},
+          query: {type:'string', description:'search 的原词、缩写或自然语言问题。'},
+          budget: {type:'integer', minimum:128, maximum:4096, description:'search 片段估算 token 软上限，至少保留一条完整命中。'},
+          ocr: {type:'string', enum:['auto','all','off'], description:'ingest 导入 PPTX，Windows 本机补识别少字页、全部页或关闭。'},
           sourceId: {type:'string', description:'catalog/search 限定章或资料 id。无 query 时按原文顺序取片段。'},
           page: {type:'integer', minimum:1, description:'原课件页码，从 1 开始。'},
           offset: {type:'integer', minimum:0, description:'跳过的结果数。'},
@@ -272,10 +274,10 @@ export function apply(ctx, config = {}) {
           case 'submit': return tutor.submit({ chapterId: args.chapterId, answers: args.answers });
           case 'next': return tutor.next();
           case 'ingest': {
-            const result = await tutor.ingestMaterials({paths:args.paths});
+            const result = await tutor.ingestMaterials({paths:args.paths,ocr:args.ocr});
             if (!args.brief) return result;
             return { count:result.count, rejected:result.rejected, knowledge:result.knowledge,
-              added:result.added.map(({id,title,kind,file,images})=>({id,title,kind,file,imageCount:images.length})) };
+              added:result.added.map(({id,title,kind,file,images,ocr})=>({id,title,kind,file,...(ocr ? {ocr}:{}),imageCount:images.length})) };
           }
           case 'save_chapter': return tutor.saveChapter({ chapter: args.chapter, questions: args.questions });
           case 'note': return tutor.note({ kind: args.kind, content: args.content, chapterId: args.chapterId, status: args.status });
