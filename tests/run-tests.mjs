@@ -796,6 +796,61 @@ test('表格列保留空格位置，页码与分类查询一致',async()=>{
   assert.deepEqual(r.hits[0].evidence,['表格']);
 });
 
+const linkQuestions=id=>[{id:id+'-item',type:'single',prompt:'1+1=?',options:['1','2'],answer:'B',explanation:'两个一相加等于二。'}];
+
+test('跨章索引显式开启、按来源隔离、可回查并随章节更新',async()=>{
+  const {svc}=await fresh();
+  const save=(id,title,body)=>svc.saveChapter({chapter:{id,title,body},questions:linkQuestions(id)});
+  await save('ch-seed','物理','## 功与热\n能量守恒是分析做功过程的依据。');
+  await save('ch-light','光学','## 光的吸收\n能量守恒可以用来检查透射和吸收的总量。');
+  await save('ch-copy','重复','## 功与热\n能量守恒是分析做功过程的依据。');
+  const args={action:'search',chapterId:'ch-seed',query:'能量守恒'};
+  const plain=await svc.lookup(args);
+  assert.equal(plain.match,'exact');
+  assert.equal(plain.related,undefined);
+  const r=await svc.lookup({...args,related:true});
+  assert.deepEqual(r.hits,plain.hits);
+  assert.deepEqual(r.related.map(x=>x.sourceId),['ch-light']);
+  assert.ok(r.related[0].shared.includes('能量守恒'));
+  const link=r.related[0];
+  const follow=await svc.lookup({action:'search',sourceId:link.sourceId,offset:link.part-1,limit:1});
+  assert.ok(follow.hits[0].text.includes('透射'));
+  assert.equal(follow.match,undefined);
+  await save('ch-light','光学','## 光学实验\n透镜成像');
+  assert.deepEqual((await svc.lookup({...args,related:true})).related,[]);
+});
+
+test('OCR 原词标为弱证据，严格过滤后按实际返回数翻页',async()=>{
+  const {svc}=await fresh();
+  const body='## 第 1 页 · 图片\n> OCR 待核对 · 季风\n## 第 2 页 · 气候\n季风的成因\n## 第 3 页 · 地形\n季风受地形影响';
+  await svc.saveChapter({chapter:{id:'ch-seed',title:'地理',body}});
+  const args={action:'search',sourceId:'ch-seed',query:'季风'};
+  const weak=await svc.lookup({...args,page:1,related:true});
+  assert.equal(weak.match,'weak');
+  assert.equal(weak.related,undefined);
+  const none=await svc.lookup({...args,page:1,strict:true});
+  assert.equal(none.match,'none');
+  assert.equal(none.hits.length,0);
+  assert.match(none.hint,/弱匹配/);
+  const a=await svc.lookup({...args,strict:true,limit:1});
+  const b=await svc.lookup({...args,strict:true,limit:1,offset:1});
+  assert.equal(a.more,true);
+  assert.equal(b.more,false);
+  assert.deepEqual([a.hits[0].page,b.hits[0].page].sort(),[2,3]);
+});
+
+test('跨章返回不超出显式预算，主命中保留完整正文',async()=>{
+  const {svc}=await fresh();
+  for (const [id,label] of [['ch-seed','语文'],['ch-poem','诗歌']]) {
+    await svc.saveChapter({chapter:{id,title:label,body:'## '+label+'\n拟人让景物有了人的感情。'+label.repeat(130)},questions:linkQuestions(id)});
+  }
+  const args={action:'search',chapterId:'ch-seed',query:'拟人',related:true};
+  const r=await svc.lookup({...args,budget:128});
+  assert.ok(r.hits[0].text.length>250);
+  assert.deepEqual(r.related,[]);
+  assert.equal((await svc.lookup({...args,budget:1000})).related.length,1);
+});
+
 // ---------------- runner ----------------
 let passed = 0;
 const failures = [];

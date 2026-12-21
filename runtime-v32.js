@@ -171,6 +171,8 @@ export function apply(ctx, config = {}) {
             description: '按需要选择一个动作。未建课时先 ingest 再 save_chapter。',
           },
           query: {type:'string', description:'search 的原词、缩写或自然语言问题。'},
+          related: {type:'boolean', description:'search 按首条证据给出最多两条跨章节索引，主结果仍按原范围。'},
+          strict: {type:'boolean', description:'search 过滤弱证据。match 只描述返回首条的匹配强度。'},
           evidenceType: {type:'string', enum:['公式','图表缓存','表格','OCR'], description:'search 可按资料类型筛选，也可省略 query 顺序查阅。'},
           budget: {type:'integer', minimum:128, maximum:4096, description:'search 片段估算 token 软上限，至少保留一条完整命中。'},
           ocr: {type:'string', enum:['auto','all','off'], description:'ingest 导入 PPTX，Windows 本机补识别少字页、全部页或关闭。'},
