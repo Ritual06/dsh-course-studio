@@ -1,0 +1,2 @@
+Setup.command text eol=lf
+Setup.cmd text eol=crlf

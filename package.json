@@ -1,6 +1,6 @@
 {
   "name": "dsh-course-studio",
-  "version": "3.19.0",
+  "version": "3.20.0",
   "private": true,
   "description": "跨学科学习模式：本地课件知识库、章节检索、图解讲解、参数实验、分步推演和学习记忆。",
   "type": "module",
@@ -20,6 +20,12 @@
     "src/client-body.js",
     "src/experiments.js",
     "scripts/build-client.mjs",
+    "Setup.cmd",
+    "Setup.command",
+    "scripts/provision.mjs",
+    "scripts/setup.mjs",
+    "scripts/assets.json",
+    "scripts/ocr-local.py",
     "scripts/rag-worker.py",
     "scripts/ocr-windows.ps1",
     "runtime.js",
@@ -47,7 +53,9 @@
   },
   "scripts": {
     "build": "node scripts/build-client.mjs",
-    "test": "node tests/run-tests.mjs"
+    "test": "node tests/run-tests.mjs",
+    "setup": "node scripts/setup.mjs",
+    "doctor": "node scripts/setup.mjs --check"
   },
   "engines": {
     "node": ">=20"

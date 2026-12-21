@@ -851,6 +851,89 @@ test('跨章返回不超出显式预算，主命中保留完整正文',async()=>
   assert.equal((await svc.lookup({...args,budget:1000})).related.length,1);
 });
 
+test('配置器按平台、驱动与强制 CPU 选后端，兼容无显卡主机',async()=>{
+  const {backend,assets}=await import('../scripts/provision.mjs');
+  const {interpreter}=await import('../lib/local.js');
+  const machine=(platform,arch='x64',nvidia=false,rocm=false)=>({platform,arch,nvidia,rocm});
+  assert.equal(backend(machine('win32','x64',true)),'auto');
+  assert.equal(backend(machine('linux','x64',true),true),'cpu');
+  assert.equal(backend(machine('linux','x64',false,true)),'rocm6.4');
+  assert.equal(backend(machine('linux','arm64')),'cpu');
+  assert.equal(backend(machine('darwin','arm64')),'mps');
+  assert.equal(backend(machine('darwin')),'cpu');
+  assert.equal(backend(machine('win32')),'cpu');
+  assert.equal(interpreter('venv','win32'),path.join('venv','Scripts','python.exe'));
+  assert.equal(interpreter('venv','linux'),path.join('venv','bin','python'));
+  for (const platform of ['win32','darwin','linux']) for (const arch of ['x64','arm64']) {
+    const {url,sha}=assets.wheels[platform+'-'+arch];
+    assert.match(url,/^https:\/\/files\.pythonhosted\.org\//);
+    assert.match(sha,/^[0-9a-f]{64}$/);
+  }
+});
+
+test('下载遇到断点后续传，拒绝哈希错误的镜像和损坏替代文件',async()=>{
+  const {download}=await import('../scripts/provision.mjs');
+  const {createHash}=await import('node:crypto');
+  const {root}=await fresh(false);
+  const file=path.join(root,'fixture');
+  const hash=createHash('sha256').update('abc').digest('hex');
+  await fs.writeFile(file+'.part','a');
+  await download(file,3,hash,['stub'],async(_,tmp,offset)=>{
+    assert.equal(offset,1);
+    await fs.appendFile(tmp,'bc');
+  });
+  assert.equal(await fs.readFile(file,'utf8'),'abc');
+  await download(file,3,hash,[],()=>assert.fail('完整缓存无需网络'));
+  await fs.writeFile(file,'old');
+  await assert.rejects(download(file,3,hash,['bad'],async(_,tmp)=>fs.writeFile(tmp,'xxx')),/SHA-256/);
+  assert.equal(await fs.readFile(file,'utf8'),'old');
+  await download(file,3,hash,['bad','good'],async(url,tmp)=>fs.writeFile(tmp,url==='bad'?'xxx':'abc'));
+  assert.equal(await fs.readFile(file,'utf8'),'abc');
+});
+
+test('托管环境不覆盖旧解释器，卸载只移除带归属标记的目录',async()=>{
+  const {root}=await fresh(false);
+  const {localConfig,managedDir}=await import('../lib/local.js');
+  const {run}=await import('../scripts/provision.mjs');
+  const setup=(...args)=>run(process.execPath,[path.join(ROOT,'scripts/setup.mjs'),...args],
+    {env:{...process.env,COURSE_STUDIO_RAG_DIR:root}});
+  const legacy=JSON.stringify({python:process.execPath,untouched:123});
+  await fs.writeFile(path.join(root,'config.json'),legacy);
+  const dir=managedDir(root);
+  await fs.mkdir(dir);
+  await fs.writeFile(path.join(dir,'settings.json'),JSON.stringify({rag:'rag-test',device:'cpu',models:'managed'}));
+  assert.equal((await localConfig(root)).device,'cpu');
+  assert.equal((await localConfig(root)).models,path.join(dir,'models'));
+  await assert.rejects(setup('--uninstall'),/归属/);
+  await fs.writeFile(path.join(dir,'.course-studio'),'course-studio-v1\n');
+  await fs.mkdir(path.join(dir,'cache'));
+  await setup('--clear-cache');
+  assert.equal((await localConfig(root)).device,'cpu');
+  await setup('--uninstall');
+  assert.equal((await localConfig(root)).python,process.execPath);
+  assert.equal(await fs.readFile(path.join(root,'config.json'),'utf8'),legacy);
+});
+
+test('未配置语义模型时环境诊断返回基础功能，不下载任何组件',async()=>{
+  const {root}=await fresh(false);
+  const original=process.env.COURSE_STUDIO_RAG_DIR;
+  const dir=path.join(root,'missing');
+  process.env.COURSE_STUDIO_RAG_DIR=dir;
+  try {
+    let tool;
+    apply({effect:fn=>fn(),on:()=>()=>{},webServer:{register:()=>()=>{}},
+      inject:(_,fn)=>fn({tools:{register:t=>tool=t}})},{rootDir:root});
+    const r=await tool.execute({action:'environment'});
+    assert.equal(r.retrieval,'bm25');
+    assert.ok(['unconfigured','disabled'].includes(r.reason));
+    assert.ok(r.setup.endsWith(process.platform==='win32'?'Setup.cmd':'Setup.command'));
+    await assert.rejects(fs.stat(dir),{code:'ENOENT'});
+  } finally {
+    if (original===undefined) delete process.env.COURSE_STUDIO_RAG_DIR;
+    else process.env.COURSE_STUDIO_RAG_DIR=original;
+  }
+});
+
 // ---------------- runner ----------------
 let passed = 0;
 const failures = [];

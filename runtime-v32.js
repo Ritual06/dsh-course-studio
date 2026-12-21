@@ -8,6 +8,9 @@ import os from 'node:os';
 import { existsSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { localConfig } from './lib/local.js';
+import { recognize } from './lib/ocr.js';
+import { retrieve } from './lib/rag.js';
 import { TutorError, TutorService } from './lib/tutor-runtime.js';
 
 export const name = 'dsh-course-studio';
@@ -93,8 +96,33 @@ export function packageRoot(metaUrl = import.meta.url) {
   return path.dirname(fileURLToPath(metaUrl));
 }
 
+// This tool can diagnose a local installation but cannot install or remove software.
+async function environmentStatus() {
+  const config=await localConfig().catch(()=>({}));
+  const options=process.platform==='win32' ? [undefined] : [];
+  if (config.ocr) {
+    if (config.portable) options.unshift(config.ocr);
+    else options.push(config.ocr);
+  }
+  let ocr='unavailable';
+  for (const python of options) {
+    try {
+      const response=await recognize([],python);
+      ocr=(response.engine || 'Windows')+' '+response.lang;
+      break;
+    } catch { /* Try the next installed engine. */ }
+  }
+  const result=await retrieve({corpus:'diagnostic',query:'降雨',texts:['降雨是水循环的一部分。','弦乐四重奏'],lexical:[0]});
+  const stats=result.stats;
+  const setup=process.platform==='win32'?'Setup.cmd':'Setup.command';
+  return {platform:process.platform,arch:process.arch,ocr,
+    retrieval:stats ? 'hybrid' : 'bm25',
+    ...(stats ? {devices:stats.devices,gpu:stats.gpu} : {reason:result.error}),
+    ...(!stats || ocr==='unavailable' ? {setup:path.join(packageRoot(),setup)} : {})};
+}
+
 const TOOL_DESCRIPTION = [
-  '学习模式。catalog 查课程或来源目录，search 查知识点原文与页码，status 查进度和记忆目录，lesson 取一章讲义、公开题面和配图。',
+  '学习模式。environment 检查本机 OCR 和检索设备。catalog 查课程或来源目录，search 查知识点原文与页码，status 查进度和记忆目录，lesson 取一章讲义、公开题面和配图。',
   'ingest 将本地课件转存并建索引，save_chapter 建章或修订，note 记真实疑问或有效讲法。',
   '收齐用户答案才 submit，当前全对且用户同意才 next。禁止代答或编造记录。',
 ].join('');
@@ -167,7 +195,7 @@ export function apply(ctx, config = {}) {
         properties: {
           action: {
             type: 'string',
-            enum: ['status', 'catalog', 'search', 'lesson', 'submit', 'next', 'ingest', 'save_chapter', 'note'],
+            enum: ['environment', 'status', 'catalog', 'search', 'lesson', 'submit', 'next', 'ingest', 'save_chapter', 'note'],
             description: '按需要选择一个动作。未建课时先 ingest 再 save_chapter。',
           },
           query: {type:'string', description:'search 的原词、缩写或自然语言问题。'},
@@ -265,6 +293,7 @@ export function apply(ctx, config = {}) {
       async execute(args = {}) {
         if (!args || typeof args !== 'object') throw new TutorError('INVALID_ACTION', '请传入 action。');
         switch (args.action) {
+          case 'environment': return environmentStatus();
           case 'catalog': case 'search': return tutor.lookup(args);
           case 'status': {
             const result = await tutor.status();
@@ -284,7 +313,7 @@ export function apply(ctx, config = {}) {
           }
           case 'save_chapter': return tutor.saveChapter({ chapter: args.chapter, questions: args.questions });
           case 'note': return tutor.note({ kind: args.kind, content: args.content, chapterId: args.chapterId, status: args.status });
-          default: throw new TutorError('UNKNOWN_ACTION', 'action 只能是 catalog、search、status、lesson、submit、next、ingest、save_chapter 或 note。');
+          default: throw new TutorError('UNKNOWN_ACTION', 'action 只能是 environment、catalog、search、status、lesson、submit、next、ingest、save_chapter 或 note。');
         }
       },
     });

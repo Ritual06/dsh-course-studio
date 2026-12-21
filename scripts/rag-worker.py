@@ -8,18 +8,38 @@ import sys
 import time
 
 root = Path(sys.argv[1])
-sys.path.insert(0, str(root / "packages"))
+models = Path(sys.argv[2]) if len(sys.argv) > 2 else root
+preference = sys.argv[3] if len(sys.argv) > 3 else "auto"
+if len(sys.argv) < 5 or sys.argv[4] != "managed":
+    sys.path.insert(0, str(root / "packages"))
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", TOKENIZERS_PARALLELISM="false")
 import torch
 from transformers import AutoModel, AutoModelForSequenceClassification, AutoTokenizer
 
-device = "cuda" if torch.cuda.is_available() else "cpu"
+def choose_device():
+    if preference != "cpu":
+        for name, backend in (("cuda", torch.cuda), ("mps", torch.backends.mps)):
+            try:
+                if backend.is_available():
+                    # Driver visibility alone does not prove kernels run on this device.
+                    a = torch.ones((2, 2), device=name)
+                    if (a @ a).sum().item() == 8:
+                        return name
+            except RuntimeError:
+                continue
+    return "cpu"
+
+
+device = choose_device()
+if device == "cpu":
+    torch.set_num_threads(min(8, torch.get_num_threads()))
 dtype = torch.float16 if device == "cuda" else torch.float32
 devices = {}
 
 
 def load(name, factory):
-    directory = root / name
+    directory = models / name
     tok = AutoTokenizer.from_pretrained(directory, local_files_only=True)
     model = factory.from_pretrained(directory, local_files_only=True, use_safetensors=True,
                                     dtype=dtype).to(device).eval()
@@ -30,9 +50,9 @@ encoder = "multilingual-e5-small"
 tokenizer, model = load(encoder, AutoModel)
 cross_tokenizer, cross = load("bge-reranker-base", AutoModelForSequenceClassification)
 signature = [(p.name, p.stat().st_size, p.stat().st_mtime_ns)
-             for p in sorted((root / encoder).iterdir()) if p.is_file()]
+             for p in sorted((models / encoder).iterdir()) if p.is_file()]
 prefix = repr(("e5-mean-v1", signature, str(dtype))).encode()
-db = sqlite3.connect(root / "vectors.sqlite")
+db = sqlite3.connect(":memory:" if "--probe" in sys.argv else root / "vectors.sqlite")
 db.execute("CREATE TABLE IF NOT EXISTS vectors (id BLOB PRIMARY KEY, vec BLOB NOT NULL)")
 
 
@@ -103,7 +123,8 @@ def search(query, corpus, lexical, texts=None):
                     key=lambda hit: -hit[1])
     return dict(ranked=ranked, stats=dict(devices=devices, new=new, passages=len(texts),
                 candidates=len(pool), ms=round((time.monotonic()-start)*1000, 2),
-                gpu=torch.cuda.get_device_name() if device == "cuda" else None,
+                gpu=torch.cuda.get_device_name() if device == "cuda" else
+                ("Apple Metal" if device == "mps" else None),
                 peakMiB=round(torch.cuda.max_memory_allocated()/1048576) if device == "cuda" else 0))
 
 

@@ -1,0 +1,94 @@
+{
+  "wheels": {
+    "win32-x64": {
+      "url": "https://files.pythonhosted.org/packages/11/0b/50e13ebc1eedb36d88524b7740f78351be33213073e3faf81ac8925d0c6e/uv-0.9.18-py3-none-win_amd64.whl",
+      "size": 22181193,
+      "sha": "c82b0e2e36b33e2146fba5f0ae6906b9679b3b5fe6a712e5d624e45e441e58e9"
+    },
+    "win32-arm64": {
+      "url": "https://files.pythonhosted.org/packages/8c/d4/0bf338d863a3d9e5545e268d77a8e6afdd75d26bffc939603042f2e739f9/uv-0.9.18-py3-none-win_arm64.whl",
+      "size": 20564933,
+      "sha": "4c4ce0ed080440bbda2377488575d426867f94f5922323af6d4728a1cd4d091d"
+    },
+    "darwin-x64": {
+      "url": "https://files.pythonhosted.org/packages/81/b1/b0e5808e05acb54aa118c625d9f7b117df614703b0cbb89d419d03d117f3/uv-0.9.18-py3-none-macosx_10_12_x86_64.whl",
+      "size": 20439572,
+      "sha": "d91abfd2649987996e3778729140c305ef0f6ff5909f55aac35c3c372544a24f"
+    },
+    "darwin-arm64": {
+      "url": "https://files.pythonhosted.org/packages/b7/0b/9487d83adf5b7fd1e20ced33f78adf84cb18239c3d7e91f224cedba46c08/uv-0.9.18-py3-none-macosx_11_0_arm64.whl",
+      "size": 18952907,
+      "sha": "cf33f4146fd97e94cdebe6afc5122208eea8c55b65ca4127f5a5643c9717c8b8"
+    },
+    "linux-x64": {
+      "url": "https://files.pythonhosted.org/packages/31/91/1042d0966a30e937df500daed63e1f61018714406ce4023c8a6e6d2dcf7c/uv-0.9.18-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "size": 22229626,
+      "sha": "3332188fd8d96a68e5001409a52156dced910bf1bc41ec3066534cffcd46eb68"
+    },
+    "linux-arm64": {
+      "url": "https://files.pythonhosted.org/packages/58/92/c8f7ae8900eff8e4ce1f7826d2e1e2ad5a95a5f141abdb539865aff79930/uv-0.9.18-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.musllinux_1_1_aarch64.whl",
+      "size": 20772495,
+      "sha": "edf965e9a5c55f74020ac82285eb0dfe7fac4f325ad0a7afc816290269ecfec1"
+    }
+  },
+  "models": {
+    "intfloat/multilingual-e5-small": {
+      "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+      "files": {
+        "config.json": [
+          655,
+          "69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959"
+        ],
+        "model.safetensors": [
+          470641600,
+          "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477"
+        ],
+        "sentencepiece.bpe.model": [
+          5069051,
+          "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
+        ],
+        "special_tokens_map.json": [
+          167,
+          "d05497f1da52c5e09554c0cd874037a083e1dc1b9cfd48034d1c717f1afc07a7"
+        ],
+        "tokenizer.json": [
+          17082730,
+          "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+        ],
+        "tokenizer_config.json": [
+          443,
+          "a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b"
+        ]
+      }
+    },
+    "BAAI/bge-reranker-base": {
+      "revision": "2cfc18c9415c912f9d8155881c133215df768a70",
+      "files": {
+        "config.json": [
+          799,
+          "289adf7ada1eb6b4afa7589a48a032d45a076cf2e46dcdb3b4cabc33be14f708"
+        ],
+        "model.safetensors": [
+          1112206140,
+          "ced967c45fd1902eb92716c9ceeca7c95a936770ea9db611f5a841b926e33fbd"
+        ],
+        "sentencepiece.bpe.model": [
+          5069051,
+          "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
+        ],
+        "special_tokens_map.json": [
+          279,
+          "d5469a60db23249c7f8945013d78df30b44b6bf686c6bb4740f4223f77b1b535"
+        ],
+        "tokenizer.json": [
+          17098107,
+          "9eb652ac4e40cc093272bbbe0f55d521cf67570060227109b5cdc20945a4489e"
+        ],
+        "tokenizer_config.json": [
+          443,
+          "a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b"
+        ]
+      }
+    }
+  }
+}
