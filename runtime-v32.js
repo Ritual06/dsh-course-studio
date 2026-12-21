@@ -362,6 +362,16 @@ export function apply(ctx, config = {}) {
           replacement: '学习模式的导师提示词与讲授偏好已更新。',
           retirement: '学习模式的导师补充提示词已停用。',
         });
+        // 其它插件的动态上下文（长期记忆、PTC 说明等）默认不进学习模式：
+        // 在该 Agent 的作用域里注册同名空上下文，按「越近作用域遮蔽全局」
+        // 的规则把原始内容盖掉，插件本身仍然照常运行。
+        const injections = settings.get().injections || {};
+        for (const [name, enabled] of Object.entries(injections)) {
+          if (enabled) continue;
+          let order = 0;
+          try { order = prompt.getContextOrder(name) ?? 0; } catch (error) { order = 0; }
+          prompt.context({ name, order, text: ' ' });
+        }
       }
       const allow = Array.isArray(config?.allowedTools) ? config.allowedTools : TUTOR_TOOL_ALLOWLIST;
       // 可选全局插件可能被用户停用：只把此刻确实可继承的工具交给 restrict，

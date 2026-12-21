@@ -942,7 +942,8 @@ test('设置：默认值、越界收敛、坏文件恢复与提示词补充', as
   tempRoots.push(dir);
   const file = path.join(dir, 'settings.json');
   const store = createSettingsStore(file);
-  assert.deepEqual(store.get(), { coachAppend: '', highlightKeys: true, pointSubtitle: true, searchLimit: 3, strict: false, budget: 0, ocr: 'auto', skills: false });
+  assert.deepEqual(store.get(), { coachAppend: '', highlightKeys: true, pointSubtitle: true, searchLimit: 3, strict: false, budget: 0, ocr: 'auto', skills: false,
+    injections: { 'skill-catalog': true, 'memos-local-memory': false, 'ptc-mode': false } });
   const updated = store.update({ searchLimit: 99, budget: -5, ocr: 'bogus', highlightKeys: false, coachAppend: ' 先给反例 ' });
   assert.equal(updated.searchLimit, 6);
   assert.equal(updated.budget, 0);
@@ -950,6 +951,11 @@ test('设置：默认值、越界收敛、坏文件恢复与提示词补充', as
   assert.equal(updated.highlightKeys, false);
   assert.equal(updated.skills, false);
   assert.equal(store.promptText(), '先给反例');
+  const injected = store.update({ injections: { 'skill-catalog': false, 'memos-local-memory': true, bogus: true } });
+  assert.equal(injected.injections['skill-catalog'], false);
+  assert.equal(injected.injections['memos-local-memory'], true);
+  assert.equal(injected.injections['ptc-mode'], false, '未提供的注入项保持默认');
+  assert.equal('bogus' in injected.injections, false, '未知注入名被忽略');
   await fs.writeFile(file, '{broken', 'utf8');
   assert.equal(store.get().searchLimit, 3, '损坏文件应回退默认值');
   const clamped = store.update({ coachAppend: 'x'.repeat(9000) });

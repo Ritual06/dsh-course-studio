@@ -3001,6 +3001,8 @@ function createPlugin(require) {
 .csl-set-ok{color:#3aa675;font-size:13px}
 .csl-set-error{color:#d9534f;font-size:13px}
 .csl-set-muted{opacity:.7}
+.csl-set-rows{margin:0;padding:10px 14px 12px;border:1px solid rgba(127,127,127,.25);border-radius:10px;display:flex;flex-direction:column;gap:8px}
+.csl-set-rows>legend{padding:0 6px;font-size:12.5px;font-weight:600;opacity:.7}
 `;
   function LessonSettingsPage(props) {
     const [snap, setSnap] = useState({ state: 'loading', error: '' });
@@ -3055,6 +3057,21 @@ function createPlugin(require) {
         h('input', { type: 'checkbox', checked: !!values.skills, onChange: (event) => patch('skills', event.target.checked) }),
         h('span', null, '加载本机其它技能'),
         h('small', null, '默认关闭：学习模式只带讲义规范技能。打开后，~/.dsh/skills 与 ~/.agents/skills 里的技能会出现在技能目录，保存即刻生效。')),
+      h('fieldset', { className: 'csl-set-rows' },
+        h('legend', null, '上下文注入'),
+        h('p', { className: 'csl-set-lead' }, '默认只保留技能目录。长期记忆、PTC 说明这类其它插件的动态注入对学习模式没有帮助，还会把别处的记忆带进讲解；需要时在这里单独打开。'),
+        h('label', { className: 'csl-set-row' },
+          h('input', { type: 'checkbox', checked: !!(values.injections && values.injections['skill-catalog']), onChange: (event) => patch('injections', Object.assign({}, values.injections, { 'skill-catalog': event.target.checked })) }),
+          h('span', null, '技能目录'),
+          h('small', null, '告诉导师当前有哪些技能可用；关掉后仍可在提示词里直接点名技能。')),
+        h('label', { className: 'csl-set-row' },
+          h('input', { type: 'checkbox', checked: !!(values.injections && values.injections['memos-local-memory']), onChange: (event) => patch('injections', Object.assign({}, values.injections, { 'memos-local-memory': event.target.checked })) }),
+          h('span', null, '长期记忆插件注入'),
+          h('small', null, '把其它会话的记忆带进学习上下文；默认关闭，避免无关旧事干扰讲解。')),
+        h('label', { className: 'csl-set-row' },
+          h('input', { type: 'checkbox', checked: !!(values.injections && values.injections['ptc-mode']), onChange: (event) => patch('injections', Object.assign({}, values.injections, { 'ptc-mode': event.target.checked })) }),
+          h('span', null, 'PTC 代码执行说明'),
+          h('small', null, '学习模式的工具白名单里没有代码执行，这段说明用不上；默认关闭。'))),
       h('div', { className: 'csl-set-grid' },
         h('label', { className: 'csl-set-row csl-set-col' }, h('span', null, '默认检索条数'), h('input', { type: 'number', min: 1, max: 6, value: values.searchLimit, onChange: (event) => patch('searchLimit', Number(event.target.value)) })),
         h('label', { className: 'csl-set-row csl-set-col' }, h('span', null, '片段估算上限（token）'), h('input', { type: 'number', min: 0, max: 4096, step: 32, value: values.budget, onChange: (event) => patch('budget', Number(event.target.value)) }), h('small', null, '0 表示按查询长度自动：短词 370、长提问 900。')),
