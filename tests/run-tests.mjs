@@ -745,6 +745,57 @@ test('未配置向量模型时仍可限定来源并用 BM25 检索',async()=>{
   }
 });
 
+test('PPTX 图表缓存按序号匹配，缺值不移位，不跟随外部工作簿',async()=>{
+  const {svc,root}=await fresh();
+  const file=path.join(root,'统计.pptx');
+  const chart='<c:chart><c:plotArea><c:lineChart><c:ser><c:tx><c:v>增长率</c:v></c:tx>'+
+    '<c:cat><c:pt idx="0"><c:v>去年</c:v></c:pt><c:pt idx="1"><c:v>今年</c:v></c:pt></c:cat>'+
+    '<c:val><c:pt idx="1"><c:v>0</c:v></c:pt></c:val></c:ser></c:lineChart></c:plotArea></c:chart>';
+  await fs.writeFile(file,storedZip({
+    'ppt/presentation.xml':'<p:presentation/>',
+    'ppt/slides/slide1.xml':slideXml('趋势')+'<c:chart r:id="rId1"/><c:chart r:id="rId2"/>',
+    'ppt/slides/_rels/slide1.xml.rels':slideRelsXml([{type:'chart',target:'../charts/chart1.xml'},{type:'chart',target:'../charts/chart2.xml',mode:'External'}]),
+    'ppt/charts/chart1.xml':chart,
+    'ppt/charts/chart2.xml':chart.replace('增长率','外部数据'),
+  }));
+  const m=(await svc.ingestMaterials({paths:[file]})).added[0];
+  const r=await svc.lookup({action:'search',query:'增长率',evidenceType:'图表缓存',sourceId:m.id});
+  assert.equal(r.hits[0].page,1);
+  assert.match(r.hits[0].text,/去年 = 〔缺值〕，今年 = 0/);
+  assert.doesNotMatch(r.hits[0].text,/外部数据/);
+  assert.match(r.hits[0].text,/图表 2 .*待核对/);
+  assert.equal((await svc.lookup({action:'search',evidenceType:'公式',sourceId:m.id})).hits.length,0);
+});
+
+test('原生公式保留嵌套结构和上下标，不推断不可读的公式', async()=>{
+  const {extractParagraphs}=await import('../lib/pptx.js');
+  const m=x=>'<m:r><m:t>'+x+'</m:t></m:r>';
+  const root='<m:rad><m:e>'+m('x')+'</m:e></m:rad>';
+  const frac='<m:f><m:num>'+root+'</m:num><m:den>'+m('2')+'</m:den></m:f>';
+  const power='<m:sSubSup><m:e>'+m('a')+'</m:e><m:sub>'+m('i')+'</m:sub><m:sup>'+m('2')+'</m:sup></m:sSubSup>';
+  const read=x=>extractParagraphs('<a:p><a:r><a:t>计算</a:t></a:r><a14:m><m:oMath>'+x+'</m:oMath></a14:m></a:p>')[0];
+  assert.equal(read(frac+m('+')+power),'计算【公式 (sqrt(x))/(2)+(a)_(i)^(2)】');
+  assert.equal(read('<m:m><m:mr>'+m('x')+'</m:mr></m:m>'),'计算【公式待核对】');
+  assert.equal(read('<m:f><m:num>'+m('x')+'</m:num></m:f>'),'计算【公式待核对】');
+});
+
+test('表格列保留空格位置，页码与分类查询一致',async()=>{
+  const {svc,root}=await fresh();
+  const file=path.join(root,'数据.pptx');
+  const cell=v=>'<a:tc><a:p><a:r><a:t>'+v+'</a:t></a:r></a:p></a:tc>';
+  await fs.writeFile(file,storedZip({
+    'ppt/presentation.xml':'<p:presentation/>',
+    'ppt/slides/slide1.xml':slideXml('封面'),
+    'ppt/slides/slide2.xml':'<a:tbl><a:tr>'+cell('甲')+'<a:tc/>'+cell('-3.5')+'</a:tr></a:tbl>',
+  }));
+  const m=(await svc.ingestMaterials({paths:[file]})).added[0];
+  const r=await svc.lookup({action:'search',sourceId:m.id,evidenceType:'表格'});
+  assert.equal(r.hits.length,1);
+  assert.equal(r.hits[0].page,2);
+  assert.match(r.hits[0].text,/列1 甲 ｜ 列2 〔空〕 ｜ 列3 -3.5/);
+  assert.deepEqual(r.hits[0].evidence,['表格']);
+});
+
 // ---------------- runner ----------------
 let passed = 0;
 const failures = [];
