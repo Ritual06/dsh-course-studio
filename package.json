@@ -63,5 +63,10 @@
   "dependencies": {
     "esbuild": "^0.28.2",
     "katex": "^0.16.47"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "author": {
+    "name": "Ritual06",
+    "url": "https://github.com/Ritual06"
   }
 }

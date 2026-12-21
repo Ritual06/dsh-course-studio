@@ -145,4 +145,10 @@ node tests/run-tests.mjs
 
 ## 许可
 
-MIT（见 LICENSE）。KaTeX 字体版权归 KaTeX 项目（MIT）。
+Course Studio Non-Commercial License（见 [LICENSE](LICENSE)）：
+
+- **允许**个人学习、教学、科研与非营利组织内部使用；可修改、分发，须保留作者署名（Ritual06 / dsh-course-studio）与许可证。
+- **禁止商业或盈利用途**：销售、付费分发、付费服务、商业产品集成，以及任何以盈利为目的的部署。
+- **禁止 Claude**：不得用于训练、微调或评测 Anthropic Claude 系列模型，也不得与 Claude Code、Claude API 及基于 Claude 的代理、插件集成或再分发。
+
+KaTeX 字体版权归 KaTeX 项目（MIT），依赖按其各自许可证执行。
