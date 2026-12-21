@@ -32,6 +32,7 @@
 | 导师提示词补充 | 空 | 追加在 `prompts/coach.md` 之后，如「多用对比表」 |
 | 讲义标记关键术语 | 开 | 用 `<red>…</red>`、`<blue>…</blue>` 标 1–3 个会考的术语 |
 | 小节显示追问句副标题 | 开 | 主标题写概念全称，副标题写追问，显示为浅蓝小字 |
+| 加载本机其它技能 | 关 | 打开才挂载 `~/.dsh/skills`、`~/.agents/skills`；默认隔离，只带讲义规范技能 |
 | 默认检索条数 | 3 | `search` 未指定 `limit` 时使用，1–6 |
 | 片段估算上限 | 0（自动） | 0 表示按查询长度自动（短词 370、长提问 900 token），或设 128–4096 |
 | 导入课件默认 OCR | 自动 | 只识别少字页；可改全部页或关闭 |
@@ -119,6 +120,7 @@ dsh-course-studio/
 ├─ lib/knowledge.js              # 课件解析、索引、检索、证据分级
 ├─ lib/rag.js / lib/ocr.js
 ├─ lib/settings.js               # 设置与提示词补充
+├─ lib/skills-live.js            # 技能开关：把本机技能挂进受控目录
 ├─ lib/numeric-answer.js
 ├─ scripts/setup.mjs / provision.mjs # 配置器与下载器
 ├─ prompts/coach.md              # 导师人格与讲义规范

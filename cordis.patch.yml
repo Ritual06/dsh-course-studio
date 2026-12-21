@@ -28,8 +28,13 @@
           - id: skill-filesystem
             name: '@deepseek-ai/dsh-skill-filesystem'
             config:
+              # 默认只扫插件自带的讲义规范技能，不加载项目与用户的其它技能。
+              # 用户打开「加载本机其它技能」后，由 lib/skills-live.js 把技能挂到
+              # ~/.dsh-course-studio/skills-live 这个受控目录，下面的第二个 custom 根即可见。
+              includeDefaultRoots: false
               customSkillDirs:
                 - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('dsh-course-studio/package.json')), 'skills')
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:os').homedir(), '.dsh-course-studio', 'skills-live')
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
           - id: course-tutor-runtime

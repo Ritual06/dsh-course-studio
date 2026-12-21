@@ -27,6 +27,7 @@ import { parseNumericAnswer } from '../lib/numeric-answer.js';
 import { TutorService, normalizeAnswer } from '../lib/tutor.js';
 import { parsePptx } from '../lib/pptx.js';
 import { createSettingsHandler, createSettingsStore } from '../lib/settings.js';
+import { syncLiveSkills } from '../lib/skills-live.js';
 import { apply, defaultDataDir, createPresentationAssetHandler, TUTOR_TOOL_ALLOWLIST } from '../runtime-v32.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -941,12 +942,13 @@ test('设置：默认值、越界收敛、坏文件恢复与提示词补充', as
   tempRoots.push(dir);
   const file = path.join(dir, 'settings.json');
   const store = createSettingsStore(file);
-  assert.deepEqual(store.get(), { coachAppend: '', highlightKeys: true, pointSubtitle: true, searchLimit: 3, strict: false, budget: 0, ocr: 'auto' });
+  assert.deepEqual(store.get(), { coachAppend: '', highlightKeys: true, pointSubtitle: true, searchLimit: 3, strict: false, budget: 0, ocr: 'auto', skills: false });
   const updated = store.update({ searchLimit: 99, budget: -5, ocr: 'bogus', highlightKeys: false, coachAppend: ' 先给反例 ' });
   assert.equal(updated.searchLimit, 6);
   assert.equal(updated.budget, 0);
   assert.equal(updated.ocr, 'auto');
   assert.equal(updated.highlightKeys, false);
+  assert.equal(updated.skills, false);
   assert.equal(store.promptText(), '先给反例');
   await fs.writeFile(file, '{broken', 'utf8');
   assert.equal(store.get().searchLimit, 3, '损坏文件应回退默认值');
@@ -993,6 +995,30 @@ test('讲义：==高亮==、术语副标题与设置页可渲染', async () => {
   assert.equal(data.points[0].subtitle, '高优先级任务一定能赶上期限吗？');
   assert.match(JSON.stringify(api.LessonCard({ data })), /csl-point-sub/);
   assert.match(JSON.stringify(api.LessonSettingsPage({})), /正在读取设置/);
+});
+
+// ---------------- 技能开关：默认不挂，打开后挂载并可读 ----------------
+test('技能开关：默认清空、打开挂载 ~/.dsh/skills 与 ~/.agents/skills', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-skills-'));
+  tempRoots.push(dir);
+  const home = path.join(dir, 'home');
+  const liveDir = path.join(dir, 'live');
+  const dshSkill = path.join(home, '.dsh', 'skills', 'demo-skill');
+  const agentsSkill = path.join(home, '.agents', 'skills', 'extra-skill');
+  await fs.mkdir(dshSkill, { recursive: true });
+  await fs.mkdir(agentsSkill, { recursive: true });
+  await fs.writeFile(path.join(dshSkill, 'SKILL.md'), '---\nname: demo-skill\ndescription: 演示\n---\n# demo\n');
+  await fs.writeFile(path.join(agentsSkill, 'SKILL.md'), '---\nname: extra-skill\ndescription: 额外\n---\n# extra\n');
+  const off = syncLiveSkills(false, { home, liveDir });
+  assert.deepEqual(off.linked, []);
+  assert.deepEqual(await fs.readdir(liveDir), []);
+  const on = syncLiveSkills(true, { home, liveDir });
+  assert.deepEqual(on.linked, ['demo-skill', 'extra-skill']);
+  assert.match(await fs.readFile(path.join(liveDir, 'demo-skill', 'SKILL.md'), 'utf8'), /demo/);
+  assert.match(await fs.readFile(path.join(liveDir, 'extra-skill', 'SKILL.md'), 'utf8'), /extra/);
+  const again = syncLiveSkills(false, { home, liveDir });
+  assert.deepEqual(again.linked, []);
+  assert.deepEqual(await fs.readdir(liveDir), []);
 });
 
 // ---------------- runner ----------------

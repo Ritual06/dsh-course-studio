@@ -5,6 +5,7 @@ import os from 'node:os';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createSettingsHandler, createSettingsStore } from './lib/settings.js';
+import { syncLiveSkills } from './lib/skills-live.js';
 
 export const name = 'dsh-course-studio-visual-host';
 export const inject = ['webServer'];
@@ -21,10 +22,15 @@ function studioRoot(config) {
 
 export function apply(ctx, config = {}) {
   const store = createSettingsStore(path.join(studioRoot(config), 'settings.json'));
+  try { syncLiveSkills(store.get().skills); } catch (error) { /* 挂技能失败不阻塞插件加载 */ }
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: '/course-studio/api/settings',
     auth: 'required',
-    handler: createSettingsHandler(store),
+    handler: createSettingsHandler(store, {
+      afterSave(values) {
+        try { syncLiveSkills(values.skills); } catch (error) { /* 同上 */ }
+      },
+    }),
   }));
 }
