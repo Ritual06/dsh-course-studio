@@ -145,7 +145,7 @@ node tests/run-tests.mjs
 
 ## 许可
 
-Course Studio Non-Commercial License（见 [LICENSE](LICENSE)）：
+Course Studio Non-Commercial License（英文规范文本 [LICENSE](LICENSE)，中文参考译文 [LICENSE.zh-CN.md](LICENSE.zh-CN.md)，冲突以英文为准）：
 
 - **允许**个人学习、教学、科研与非营利组织内部使用；可修改、分发，须保留作者署名（Ritual06 / dsh-course-studio）与许可证。
 - **禁止商业或盈利用途**：销售、付费分发、付费服务、商业产品集成，以及任何以盈利为目的的部署。

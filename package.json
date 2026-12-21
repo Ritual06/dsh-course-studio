@@ -36,7 +36,9 @@
     "skills",
     "docs",
     "vendor/katex-fonts",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "LICENSE.zh-CN.md"
   ],
   "dsh": {
     "bundle": {
