@@ -8,6 +8,7 @@ import os from 'node:os';
 import { existsSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createStudyRuntime, recallCard, mergeOverlap, reuseEvidence } from './lib/study-runtime.js';
 import { discoverContextProviders } from './lib/context-providers.js';
 import { ERROR_CAUSE_IDS, ERROR_SEVERITIES } from './lib/diagnosis.js';
 import { inspectOcrEnvironment } from './lib/ocr.js';
@@ -147,11 +148,12 @@ async function environmentStatus(ocrDevice = 'auto') {
 }
 
 const TOOL_DESCRIPTION = [
-  '学习模式。environment 检查本机 OCR 和检索设备。catalog 查课程或来源目录，search 查知识点原文与页码，status 查进度和记忆目录，lesson 取一章讲义、公开题面和配图。',
+  'environment 查 OCR/检索设备，catalog 查目录，search 查原文页码，status 查进度与记忆，lesson 取本章讲义、题面和配图。',
+  'card 根据摘要里的 cardId 读取本会话原始讲义卡。',
   'ingest 将本地课件转存并建索引，save_chapter 建章或修订，note 记真实疑问或有效讲法。',
-  'preference 管理学员明确要求记住的长期教学偏好（新增/查询/修改/删除，支持全局与课程范围、冲突替换，不依赖第三方记忆插件）。',
-  'diagnose 保存或更新错题的错因分析、判断依据、置信度、学员确认状态与知识点掌握度。',
-  '收齐整章原卷答案才 submit；答完补测或确认仅轻微计算/笔误免补测时调用 remedial_submit（补测通过即视为该章过关，禁止让学员重做原卷错题；仅当章节全部通过且无新错题时才返回并展示累计正确率与章节进度）。本章通过且用户同意才 next。禁止代答或编造记录。',
+  'preference 管理学员明确要求的长期偏好。',
+  'diagnose 记录错因、依据、置信度、学员确认和掌握度。',
+  '整章收齐才 submit，补测或确认仅轻微计算/笔误免测用 remedial_submit，补测通过不重做原卷。全章通过且无新错题才展示累计正确率与进度，用户同意才 next。禁止代答或编造。',
 ].join('');
 
 const OUTPUT = {
@@ -232,9 +234,11 @@ export function apply(ctx, config = {}) {
         properties: {
           action: {
             type: 'string',
-            enum: ['environment', 'status', 'catalog', 'search', 'lesson', 'submit', 'remedial_submit', 'next', 'ingest', 'save_chapter', 'note', 'preference', 'diagnose'],
-            description: '按需要选择一个动作。未建课时先 ingest 再 save_chapter；整章交卷用 submit；批改补测结果或确认轻微笔误免补测结章用 remedial_submit；记录长期偏好用 preference；保存错因分析用 diagnose。',
+            enum: ['card', 'environment', 'status', 'catalog', 'search', 'lesson', 'submit', 'remedial_submit', 'next', 'ingest', 'save_chapter', 'note', 'preference', 'diagnose'],
+            description: '未建课先 ingest 再 save_chapter。',
           },
+          fullEvidence: { type: 'boolean', description: 'search 强制返回完整原文，跳过复用与合并。分页 offset 按 consumed 或原条数累加。' },
+          cardId: { type: 'string', description: 'card 的原卡编号，仅当前会话。' },
           query: { type: 'string', description: 'search 的原词/问题，或 preference(op=remove) 时用于匹配要遗忘的旧偏好。' },
           related: { type: 'boolean', description: 'search 按首条证据给出最多两条跨章节索引，主结果仍按原范围。' },
           strict: { type: 'boolean', description: 'search 过滤弱证据。match 只描述返回首条的匹配强度。' },
@@ -244,7 +248,7 @@ export function apply(ctx, config = {}) {
           sourceId: { type: 'string', description: 'catalog/search 限定章或资料 id。无 query 时按原文顺序取片段。' },
           page: { type: 'integer', minimum: 1, description: '原课件页码，从 1 开始。' },
           offset: { type: 'integer', minimum: 0, description: '跳过的结果数。' },
-          limit: { type: 'integer', minimum: 1, maximum: 24, description: 'search 默认 3 最多 6，catalog 默认 12 最多 24。' },
+          limit: { type: 'integer', minimum: 1, maximum: 24, description: 'search 最多 6，简单查词默认至多 2，catalog 最多 24。' },
           brief: { type: 'boolean', description: 'status / lesson / ingest 建议 true，保留进度或完整讲义和题面，省略重复路径与图片清单。查原图时用 false。' },
           chapterId: {
             type: 'string',
@@ -379,12 +383,17 @@ export function apply(ctx, config = {}) {
         additionalProperties: false,
       },
       output: OUTPUT,
-      async execute(args = {}) {
+      async execute(args = {}, exec) {
         if (!args || typeof args !== 'object') throw new TutorError('INVALID_ACTION', '请传入 action。');
         const prefs = settings.get();
         if (args.action === 'catalog' || args.action === 'search') {
           args = Object.assign({}, args);
-          if (args.limit == null) args.limit = prefs.searchLimit;
+          if (args.limit == null) {
+            const term = String(args.query || '').trim();
+            const simple = args.action==='search' && term && term.length<=8 && !args.page && !args.related &&
+              !args.fullEvidence && !args.offset && !args.evidenceType && !/对比|比较|综合|区别|推导|证明|公式|计算|分析/.test(term);
+            args.limit = simple ? Math.min(2,prefs.searchLimit) : prefs.searchLimit;
+          }
           if (args.strict == null) args.strict = prefs.strict;
           if (args.budget == null && prefs.budget > 0) args.budget = prefs.budget;
         } else if (args.action === 'ingest') {
@@ -392,8 +401,15 @@ export function apply(ctx, config = {}) {
           if (args.ocr == null) args.ocr = prefs.ocrConfig?.strategy || prefs.ocr;
         }
         switch (args.action) {
+          case 'card': return recallCard(exec?.agent?.session,args.cardId);
           case 'environment': return environmentStatus(prefs.ocrConfig?.device || 'auto');
-          case 'catalog': case 'search': return tutor.lookup(args);
+          case 'catalog': return tutor.lookup(args);
+          case 'search': {
+            const result = await tutor.lookup(args);
+            if (args.fullEvidence || !result.hits?.length) return result;
+            try { return reuseEvidence(mergeOverlap(result),exec?.agent?.session); }
+            catch { return result; }
+          }
           case 'status': {
             const result = await tutor.status();
             return args.brief ? briefStatus(result) : result;
@@ -408,7 +424,7 @@ export function apply(ctx, config = {}) {
             items: args.items ?? [],
             waivedQuestionIds: args.waivedQuestionIds ?? [],
           });
-          case 'next': return tutor.next();
+          case 'next': return tutor.next({archive:prefs.study.archive});
           case 'ingest': {
             const result = await tutor.ingestMaterials({ paths: args.paths, ocr: args.ocr, ocrConfig: prefs.ocrConfig });
             if (!args.brief) return result;
@@ -500,6 +516,7 @@ export function apply(ctx, config = {}) {
   // 预设插件与 dsh-tools 都要求在具体 Agent 的 ctx 上限权。预设作用域的
   // ctx.on 收不到以 Agent 为 carrier 的事件，必须监听无作用域的应用根。
   const root = ctx[Symbol.for('cordis.root')] ?? ctx;
+  const study = createStudyRuntime(settings);
   const filtered = new WeakSet();
   const applyScopeFilter = (agent) => {
     try {
@@ -553,6 +570,12 @@ export function apply(ctx, config = {}) {
         agent.ctx.on('agent/pre-step', async (payload, next) => {
           const decision = await next();
           if (!decision || decision.kind !== 'enter' || !Array.isArray(decision.messages)) return decision;
+          try {
+            if (payload.agent === agent) await study.before(payload);
+          } catch (error) {
+            if (payload.signal?.aborted) throw error;
+            agent.ctx.logger?.warn?.('学习上下文优化已跳过，沿用宿主请求。'+error.name);
+          }
           const prefs = settings.get();
           const cleaned = decision.messages.filter((msg) => !isBlockedThirdPartyMemoryMessage(msg, prefs));
           return cleaned.length === decision.messages.length ? decision : { ...decision, messages: cleaned };
@@ -571,9 +594,10 @@ export function apply(ctx, config = {}) {
     }
   };
   ctx.effect(() => {
+    const offStream = root.on('llm/stream', study.stream, { global: true });
     const offCreated = root.on('agent/created', ({ agent }) => applyScopeFilter(agent));
     const offSelected = root.on('agent-preset/selected', (id) => applyScopeFilter(root.agents?.get(id)));
-    return () => { offCreated(); offSelected(); };
+    return () => { offStream?.(); offCreated(); offSelected(); };
   });
 }
 

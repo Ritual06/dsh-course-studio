@@ -4194,7 +4194,7 @@ function createPlugin(require) {
 
   const UPDATE_STATE = { loaded: false, promise: null, data: null };
   function getClientVersion() {
-    return typeof PKG_VERSION === 'string' && PKG_VERSION ? PKG_VERSION : '3.26.0';
+    return typeof PKG_VERSION === 'string' && PKG_VERSION ? PKG_VERSION : '3.27.0';
   }
   function fetchUpdateStatus(force = false) {
     if (typeof fetch !== 'function') return Promise.resolve(null);
@@ -5845,6 +5845,43 @@ function createPlugin(require) {
     };
 
     // 4. 记忆与上下文管理分区
+    const study = values.study || {};
+    const studySwitch = (key,label,desc) => h(SettingRow,{label,desc,
+      control:h(ToggleSwitch,{label,checked:study[key] !== false,onChange:v=>patchNested('study',key,v)})});
+    const studySelect = (key,label,choices,desc) => h(SettingRow,{key,label,desc,
+      control:h('select',{className:'csl-pill-select','aria-label':label,value:study[key],
+        onChange:e=>patchNested('study',key,e.target.value)},
+        Object.entries(choices).map(([id,name])=>h('option',{key:id,value:id},name)))});
+    const studyNumber = (key,label,min,max) => h(SettingRow,{label,
+      desc:min+'–'+max+' K，保存时自动校正范围。',
+      control:h('input',{type:'number',min,max,step:1,className:'csl-set-input csl-num-ctrl',
+        'aria-label':label,value:study[key] ?? '',onChange:e=>patchNested('study',key,e.target.value===''?null:Number(e.target.value))})});
+    const renderStudy = () => h('section',{className:'csl-set-group','data-study-policy':'true'},
+      h('div',{className:'csl-set-group-head'},h('div',null,
+        h('h3',{className:'csl-set-group-title'},'上下文压缩与动态思考'),
+        h('p',{className:'csl-set-group-desc'},'保存后下一轮生效。压缩保留近期完整对话，遇到未完成测验可延后。小窗口会自动缩减预算。'))),
+      h('div',{className:'csl-set-group-body'},
+        studySelect('mode','压缩策略',{economy:'省钱 · 32K',balanced:'均衡 · 64K',fidelity:'高保真 · 128K',host:'跟随宿主',custom:'自定义'},
+          ({economy:'近期原文 8K，摘要目标 2K。',balanced:'近期原文 16K，摘要目标 4K。',fidelity:'近期原文 32K，摘要目标 8K。',
+            host:'关闭学习模式提前压缩，使用 DSH 默认策略。',custom:'1 K = 1024 Token。摘要目标为软限制。'})[study.mode]),
+        study.mode==='custom' && h('div',null,
+          studyNumber('threshold','触发阈值（K）',8,2048),
+          studyNumber('retain','近期原文（K）',2,Math.max(4,(study.threshold||64)-4)),
+          studyNumber('summaryK','摘要目标（K）',1,Math.max(1,Math.min(32,(study.threshold||64)-(study.retain||16)-2)))),
+        study.mode!=='host' && studySwitch('cards','历史讲义卡精简','提前压缩时保留要点与原卡编号，原始聊天卡片不改动。'),
+        studySwitch('archive','章节归档','确认进入下一章时，在课程记录中保存已通过章节的复习索引。'),
+        studySwitch('dynamic','动态思考强度','按教学任务选择模型支持的档位。关闭、未识别任务或不支持时沿用当前模型设置。'),
+        study.dynamic!==false && h('details',null,
+          h('summary',{style:{cursor:'pointer',padding:'12px 0'}},'按任务设置思考强度'),
+          Object.entries({simple:'简单确认与继续学习',lesson:'普通知识点讲解',summary:'讲义整理与总结',quiz:'常规出题',
+            challenge:'复杂出题',proof:'数学推导与计算',code:'算法与代码分析',grading:'判分与错因诊断',synthesis:'跨章节综合分析'})
+            .map(([key,label])=>studySelect(key,label,{follow:'跟随当前模型',low:'低 · Low',medium:'中 · Medium',high:'高 · High'}))),
+        h('button',{type:'button',className:'csl-btn',onClick:()=>patch('study',{
+          mode:'balanced',threshold:64,retain:16,summaryK:4,dynamic:true,cards:true,archive:true,
+          simple:'low',lesson:'medium',summary:'medium',quiz:'medium',challenge:'high',proof:'high',code:'high',grading:'high',synthesis:'high',
+        })},'恢复本组默认值')));
+
+
     const renderMemorySection = () => {
       const builtinMods = providersData.builtinModules && providersData.builtinModules.length ? providersData.builtinModules : [
         { id: 'courseProgress', name: '课程进度记录', source: '学习模式内置', description: '记录章节进度与交卷时间线。' },
@@ -5855,6 +5892,7 @@ function createPlugin(require) {
       const externalProviders = (providersData.providers || []).filter((p) => p.id !== 'skill-catalog');
 
       return h('div', { className: 'csl-set-main', 'data-settings-panel': 'memory' },
+        renderStudy(),
         h('section', { className: 'csl-set-group' },
           h('div', { className: 'csl-set-group-head' },
             h('div', null,

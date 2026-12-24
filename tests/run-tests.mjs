@@ -509,6 +509,9 @@ test('末章先通过时回补前章，每次交卷每章题库只读一次', as
   assert.equal(reads, 2);
   assert.equal(result.next.chapter.id, 'ch-seed');
   assert.equal((await svc.next()).currentId, 'ch-seed');
+  const archived=(await svc.status()).archives[0];
+  assert.equal(archived.chapterId,'last');
+  assert.equal(archived.nextId,'ch-seed');
   await svc.submit({ answers: { q1: 'B', q2: 'A' } });
   assert.equal((await svc.next()).done, true);
 });
@@ -2076,6 +2079,145 @@ test('v3.26 讲义卡外观同步、浅/深色切换、透明/纯色背景与设
   assert.equal(plugin.testApi.detectHostTheme(), 'light', '应实时跟随浅色玻璃主题切换为 light');
   assert.equal(typeof themeChangeHandler, 'function', '应订阅 DSH theme/change 事件');
 });
+
+import {studyPolicy, limits, effort, classify, safeRange} from '../lib/study-policy.js';
+import {createStudyRuntime, recallCard, mergeOverlap, reuseEvidence} from '../lib/study-runtime.js';
+
+test('v3.27 旧设置默认开启动态思考，局部修改持久化，自定义预算与模型窗口校验', async()=>{
+  const {root}=await fresh(false);
+  const file=path.join(root,'settings.json');
+  await fs.writeFile(file,JSON.stringify({coachAppend:'保留旧偏好'}));
+  const store=createSettingsStore(file);
+  const p=store.get().study;
+  assert.equal(p.dynamic,true);
+  assert.deepEqual(limits(p,1000000),{threshold:65536,retain:16384,summary:4096});
+  assert.equal(limits({...p,mode:'host'},1000000),null);
+  assert.equal(limits(p,32768,8192).threshold<24576,true);
+  assert.equal(limits(p,8192,7500),null);
+  store.update({study:{dynamic:false,lesson:'low',mode:'custom',threshold:30,retain:99}});
+  store.update({study:{grading:'follow'}});
+  const saved=createSettingsStore(file).get();
+  assert.equal(saved.coachAppend,'保留旧偏好');
+  assert.equal(saved.study.dynamic,false);
+  assert.equal(saved.study.lesson,'low');
+  assert.equal(saved.study.retain,26);
+  assert.equal(saved.study.grading,'follow');
+  assert.equal(saved.injections['memos-local-memory'],false);
+  const {LessonSettingsPage}=await loadClient();
+  const panel=JSON.stringify(LessonSettingsPage({initialSection:'memory',initialData:{values:saved}}));
+  assert.match(panel,/触发阈值/);
+  assert.match(panel,/动态思考强度/);
+  assert.doesNotMatch(panel,/按任务设置思考强度/);
+});
+
+const modelInfo={context:{contextWindow:1000000},reasoning:{efforts:['high','low','medium'].map(id=>({id}))}};
+test('v3.27 分类、显式指定与不支持的档位',async()=>{
+  for(const [text,task] of Object.entries({'继续':'simple','解释原理':'lesson','整理讲义':'summary','出题':'quiz','出综合题':'challenge',
+    '公式推导':'proof','算法分析':'code','补测答案':'grading','跨章节综合分析':'synthesis','随意发挥':'follow'}))
+    assert.equal(classify(text),task);
+  assert.equal(effort(studyPolicy(),'用高强度思考讲解原理',null,modelInfo),'high');
+  assert.equal(effort(studyPolicy(),'继续',null,{}),undefined);
+  assert.equal(effort(studyPolicy(),'继续',null,{reasoning:{efforts:[{id:'high'}]}}),undefined);
+  assert.equal(effort(studyPolicy({dynamic:false}),'继续',null,modelInfo),undefined);
+  assert.equal(effort(studyPolicy(),'继续','submit',modelInfo),'high');
+});
+
+function fixtureStudy() {
+  const route={provider:'fixture',model:'example'}, signal=new AbortController().signal;
+  const text=t=>({type:'text',text:t});
+  const events=[{type:'system/message'}, {type:'user/message'},
+    {type:'assistant/message',data:{turn:1,message:{content:[text('```enhance-lesson\n{"title":"图解"}\n```')]}}},
+    {type:'user/message'},{type:'assistant/message',data:{turn:2,message:{content:[text('已学完')]}}}];
+  const nodes=events.map((_,seq)=>({seq,tokens:[500,1500,52000,3000,17000][seq]}));
+  const measure={nodes,totalTokens:74000};
+  const session={id:'one',seq:5,surface:{nodes:nodes.map(x=>x.seq)},eventAt:i=>events[i],requestHeader:()=>({config:route})};
+  const request=Object.freeze({...route,signal,sessionId:session.id,tools:[{name:'course_tutor'}],reasoningEffort:'high'});
+  const settings={study:{}},runtime=createStudyRuntime({get:()=>settings});
+  const sent=[],ranges=[];
+  const services={
+    tokenMeter:{measure:()=>measure},
+    llm:{resolveModelInfo:async()=>modelInfo,stream:r=>runtime.stream(r,()=>sent.push(r))},
+    compaction:{async compactRegion(start,end){
+      ranges.push([start,end]);
+      services.llm.stream({...request,purpose:'compaction',messages:[{role:'user',content:[text('compact')]}]});
+    }},
+  };
+  const payload={agent:{session,ctx:{get:k=>services[k]}},turn:3,step:1,signal,modelSelection:route,
+    messages:[{role:'user',source:{kind:'user'},content:[text('继续')]}]};
+  return {runtime,payload,services,settings,session,events,measure,request,ranges,sent};
+}
+
+test('v3.27 完整轮次压缩、原卡回读、请求隔离与关闭后原样透传',async()=>{
+  const {runtime,payload,services,settings,session,request,ranges,sent}=fixtureStudy();
+  await runtime.before(payload);
+  assert.deepEqual(ranges,[[1,2]]);
+  const guide=sent[0].messages.at(-1).content.at(-1).text;
+  const id=guide.match(/2-0-[0-9a-f]{16}/)[0];
+  assert.match(recallCard(session,id).raw,/图解/);
+  assert.ok(recallCard({...session,id:'other'},id).error);
+  services.llm.stream(request);
+  assert.equal(sent.length,2);
+  assert.equal(sent[1].reasoningEffort,'low');
+  assert.equal(request.reasoningEffort,'high');
+  for(const patch of [{sessionId:'other'},{signal:new AbortController().signal},{purpose:'title'},{tools:[]},{model:'another'}]){
+    const other={...request,...patch}; services.llm.stream(other); assert.equal(sent.at(-1),other);
+  }
+  settings.study={dynamic:false,mode:'host'};
+  await runtime.before(payload);
+  services.llm.stream(request);
+  assert.equal(sent.at(-1),request);
+  assert.equal(ranges.length,1);
+});
+
+test('v3.27 不在工具步骤、未结测验或压缩失败后反复压缩',async()=>{
+  const {runtime,payload,services,session,measure,events,ranges}=fixtureStudy();
+  assert.equal(safeRange(session,{...measure,totalTokens:500},limits(studyPolicy(),1000000)),undefined);
+  await runtime.before({...payload,step:2});
+  events[2].data.message.content[0].text='{"quiz":{"questions":[]}}';
+  await runtime.before(payload);
+  assert.equal(ranges.length,0);
+  events[2].data.message.content[0].text='讲义';
+  let attempts=0;
+  services.compaction.compactRegion=async()=>{attempts++;throw Error('offline')};
+  await assert.rejects(runtime.before(payload),/offline/);
+  await runtime.before({...payload,turn:4});
+  assert.equal(attempts,1);
+  assert.deepEqual(session.surface.nodes,[0,1,2,3,4]);
+});
+
+test('v3.27 仅复用仍可见且完全相同的证据，重叠合并保留分页信息',async()=>{
+  const shared='课件'.repeat(140),a={sourceId:'a',deck:'讲义',page:4,part:1,text:'定义'+shared};
+  const b={...a,part:2,text:shared+'公式'};
+  const merged=mergeOverlap({hits:[a,b],more:true});
+  assert.equal(merged.consumed,2);
+  assert.equal(merged.hits[0].text,'定义'+shared+'公式');
+  assert.equal(mergeOverlap({hits:[a,{...b,page:5}]}).hits.length,2);
+  const events=[{type:'assistant/message',data:{message:{content:[{type:'tool-call',name:'course_tutor',id:'tool1'}]}}},
+    {type:'tool/result',data:{message:{toolCallId:'tool1',content:[{type:'text',text:JSON.stringify(merged)}]}}}];
+  const session={surface:{nodes:[0,1]},eventAt:i=>events[i]};
+  const short=reuseEvidence(merged,session);
+  assert.equal(short.hits[0].previousResult,1);
+  assert.ok(JSON.stringify(short).length<JSON.stringify(merged).length);
+  assert.equal(reuseEvidence({hits:[b]},session).hits[0].text,b.text);
+  session.surface.nodes=[];
+  assert.equal(reuseEvidence(merged,session),merged);
+});
+
+test('v3.27 相同版本静态工具定义不随学习记录改变',async()=>{
+  const {root}=await fresh();
+  function register(){
+    let tool;
+    apply({effect:fn=>fn(),on:()=>()=>{},webServer:{register(){}},
+      inject:(_,fn)=>fn({tools:{register:spec=>{tool=spec;}}})},{rootDir:root});
+    return tool;
+  }
+  const tool=register(),schema=JSON.stringify(tool);
+  await tool.execute({action:'status',brief:true});
+  await tool.execute({action:'lesson',brief:true});
+  await tool.execute({action:'preference',op:'add',rule:'先说明概念再举例',scope:'global'});
+  assert.equal(JSON.stringify(register()),schema);
+});
+
 
 // ---------------- runner ----------------
 let passed = 0;
