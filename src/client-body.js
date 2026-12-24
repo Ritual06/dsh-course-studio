@@ -1031,14 +1031,640 @@ function createPlugin(require) {
   .csl-orig-compare,.csl-stats-kpis{grid-template-columns:minmax(0,1fr)}
   .csl-course-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* ==================== v3.26：同步 DSH 外观 + 透明背景（兼容壁纸/美化插件）+ 完整浅色/深色主题 ==================== */
+.csl-root{
+  --csl-stroke-halo:#141a1e;
+  --csl-card-bg:color-mix(in srgb,var(--dsw-alias-bg-layer-2,rgba(24,31,39,.78)) 64%,rgba(16,22,29,.34));
+  --csl-card-bg-2:rgba(255,255,255,.04);
+  --csl-card-border:var(--dsw-alias-border-subtle,rgba(255,255,255,.11));
+  --csl-card-blur:blur(10px);
+  --csl-card-shadow:0 10px 26px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.045);
+  --csl-code-bg:rgba(14,19,24,.72);
+  --csl-input-bg:rgba(255,255,255,.04);
+  --csl-opt-bg:rgba(255,255,255,.032);
+  --csl-opt-hover:rgba(255,255,255,.075);
+  --csl-sticky-bg:#212930;
+  --csl-trend-grid:rgba(255,255,255,.09);
+  --csl-trend-tick:#8da0ad;
+  --csl-trend-val:#dce8f2;
+  --csl-trend-label:#9aaab5;
+  --csl-trend-dot-stroke:#1a1e22;
+  --csl-curve-grid:rgba(255,255,255,.16);
+  --csl-curve-text:#b8c4cc;
+  --csl-faint:#8d9aa4;
+  background:transparent;
+}
+.csl-root[data-csl-sync="true"][data-csl-theme="dark"]{
+  --csl-ink:var(--dsw-alias-label-primary,#ececec);
+  --csl-strong:var(--dsw-alias-label-primary,#f5f7f9);
+  --csl-muted:var(--dsw-alias-label-secondary,#aeb7bf);
+  --csl-faint:var(--dsw-alias-label-tertiary,#8d9aa4);
+  --csl-line:var(--dsw-alias-border-subtle,rgba(255,255,255,.1));
+  color:var(--csl-ink);
+  color-scheme:dark;
+}
+.csl-root[data-csl-sync="false"][data-csl-theme="dark"]{
+  --csl-ink:#ececec;--csl-strong:#f5f7f9;--csl-muted:#aeb7bf;--csl-faint:#8d9aa4;--csl-line:rgba(255,255,255,.1);
+  --csl-card-bg:rgba(22,28,36,.62);--csl-card-border:rgba(255,255,255,.11);
+  color:var(--csl-ink);color-scheme:dark;
+}
+.csl-root[data-csl-surface="transparent"]{background:transparent}
+.csl-root[data-csl-surface="transparent"] .csl-loading{background:transparent}
+.csl-root[data-csl-surface="solid"][data-csl-theme="dark"]{
+  background:#181818;border-radius:14px;
+  --csl-card-bg:linear-gradient(180deg,#20252a 0%,#1a1e22 100%);
+  --csl-card-blur:none;
+  --csl-code-bg:#12171a;
+}
+.csl-root[data-csl-surface="solid"][data-csl-theme="dark"] .csl-loading{background:#181818;border-radius:14px}
+
+/* 深色透明模式：内层卡片采用通透玻璃层次，兼容 DSH Wallpaper Engine 及其他美化插件 */
+.csl-root[data-csl-surface="transparent"] :is(.csl-grade-card,.csl-stats-card,.csl-progress-card,.csl-visual,.csl-visual-timeline,.csl-formula-expr,.csl-lab,.csl-orig-card,.csl-challenge,.csl-actions-bar,.csl-figure,.csl-upload-box,.csl-upload-card,.csl-update-bar){
+  background:var(--csl-card-bg);
+  border-color:var(--csl-card-border);
+  box-shadow:var(--csl-card-shadow);
+  backdrop-filter:var(--csl-card-blur);
+  -webkit-backdrop-filter:var(--csl-card-blur);
+}
+.csl-root[data-csl-surface="transparent"] .csl-code,
+.csl-root[data-csl-surface="transparent"] .csl-code-no,
+.csl-root[data-csl-surface="transparent"] .csl-img-frame,
+.csl-root[data-csl-surface="transparent"] .csl-img-compare-frame,
+.csl-root[data-csl-surface="transparent"] .csl-html-frame{
+  background:var(--csl-code-bg);
+}
+.csl-root[data-csl-surface="transparent"] .csl-figure figcaption{background:var(--csl-card-bg-2)}
+.csl-root[data-csl-surface="transparent"] .csl-tl-track{background:var(--csl-card-bg-2);border-color:var(--csl-card-border)}
+.csl-root[data-csl-surface="transparent"] .csl-tl-status,
+.csl-root[data-csl-surface="transparent"] .csl-ch-tier,
+.csl-root[data-csl-surface="transparent"] .csl-labv-weights{background:var(--csl-card-bg-2);border-color:var(--csl-card-border)}
+.csl-root[data-csl-surface="transparent"] .csl-cmp-table tbody th,
+.csl-root[data-csl-surface="transparent"] .csl-cmp-table thead th:first-child{background:var(--csl-sticky-bg)}
+.csl-root[data-csl-sync="true"][data-csl-theme="dark"] :is(.csl-title,.csl-point-title,.csl-thesis-text,.csl-quiz-title,.csl-lab-title,.csl-visual-title,.csl-mistake-sec-title,.csl-dash-title,.csl-prog-ch-title,.csl-grade-score-num,.csl-stats-kpi-val,.csl-course-prog-title,.csl-course-metric b,.csl-actions-copy strong){color:var(--csl-strong);-webkit-text-fill-color:var(--csl-strong)}
+.csl-root[data-csl-sync="true"][data-csl-theme="dark"] :is(.csl-point-text,.csl-step-text,.csl-qprompt,.csl-grade-summary,.csl-mistake-body,.csl-formula-note,.csl-orig-prompt,.csl-ch-context){color:var(--csl-ink)}
+.csl-root[data-csl-sync="true"][data-csl-theme="dark"] :is(.csl-subtitle,.csl-legend,.csl-visual-lead,.csl-visual-note,.csl-quiz-prompt,.csl-draft,.csl-grade-score-label,.csl-grade-score-max,.csl-grade-count span,.csl-stats-kpi-label,.csl-stats-kpi-sub,.csl-stats-row-label,.csl-prog-ch-sub,.csl-course-metric span,.csl-actions-copy span){color:var(--csl-muted)}
+
+/* ==================== 浅色主题完整配色（同步 DSH 浅色 / 浅色玻璃壁纸 / 手动浅色） ==================== */
+.csl-root[data-csl-theme="light"]{
+  --csl-ink:#1f242b;
+  --csl-strong:#11161d;
+  --csl-muted:#52606e;
+  --csl-faint:#6b7a89;
+  --csl-line:rgba(15,23,42,.12);
+  --csl-blue:#0b6ba8;
+  --csl-red:#c4374a;
+  --csl-stroke-halo:rgba(255,255,255,.92);
+  --csl-card-bg:rgba(255,255,255,.78);
+  --csl-card-bg-2:rgba(15,23,42,.038);
+  --csl-card-border:rgba(15,23,42,.11);
+  --csl-card-blur:blur(10px);
+  --csl-card-shadow:0 8px 24px rgba(15,23,42,.06),inset 0 1px 0 rgba(255,255,255,.7);
+  --csl-code-bg:rgba(241,245,249,.88);
+  --csl-input-bg:rgba(255,255,255,.76);
+  --csl-opt-bg:rgba(15,23,42,.028);
+  --csl-opt-hover:rgba(15,23,42,.062);
+  --csl-sticky-bg:#edf2f7;
+  --csl-trend-grid:rgba(15,23,42,.11);
+  --csl-trend-tick:#5b6a78;
+  --csl-trend-val:#1e293b;
+  --csl-trend-label:#52606e;
+  --csl-trend-dot-stroke:#ffffff;
+  --csl-curve-grid:rgba(15,23,42,.14);
+  --csl-curve-text:#475569;
+  color:var(--csl-ink);
+  color-scheme:light;
+}
+.csl-root[data-csl-sync="true"][data-csl-theme="light"]{
+  --csl-ink:var(--dsw-alias-label-primary,#1f242b);
+  --csl-strong:var(--dsw-alias-label-primary,#11161d);
+  --csl-muted:var(--dsw-alias-label-secondary,#52606e);
+  --csl-faint:var(--dsw-alias-label-tertiary,#6b7a89);
+  --csl-line:var(--dsw-alias-border-subtle,rgba(15,23,42,.12));
+  --csl-card-bg:color-mix(in srgb,var(--dsw-alias-bg-layer-2,rgba(255,255,255,.84)) 72%,rgba(255,255,255,.46));
+  --csl-card-border:var(--dsw-alias-border-subtle,rgba(15,23,42,.12));
+}
+.csl-root[data-csl-surface="solid"][data-csl-theme="light"]{
+  background:#ffffff;
+  border:1px solid rgba(15,23,42,.09);
+  border-radius:14px;
+  --csl-card-bg:linear-gradient(180deg,#f9fbfd 0%,#f2f6f9 100%);
+  --csl-card-blur:none;
+  --csl-code-bg:#f4f7fa;
+}
+.csl-root[data-csl-surface="solid"][data-csl-theme="light"] .csl-loading{background:#ffffff;color:var(--csl-muted);border-radius:14px}
+.csl-root[data-csl-theme="light"] .csl-loading{color:var(--csl-muted)}
+.csl-root[data-csl-theme="light"] .csl-hero,
+.csl-root[data-csl-theme="light"] .csl-point,
+.csl-root[data-csl-theme="light"] .csl-quiz,
+.csl-root[data-csl-theme="light"] .csl-quiz-foot,
+.csl-root[data-csl-theme="light"] .csl-grade-list,
+.csl-root[data-csl-theme="light"] .csl-orig-compare,
+.csl-root[data-csl-theme="light"] .csl-trend-box,
+.csl-root[data-csl-theme="light"] .csl-stats-rows,
+.csl-root[data-csl-theme="light"] .csl-prog-units,
+.csl-root[data-csl-theme="light"] .csl-course-prog,
+.csl-root[data-csl-theme="light"] .csl-prog-foot,
+.csl-root[data-csl-theme="light"] .csl-more{border-color:var(--csl-line)}
+
+.csl-root[data-csl-theme="light"] :is(.csl-title,.csl-point-title,.csl-thesis-text,.csl-quiz-title,.csl-lab-title,.csl-visual-title,.csl-mistake-sec-title,.csl-mistake-explain-h,.csl-dash-title,.csl-prog-ch-title,.csl-prog-unit-name,.csl-grade-score-num,.csl-stats-kpi-val,.csl-stats-row-val,.csl-course-prog-title,.csl-course-metric b,.csl-actions-copy strong,.csl-ch-title,.csl-upload-title,.csl-qno,.csl-ev-number,.csl-mult b,.csl-tl-clock b,.csl-tl-track-name,.csl-sq-actor b,.csl-sq-detail b,.csl-tree-name,.csl-cu-text span,.csl-img-spotnote b,.csl-labv-cvalue,.csl-labv-barval){
+  color:var(--csl-strong);-webkit-text-fill-color:var(--csl-strong);
+}
+.csl-root[data-csl-theme="light"] :is(.csl-point-text,.csl-step-text,.csl-qprompt,.csl-formula-note,.csl-grade-summary,.csl-mistake-body,.csl-orig-prompt,.csl-ch-context,.csl-ch-givens-list,.csl-ch-questions,.csl-ch-hint,.csl-ch-answer,.csl-legacy-givens,.csl-flow-detail-text,.csl-sq-detail p,.csl-code-explain p,.csl-img-spotnote p,.csl-tl-status>p,.csl-tl-rowlabel,.csl-tl-scrub-head,.csl-tl-legend,.csl-labv-clabel,.csl-labv-whead,.csl-labv-plabel,.csl-plot-legend,.csl-plot-readout-item,.csl-plot-readout-x,.csl-mx-plabel,.csl-mx-cell,.csl-lanes-shared-items){
+  color:var(--csl-ink);
+}
+.csl-root[data-csl-theme="light"] :is(.csl-subtitle,.csl-legend,.csl-visual-lead,.csl-visual-note,.csl-quiz-prompt,.csl-qtype,.csl-draft,.csl-answer-preview,.csl-lab-hint,.csl-mini-label,.csl-scene-tick,.csl-ev-unit,.csl-mult,.csl-ticks,.csl-status,.csl-grade-score-label,.csl-grade-score-max,.csl-grade-count span,.csl-ring-sub,.csl-orig-kicker,.csl-orig-ans-col span,.csl-stats-kpi-label,.csl-stats-kpi-sub,.csl-stats-row-label,.csl-trend-title,.csl-prog-ch-sub,.csl-prog-unit-meta,.csl-prog-unit-status,.csl-course-prog-sub,.csl-course-metric span,.csl-prog-foot,.csl-actions-copy span,.csl-ch-qhead,.csl-ch-tier-meta,.csl-upload-sub,.csl-upload-meta,.csl-tl-clock span,.csl-tl-clockhint,.csl-tl-axis span,.csl-tl-scrub-head span:last-child,.csl-flow-count,.csl-cmp-note,.csl-labv-whead span:last-child,.csl-labv-barnum,.csl-labv-note,.csl-mx-note,.csl-mx-output-label,.csl-mx-output-note,.csl-mem-hint,.csl-mem-addr,.csl-mem-foot,.csl-tree-label small,.csl-sq-actor span,.csl-sq-hint,.csl-code-note,.csl-img-missing,.csl-img-spothint,.csl-img-caption,.csl-img-caption small,.csl-html-hint,.csl-more summary span){
+  color:var(--csl-muted);
+}
+.csl-root[data-csl-theme="light"] .csl-legend b,
+.csl-root[data-csl-theme="light"] .csl-draft b{color:var(--csl-strong)}
+.csl-root[data-csl-theme="light"] .csl-point-index{border-color:rgba(14,124,153,.24);background:rgba(14,124,153,.09);color:#0b6d88}
+.csl-root[data-csl-theme="light"] .csl-point-sub{color:#0e6f8c}
+.csl-root[data-csl-theme="light"] .csl-step-no{background:rgba(15,23,42,.07);color:#475569;border-color:rgba(15,23,42,.12)}
+.csl-root[data-csl-theme="light"] .csl-step-math{background:rgba(14,124,153,.06);border-left-color:var(--csl-a);color:var(--csl-strong)}
+.csl-root[data-csl-theme="light"] .csl-point-conclusion{background:linear-gradient(90deg,rgba(14,124,153,.11),rgba(14,124,153,.02));color:var(--csl-strong)}
+.csl-root[data-csl-theme="light"] .csl-math-inline,
+.csl-root[data-csl-theme="light"] .csl-math-fallback{color:var(--csl-strong)}
+.csl-root[data-csl-theme="light"] .csl-hl{background:rgba(217,119,6,.16);border-bottom-color:rgba(180,83,9,.45);color:#92400e;-webkit-text-fill-color:#92400e}
+.csl-root[data-csl-theme="light"] .csl-sem-blue{color:#0b6ba8;text-decoration-color:rgba(11,107,168,.38)}
+.csl-root[data-csl-theme="light"] .csl-sem-red{color:#c4374a;text-decoration-color:rgba(196,55,74,.38)}
+
+/* 浅色卡片与图解容器 */
+.csl-root[data-csl-theme="light"] :is(.csl-grade-card,.csl-stats-card,.csl-progress-card,.csl-visual,.csl-visual-timeline,.csl-formula-expr,.csl-lab,.csl-orig-card,.csl-figure,.csl-upload-card){
+  background:var(--csl-card-bg);
+  border-color:var(--csl-card-border);
+  box-shadow:var(--csl-card-shadow);
+}
+.csl-root[data-csl-theme="light"] .csl-figure figcaption{background:rgba(15,23,42,.03);border-top-color:var(--csl-line);color:var(--csl-muted)}
+.csl-root[data-csl-theme="light"] .csl-trap{background:linear-gradient(100deg,rgba(220,53,69,.095),rgba(220,53,69,.025) 78%);border-left-color:#c83e4d;color:#4a1a20}
+.csl-root[data-csl-theme="light"] .csl-trap-title{color:#b92b3b}
+.csl-root[data-csl-theme="light"] .csl-trap-text{color:#3f1d22}
+.csl-root[data-csl-theme="light"] .csl-visual-badge{border-color:rgba(14,124,153,.28);background:rgba(14,124,153,.1);color:#0b6d88}
+.csl-root[data-csl-theme="light"] .csl-visual-badge:before{background:#0e7c99;box-shadow:0 0 6px rgba(14,124,153,.45)}
+.csl-root[data-csl-theme="light"] .csl-visual-note{border-top-color:var(--csl-line)}
+.csl-root[data-csl-theme="light"] .csl-zoom-button{background:rgba(255,255,255,.88);border-color:rgba(15,23,42,.18);color:#0b6d88}
+.csl-root[data-csl-theme="light"] .csl-zoom-button:hover{background:#ffffff;border-color:#0e7c99}
+.csl-root[data-csl-theme="light"] .csl-zoom-frame:popover-open,
+.csl-root[data-csl-theme="light"] .csl-zoom-frame:fullscreen{background:#ffffff;color:var(--csl-ink);border-color:rgba(15,23,42,.18)}
+.csl-root[data-csl-theme="light"] .csl-zoom-frame:popover-open::backdrop{background:rgba(15,23,42,.48)}
+
+/* 浅色时间轴、流程图、对比表、矩阵、曲线、树、时序、代码、分层、实验台 */
+.csl-root[data-csl-theme="light"] .csl-tl-track{background:rgba(15,23,42,.028);border-color:rgba(15,23,42,.09);box-shadow:none}
+.csl-root[data-csl-theme="light"] .csl-tl-lane{background:rgba(15,23,42,.06);box-shadow:inset 0 0 0 1px rgba(15,23,42,.06)}
+.csl-root[data-csl-theme="light"] .csl-tl-seg.tone-compute{background:rgba(14,124,153,.2);border-color:rgba(14,124,153,.52);color:#073c4d}
+.csl-root[data-csl-theme="light"] .csl-tl-seg.tone-io{background:rgba(217,119,6,.18);border-color:rgba(217,119,6,.52);color:#5c2d06}
+.csl-root[data-csl-theme="light"] .csl-tl-seg.tone-wait{background:rgba(201,54,74,.18);border-color:rgba(201,54,74,.5);color:#6b1322}
+.csl-root[data-csl-theme="light"] .csl-tl-seg.tone-system{background:rgba(112,72,184,.18);border-color:rgba(112,72,184,.5);color:#3b1e73}
+.csl-root[data-csl-theme="light"] .csl-tl-seg.tone-done{background:rgba(22,138,92,.18);border-color:rgba(22,138,92,.5);color:#0b4a31}
+.csl-root[data-csl-theme="light"] .csl-tl-seg.tone-idle{background:rgba(15,23,42,.035);border-color:rgba(15,23,42,.2);color:#5b6a78}
+.csl-root[data-csl-theme="light"] .csl-tl-seg[data-series="b"]{background:rgba(112,72,184,.24);border-color:#7c52cc;color:#2f175c}
+.csl-root[data-csl-theme="light"] .csl-tl-seg[data-series="c"]{background:rgba(180,105,14,.22);border-color:#c67618;color:#4f2804}
+.csl-root[data-csl-theme="light"] .csl-tl-seg.is-active{box-shadow:inset 0 0 0 1.5px rgba(15,23,42,.55),0 3px 10px rgba(15,23,42,.15);filter:brightness(.96) saturate(1.15)}
+.csl-root[data-csl-theme="light"] .csl-tl-cursor-line{background:#0f172a;box-shadow:0 0 0 1.5px rgba(255,255,255,.78),0 0 8px rgba(15,23,42,.28)}
+.csl-root[data-csl-theme="light"] .csl-tl-cursor-line:before{background:#0f172a;filter:none}
+.csl-root[data-csl-theme="light"] .csl-tl-cursor-line:after{background:#0f172a;box-shadow:0 0 0 2px #ffffff}
+.csl-root[data-csl-theme="light"] .csl-tl-marker-label{background:rgba(201,54,74,.12);border-color:rgba(201,54,74,.4);color:#9f1b30;box-shadow:none}
+.csl-root[data-csl-theme="light"] .csl-tl-marker-label:hover{background:rgba(201,54,74,.2);border-color:rgba(201,54,74,.65)}
+.csl-root[data-csl-theme="light"] .csl-tl-total{color:#334155}
+.csl-root[data-csl-theme="light"] .csl-tl-total.is-late{color:#c9364a}
+.csl-root[data-csl-theme="light"] .csl-tl-total.is-ontime{color:#15803d}
+.csl-root[data-csl-theme="light"] .csl-tl-range::-webkit-slider-runnable-track{background:linear-gradient(90deg,#0e7c99 var(--csl-pct,0%),rgba(15,23,42,.16) var(--csl-pct,0%))}
+.csl-root[data-csl-theme="light"] .csl-tl-range::-webkit-slider-thumb{border-color:#0e7c99;box-shadow:0 1px 6px rgba(15,23,42,.28)}
+.csl-root[data-csl-theme="light"] .csl-tl-status{background:rgba(15,23,42,.03);border-color:rgba(15,23,42,.08)}
+.csl-root[data-csl-theme="light"] .csl-tl-status>b{color:#0b6d88}
+.csl-root[data-csl-theme="light"] .csl-tl-status .tone-text-compute{color:#0b6d88}
+.csl-root[data-csl-theme="light"] .csl-tl-status .tone-text-io{color:#b45309}
+.csl-root[data-csl-theme="light"] .csl-tl-status .tone-text-wait{color:#c4374a}
+.csl-root[data-csl-theme="light"] .csl-tl-status .tone-text-system{color:#6d3fb5}
+.csl-root[data-csl-theme="light"] .csl-tl-status .tone-text-done{color:#15803d}
+.csl-root[data-csl-theme="light"] .csl-tl-status .tone-text-idle{color:#64748b}
+
+.csl-root[data-csl-theme="light"] .csl-flow-node{background:rgba(255,255,255,.72);border-color:rgba(15,23,42,.14);color:#334155}
+.csl-root[data-csl-theme="light"] .csl-flow-node:hover{border-color:rgba(14,124,153,.55);color:#0f172a}
+.csl-root[data-csl-theme="light"] .csl-flow-node.is-active{border-color:#0e7c99;background:rgba(14,124,153,.14);color:#073c4d;box-shadow:0 0 0 3px rgba(14,124,153,.1)}
+.csl-root[data-csl-theme="light"] .csl-flow-num{background:rgba(15,23,42,.08)}
+.csl-root[data-csl-theme="light"] .csl-flow-node.is-active .csl-flow-num{background:#0e7c99;color:#ffffff}
+.csl-root[data-csl-theme="light"] .csl-flow-detail{background:rgba(14,124,153,.055);border-color:rgba(15,23,42,.09);border-left-color:#0e7c99}
+.csl-root[data-csl-theme="light"] .csl-flow-btn{background:rgba(255,255,255,.78);border-color:rgba(15,23,42,.16);color:#1f2937}
+.csl-root[data-csl-theme="light"] .csl-flow-btn:hover:not(:disabled){border-color:#0e7c99;background:rgba(14,124,153,.1)}
+
+.csl-root[data-csl-theme="light"] .csl-cmp-scroll{border-color:var(--csl-line)}
+.csl-root[data-csl-theme="light"] .csl-cmp-table thead th{background:rgba(14,124,153,.1);border-bottom-color:var(--csl-line);color:#0b637c}
+.csl-root[data-csl-theme="light"] .csl-cmp-table td,
+.csl-root[data-csl-theme="light"] .csl-cmp-table tbody th{border-top-color:var(--csl-line);color:var(--csl-ink)}
+.csl-root[data-csl-theme="light"] .csl-cmp-table tbody th,
+.csl-root[data-csl-theme="light"] .csl-cmp-table thead th:first-child{background:var(--csl-sticky-bg);box-shadow:1px 0 rgba(15,23,42,.12);color:var(--csl-strong)}
+.csl-root[data-csl-theme="light"] .csl-cmp-table tbody tr:nth-child(even){background:rgba(15,23,42,.025)}
+
+.csl-root[data-csl-theme="light"] .csl-mx-cell{background:rgba(15,23,42,.045)}
+.csl-root[data-csl-theme="light"] .csl-mx-cell.is-head{background:rgba(15,23,42,.09);color:var(--csl-strong)}
+.csl-root[data-csl-theme="light"] .csl-mx-cell.is-num{color:var(--csl-strong)}
+.csl-root[data-csl-theme="light"] .csl-mx-cell.is-window{background:rgba(14,124,153,.18)!important;box-shadow:inset 0 0 0 1.5px #0e7c99;color:#073c4d}
+.csl-root[data-csl-theme="light"] .csl-mx-windowlabel{color:#0b6d88}
+.csl-root[data-csl-theme="light"] .csl-mx-output{border-color:rgba(14,124,153,.28);background:rgba(14,124,153,.07)}
+.csl-root[data-csl-theme="light"] .csl-mx-output-value{color:#0b6d88}
+
+.csl-root[data-csl-theme="light"] .csl-plot-bg{fill:rgba(15,23,42,.025)}
+.csl-root[data-csl-theme="light"] .csl-plot-grid{stroke:rgba(15,23,42,.1)}
+.csl-root[data-csl-theme="light"] .csl-plot-axis{stroke:rgba(15,23,42,.34)}
+.csl-root[data-csl-theme="light"] .csl-plot-tick,
+.csl-root[data-csl-theme="light"] .csl-plot-axislabel,
+.csl-root[data-csl-theme="light"] .csl-plot-marklabel{fill:#475569}
+.csl-root[data-csl-theme="light"] .csl-plot-dot{fill:#ffffff;stroke:#0f172a}
+.csl-root[data-csl-theme="light"] .csl-plot-cursor line{stroke:rgba(15,23,42,.35)}
+.csl-root[data-csl-theme="light"] .csl-plot-cursor-dot{stroke:#ffffff}
+.csl-root[data-csl-theme="light"] .csl-plot-readout{background:rgba(15,23,42,.045)}
+.csl-root[data-csl-theme="light"] .csl-curve{background:rgba(15,23,42,.04)}
+.csl-root[data-csl-theme="light"] .csl-reset{background:rgba(15,23,42,.05);border-color:rgba(15,23,42,.18);color:var(--csl-ink)}
+.csl-root[data-csl-theme="light"] .csl-reset:hover{background:rgba(15,23,42,.1);color:var(--csl-strong)}
+.csl-root[data-csl-theme="light"] .csl-status.warn{color:#b45309}
+
+.csl-root[data-csl-theme="light"] .csl-mem-block{background:rgba(14,124,153,.12);border-color:rgba(14,124,153,.38);color:#073c4d}
+.csl-root[data-csl-theme="light"] .csl-mem-block.tone-b{background:rgba(217,119,6,.12);border-color:rgba(217,119,6,.38);color:#5c2d06}
+.csl-root[data-csl-theme="light"] .csl-mem-block.tone-c{background:rgba(112,72,184,.12);border-color:rgba(112,72,184,.38);color:#3b1e73}
+.csl-root[data-csl-theme="light"] .csl-mem-block.tone-d{background:rgba(22,138,92,.12);border-color:rgba(22,138,92,.38);color:#0b4a31}
+.csl-root[data-csl-theme="light"] .csl-mem-block.tone-e{background:rgba(201,54,74,.12);border-color:rgba(201,54,74,.38);color:#6b1322}
+.csl-root[data-csl-theme="light"] .csl-mem-note{color:rgba(15,23,42,.68)}
+
+.csl-root[data-csl-theme="light"] .csl-tree-edge{stroke:rgba(15,23,42,.24)}
+.csl-root[data-csl-theme="light"] .csl-tree-edge.is-path{stroke:#0e7c99}
+.csl-root[data-csl-theme="light"] .csl-tree-box{fill:rgba(255,255,255,.85);stroke:rgba(15,23,42,.2)}
+.csl-root[data-csl-theme="light"] .csl-tree-node.is-path .csl-tree-box{fill:rgba(14,124,153,.12);stroke:#0e7c99}
+
+.csl-root[data-csl-theme="light"] .csl-sq-body{border-color:var(--csl-line)}
+.csl-root[data-csl-theme="light"] .csl-sq-life{background:linear-gradient(180deg,rgba(15,23,42,.04),rgba(15,23,42,.22),rgba(15,23,42,.04))}
+.csl-root[data-csl-theme="light"] .csl-sq-label{background:#f1f5f9;color:#1e293b}
+.csl-root[data-csl-theme="light"] .csl-sq-msg:hover .csl-sq-label,
+.csl-root[data-csl-theme="light"] .csl-sq-msg.is-active .csl-sq-label{background:#e0f2fe;color:#073c4d;box-shadow:0 0 0 1px rgba(14,124,153,.42)}
+.csl-root[data-csl-theme="light"] .csl-sq-detail{background:rgba(15,23,42,.035)}
+.csl-root[data-csl-theme="light"] .csl-sq-detail-step{color:#0b6d88}
+
+.csl-root[data-csl-theme="light"] .csl-code-step{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.15);color:#334155}
+.csl-root[data-csl-theme="light"] .csl-code-step.is-active{background:rgba(14,124,153,.14);border-color:#0e7c99;color:#073c4d}
+.csl-root[data-csl-theme="light"] .csl-code,
+.csl-root[data-csl-theme="light"] .csl-code-no{background:var(--csl-code-bg);border-color:var(--csl-line)}
+.csl-root[data-csl-theme="light"] .csl-code-line code{color:#1e293b}
+.csl-root[data-csl-theme="light"] .csl-code-line.is-hot{background:rgba(14,124,153,.12);box-shadow:inset 2px 0 0 #0e7c99}
+.csl-root[data-csl-theme="light"] .csl-code-explain{background:rgba(14,124,153,.07);border-color:rgba(14,124,153,.24)}
+.csl-root[data-csl-theme="light"] .csl-code-explain b{color:#0b6d88}
+
+.csl-root[data-csl-theme="light"] .csl-cu-frame{background:rgba(15,23,42,.022);border-color:var(--csl-line)}
+.csl-root[data-csl-theme="light"] .csl-cu-box{fill:rgba(255,255,255,.78)}
+.csl-root[data-csl-theme="light"] .csl-cu-label{fill:#1e293b}
+.csl-root[data-csl-theme="light"] .csl-cu-label.tone-a{fill:#0b6d88}
+.csl-root[data-csl-theme="light"] .csl-cu-label.tone-b{fill:#b45309}
+.csl-root[data-csl-theme="light"] .csl-cu-label.tone-c{fill:#6d3fb5}
+.csl-root[data-csl-theme="light"] .csl-cu-label.tone-d{fill:#15803d}
+.csl-root[data-csl-theme="light"] .csl-cu-label.tone-e{fill:#c4374a}
+.csl-root[data-csl-theme="light"] .csl-cu-arrowlabel{fill:#334155}
+.csl-root[data-csl-theme="light"] .csl-html-frame,
+.csl-root[data-csl-theme="light"] .csl-img-frame,
+.csl-root[data-csl-theme="light"] .csl-img-compare-frame{background:var(--csl-code-bg);border-color:var(--csl-line)}
+
+.csl-root[data-csl-theme="light"] .csl-lanes-frame,
+.csl-root[data-csl-theme="light"] .csl-lane{background:rgba(15,23,42,.02);border-color:var(--csl-line)}
+.csl-root[data-csl-theme="light"] .csl-lanes-shared{background:linear-gradient(180deg,rgba(14,124,153,.14),rgba(14,124,153,.05));border-color:rgba(14,124,153,.32)}
+.csl-root[data-csl-theme="light"] .csl-lanes-shared strong{color:#073c4d}
+.csl-root[data-csl-theme="light"] .csl-lane-cell{background:rgba(255,255,255,.72);border-color:rgba(15,23,42,.1)}
+.csl-root[data-csl-theme="light"] .csl-lane-cell.tone-compute{background:rgba(14,124,153,.13);border-color:rgba(14,124,153,.34)}
+.csl-root[data-csl-theme="light"] .csl-lane-cell.tone-io{background:rgba(217,119,6,.12);border-color:rgba(217,119,6,.34)}
+.csl-root[data-csl-theme="light"] .csl-lane-cell.tone-wait{background:rgba(201,54,74,.12);border-color:rgba(201,54,74,.34)}
+.csl-root[data-csl-theme="light"] .csl-lane-cell.tone-system{background:rgba(112,72,184,.12);border-color:rgba(112,72,184,.34)}
+.csl-root[data-csl-theme="light"] .csl-lane-cell.tone-done{background:rgba(22,138,92,.12);border-color:rgba(22,138,92,.34)}
+.csl-root[data-csl-theme="light"] .csl-lane-foot{border-top-color:var(--csl-line)}
+
+.csl-root[data-csl-theme="light"] .csl-interactive{--glow:#0e7c99}
+.csl-root[data-csl-theme="light"] .csl-interactive :is(button,select,input:not([type=range],[type=checkbox])){background:rgba(255,255,255,.85);color:#0f172a;border-color:rgba(15,23,42,.2)}
+.csl-root[data-csl-theme="light"] .csl-interactive button:hover:not(:disabled){background:rgba(14,124,153,.12);border-color:#0e7c99}
+.csl-root[data-csl-theme="light"] .csl-interactive p{color:var(--csl-ink)}
+.csl-root[data-csl-theme="light"] .csl-exp-answer,
+.csl-root[data-csl-theme="light"] .csl-exp-outputs>div{background:rgba(255,255,255,.78);border-color:var(--csl-line)}
+.csl-root[data-csl-theme="light"] .csl-exp-outputs code{color:#334155}
+.csl-root[data-csl-theme="light"] .csl-cells>span,
+.csl-root[data-csl-theme="light"] .csl-state-line{background:rgba(255,255,255,.82);border-color:rgba(15,23,42,.16);color:#1e293b}
+.csl-root[data-csl-theme="light"] .csl-interactive .is-current{background:rgba(14,124,153,.16);border-color:#0e7c99;color:#073c4d;box-shadow:inset 0 -2px #0e7c99}
+.csl-root[data-csl-theme="light"] .csl-labv-weights{background:rgba(15,23,42,.03);border-color:var(--csl-line)}
+.csl-root[data-csl-theme="light"] .csl-more summary{color:#0b6d88}
+
+/* 浅色例题、测验答题卡、上传区、批改卡、错题、统计与进度、操作条 */
+.csl-root[data-csl-theme="light"] .csl-challenge{background:linear-gradient(180deg,rgba(14,124,153,.09) 0%,rgba(255,255,255,.76) 100%);border-color:rgba(14,124,153,.24)}
+.csl-root[data-csl-theme="light"] .csl-ch-badge{background:rgba(14,124,153,.12);border-color:rgba(14,124,153,.3);color:#0b6d88}
+.csl-root[data-csl-theme="light"] .csl-ch-givens-list{background:rgba(15,23,42,.03);border-color:var(--csl-line)}
+.csl-root[data-csl-theme="light"] .csl-ch-table-wrap{background:rgba(255,255,255,.75);border-color:var(--csl-line)}
+.csl-root[data-csl-theme="light"] .csl-ch-table th{background:rgba(14,124,153,.1);color:#0b637c;border-bottom-color:var(--csl-line)}
+.csl-root[data-csl-theme="light"] .csl-ch-table td{color:var(--csl-ink);border-top-color:var(--csl-line)}
+.csl-root[data-csl-theme="light"] .csl-ch-note{background:rgba(217,119,6,.1);color:#7c3a06}
+.csl-root[data-csl-theme="light"] .csl-ch-tier{background:rgba(255,255,255,.7);border-color:var(--csl-line)}
+.csl-root[data-csl-theme="light"] .csl-ch-tier>summary{color:#1e293b}
+.csl-root[data-csl-theme="light"] .csl-ch-tier>summary:hover{background:rgba(15,23,42,.04);color:#0f172a}
+.csl-root[data-csl-theme="light"] .csl-ch-tier-body{border-top-color:var(--csl-line)}
+.csl-root[data-csl-theme="light"] .csl-ch-subhint{background:rgba(14,124,153,.05);border-color:rgba(14,124,153,.28)}
+.csl-root[data-csl-theme="light"] .csl-ch-subhint>summary{color:#0b6d88}
+.csl-root[data-csl-theme="light"] .csl-ch-subhint>p{color:var(--csl-ink)}
+.csl-root[data-csl-theme="light"] .csl-legacy-givens{background:rgba(14,124,153,.06)}
+.csl-root[data-csl-theme="light"] .csl-legacy-givens-tag{background:rgba(14,124,153,.14);color:#0b6d88}
+
+.csl-root[data-csl-theme="light"] .csl-opt{background:var(--csl-opt-bg);color:var(--csl-ink);border-color:rgba(15,23,42,.08)}
+.csl-root[data-csl-theme="light"] .csl-opt:hover{background:var(--csl-opt-hover);border-color:rgba(14,124,153,.35);color:var(--csl-strong)}
+.csl-root[data-csl-theme="light"] .csl-opt.is-selected{border-color:#0e7c99;background:rgba(14,124,153,.13);color:#073c4d}
+.csl-root[data-csl-theme="light"] .csl-opt.is-selected .csl-opt-key:before{border-color:#0e7c99;background:#0e7c99;box-shadow:inset 0 0 0 2px #ffffff}
+.csl-root[data-csl-theme="light"] .csl-num-input,
+.csl-root[data-csl-theme="light"] .csl-text-input,
+.csl-root[data-csl-theme="light"] .csl-upload-note,
+.csl-root[data-csl-theme="light"] .csl-upload-select{background:var(--csl-input-bg);border-color:rgba(15,23,42,.22);color:var(--csl-strong)}
+.csl-root[data-csl-theme="light"] .csl-num-input:focus,
+.csl-root[data-csl-theme="light"] .csl-text-input:focus,
+.csl-root[data-csl-theme="light"] .csl-upload-note:focus{border-color:#0e7c99;background:#ffffff}
+.csl-root[data-csl-theme="light"] .csl-upload-box{background:rgba(15,23,42,.025);border-color:rgba(14,124,153,.35)}
+.csl-root[data-csl-theme="light"] .csl-upload-btn{background:rgba(14,124,153,.1);border-color:rgba(14,124,153,.38);color:#0b637c}
+.csl-root[data-csl-theme="light"] .csl-upload-btn:hover{background:rgba(14,124,153,.18)}
+.csl-root[data-csl-theme="light"] .csl-submit{background:#0e7c99;border-color:#0b6880;color:#ffffff;box-shadow:0 6px 16px rgba(14,124,153,.22)}
+.csl-root[data-csl-theme="light"] .csl-submit:hover:not(:disabled){background:#0b6982;border-color:#08556a}
+.csl-root[data-csl-theme="light"] .csl-submit:disabled{background:rgba(15,23,42,.08);border-color:rgba(15,23,42,.15);color:#64748b}
+.csl-root[data-csl-theme="light"] .csl-copy-alt{border-color:rgba(15,23,42,.2);color:#334155}
+.csl-root[data-csl-theme="light"] .csl-copy-alt:hover{border-color:rgba(15,23,42,.42);color:#0f172a}
+.csl-root[data-csl-theme="light"] .csl-send-msg.is-ok{color:#15803d}
+.csl-root[data-csl-theme="light"] .csl-send-msg.is-warn{color:#b45309}
+.csl-root[data-csl-theme="light"] .csl-send-msg.is-err{color:#c4374a}
+
+.csl-root[data-csl-theme="light"] .csl-update-bar{background:linear-gradient(90deg,rgba(14,124,153,.12),rgba(14,124,153,.04));border-color:rgba(14,124,153,.3);color:#0f2933}
+.csl-root[data-csl-theme="light"] .csl-update-link{background:#0e7c99;border-color:#0b6880;color:#ffffff}
+.csl-root[data-csl-theme="light"] .csl-update-ghost{border-color:rgba(15,23,42,.2);color:#334155}
+.csl-root[data-csl-theme="light"] .csl-update-ghost:hover{border-color:rgba(15,23,42,.4);color:#0f172a}
+
+.csl-root[data-csl-theme="light"] .csl-ring-bg{stroke:rgba(15,23,42,.1)}
+.csl-root[data-csl-theme="light"] .csl-grade-badge{border-color:rgba(14,124,153,.3);background:rgba(14,124,153,.1);color:#0b637c}
+.csl-root[data-csl-theme="light"] .csl-grade-badge.is-passed{border-color:rgba(22,138,92,.35);background:rgba(22,138,92,.12);color:#146c43}
+.csl-root[data-csl-theme="light"] .csl-grade-badge.is-remedial{border-color:rgba(180,105,14,.35);background:rgba(180,105,14,.12);color:#9a5206}
+.csl-root[data-csl-theme="light"] .csl-grade-count.is-ok b,
+.csl-root[data-csl-theme="light"] .csl-grade-row.is-ok .csl-grade-row-title,
+.csl-root[data-csl-theme="light"] .csl-grade-row.is-ok .csl-grade-status,
+.csl-root[data-csl-theme="light"] .csl-orig-ans-col.is-right strong,
+.csl-root[data-csl-theme="light"] .csl-stats-kpi.is-accent .csl-stats-kpi-val,
+.csl-root[data-csl-theme="light"] .csl-stats-kpi-delta,
+.csl-root[data-csl-theme="light"] .csl-stats-row-val.is-ok,
+.csl-root[data-csl-theme="light"] .csl-prog-unit.is-passed .csl-prog-unit-status{color:#15803d}
+.csl-root[data-csl-theme="light"] .csl-grade-row.is-ok .csl-grade-mark{background:rgba(22,138,92,.15);color:#15803d}
+.csl-root[data-csl-theme="light"] .csl-grade-row.is-ok .csl-grade-status{background:rgba(22,138,92,.11)}
+.csl-root[data-csl-theme="light"] .csl-grade-count.is-err b,
+.csl-root[data-csl-theme="light"] .csl-grade-row.is-err .csl-grade-row-title,
+.csl-root[data-csl-theme="light"] .csl-grade-row.is-err .csl-grade-status,
+.csl-root[data-csl-theme="light"] .csl-orig-ans-col.is-yours strong,
+.csl-root[data-csl-theme="light"] .csl-stats-row-val.is-err{color:#c9364a}
+.csl-root[data-csl-theme="light"] .csl-grade-row.is-err .csl-grade-mark{background:rgba(201,54,74,.14);color:#c9364a}
+.csl-root[data-csl-theme="light"] .csl-grade-row.is-err .csl-grade-status{background:rgba(201,54,74,.11)}
+.csl-root[data-csl-theme="light"] .csl-stats-row-val.is-warn,
+.csl-root[data-csl-theme="light"] .csl-prog-unit.is-review .csl-prog-unit-status{color:#b45309}
+.csl-root[data-csl-theme="light"] .csl-stats-row-val.is-accent,
+.csl-root[data-csl-theme="light"] .csl-prog-unit.is-next .csl-prog-unit-status,
+.csl-root[data-csl-theme="light"] .csl-prog-unit.is-current .csl-prog-unit-status,
+.csl-root[data-csl-theme="light"] .csl-course-prog-pct{color:#0b6d88}
+
+.csl-root[data-csl-theme="light"] .csl-sev-badge.is-severe,
+.csl-root[data-csl-theme="light"] .csl-score-pill{color:#b91c34;background:rgba(201,54,74,.12);border-color:rgba(201,54,74,.3)}
+.csl-root[data-csl-theme="light"] .csl-sev-badge.is-moderate{color:#a15106;background:rgba(217,119,6,.13);border-color:rgba(217,119,6,.32)}
+.csl-root[data-csl-theme="light"] .csl-sev-badge.is-minor{color:#15803d;background:rgba(22,138,92,.12);border-color:rgba(22,138,92,.3)}
+.csl-root[data-csl-theme="light"] .csl-orig-opt{background:rgba(15,23,42,.025);border-color:rgba(15,23,42,.08);color:#334155}
+.csl-root[data-csl-theme="light"] .csl-orig-opt.is-correct{background:rgba(22,138,92,.1);border-color:rgba(22,138,92,.32);color:#146c43}
+.csl-root[data-csl-theme="light"] .csl-orig-opt.is-extra{background:rgba(201,54,74,.1);border-color:rgba(201,54,74,.32);color:#b91c34}
+.csl-root[data-csl-theme="light"] .csl-orig-opt.is-missed{background:rgba(217,119,6,.1);border-color:rgba(217,119,6,.32);color:#9a5206}
+.csl-root[data-csl-theme="light"] .csl-orig-opt.is-extra .csl-orig-opt-tag{background:rgba(201,54,74,.16);color:#9f1239}
+.csl-root[data-csl-theme="light"] .csl-orig-opt.is-missed .csl-orig-opt-tag{background:rgba(217,119,6,.16);color:#92400e}
+.csl-root[data-csl-theme="light"] .csl-pitfall{background:rgba(201,54,74,.085);border-left-color:#c9364a;color:#4a1a22}
+.csl-root[data-csl-theme="light"] .csl-pitfall b{color:#b91c34}
+.csl-root[data-csl-theme="light"] .csl-remedial-bar{background:rgba(15,23,42,.03);border-color:var(--csl-line);color:var(--csl-ink)}
+.csl-root[data-csl-theme="light"] .csl-remedial-bar.is-required{background:rgba(217,119,6,.1);border-color:rgba(217,119,6,.32);color:#7c3a06}
+.csl-root[data-csl-theme="light"] .csl-remedial-bar.is-skipped{background:rgba(22,138,92,.09);border-color:rgba(22,138,92,.3);color:#146c43}
+.csl-root[data-csl-theme="light"] .csl-course-bar{background:rgba(15,23,42,.1)}
+.csl-root[data-csl-theme="light"] .csl-course-metric{background:rgba(15,23,42,.028);border-color:rgba(15,23,42,.09)}
+.csl-root[data-csl-theme="light"] .csl-actions-bar{background:linear-gradient(135deg,rgba(14,124,153,.11),rgba(255,255,255,.78));border-color:rgba(14,124,153,.28)}
+.csl-root[data-csl-theme="light"] .csl-continue-btn{background:linear-gradient(135deg,#0e7c99 0%,#148faf 100%);border-color:#0b6880;color:#ffffff;box-shadow:0 6px 16px rgba(14,124,153,.24)}
+.csl-root[data-csl-theme="light"] .csl-action-secondary{background:rgba(255,255,255,.72);border-color:rgba(15,23,42,.18);color:#1e293b}
+.csl-root[data-csl-theme="light"] .csl-action-secondary:hover:not(:disabled){background:#ffffff;border-color:#0e7c99;color:#0b637c}
+
+.csl-trend-grid{stroke:var(--csl-trend-grid)}
+.csl-trend-tick{fill:var(--csl-trend-tick)}
+.csl-trend-val{fill:var(--csl-trend-val)}
+.csl-trend-label{fill:var(--csl-trend-label)}
+.csl-trend-dot{stroke:var(--csl-trend-dot-stroke)}
+.csl-curve-grid{stroke:var(--csl-curve-grid)}
+.csl-curve-text{fill:var(--csl-curve-text)}
 `;
 
   const PALETTES = {
-    teal: { a: '#32a8cc', b: '#32a8cc' },
-    amber: { a: '#efa24c', b: '#efa24c' },
-    violet: { a: '#ad81da', b: '#ad81da' },
-    rose: { a: '#ff7e91', b: '#ff7e91' },
+    teal: { a: '#32a8cc', b: '#32a8cc', lightA: '#0e7c99' },
+    amber: { a: '#efa24c', b: '#efa24c', lightA: '#b4690e' },
+    violet: { a: '#ad81da', b: '#ad81da', lightA: '#7048b8' },
+    rose: { a: '#ff7e91', b: '#ff7e91', lightA: '#c4374a' },
   };
+
+  // ==================== v3.26 外观同步与主题状态管理 ====================
+  const APPEARANCE_STORAGE_KEY = 'dsh-course-studio:appearance';
+  const DEFAULT_APPEARANCE = { themeMode: 'sync', transparentBg: true };
+  let hostCtx = null;
+  let hostThemeService = null;
+
+  function getHostThemeService() {
+    if (hostThemeService) return hostThemeService;
+    try {
+      const svc = hostCtx && typeof hostCtx.get === 'function' ? hostCtx.get('theme') : (hostCtx && hostCtx.theme);
+      if (svc && typeof svc.getTheme === 'function') {
+        hostThemeService = svc;
+        return svc;
+      }
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  function normalizeAppearance(raw) {
+    const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const themeMode = src.themeMode === 'light' || src.themeMode === 'dark' || src.themeMode === 'sync'
+      ? src.themeMode
+      : DEFAULT_APPEARANCE.themeMode;
+    const transparentBg = typeof src.transparentBg === 'boolean' ? src.transparentBg : DEFAULT_APPEARANCE.transparentBg;
+    return { themeMode, transparentBg };
+  }
+
+  function readCachedAppearance() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const saved = localStorage.getItem(APPEARANCE_STORAGE_KEY);
+        if (saved) return normalizeAppearance(JSON.parse(saved));
+      }
+    } catch (e) { /* ignore storage errors */ }
+    return { themeMode: DEFAULT_APPEARANCE.themeMode, transparentBg: DEFAULT_APPEARANCE.transparentBg };
+  }
+
+  function writeCachedAppearance(cfg) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(cfg));
+      }
+    } catch (e) { /* ignore storage errors */ }
+  }
+
+  function parseRgbLuminance(colorStr) {
+    const m = String(colorStr || '').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+    if (!m) return null;
+    const a = m[4] === undefined ? 1 : Number(m[4]);
+    if (a < 0.15) return null;
+    return (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) / 255;
+  }
+
+  function detectHostTheme(overrideHost) {
+    if (overrideHost === 'light' || overrideHost === 'dark') return overrideHost;
+    // 1. 优先读取 DSH 官方主题服务快照（兼容浅色/深色/跟随系统与 Wallpaper Engine 等主题插件接管）
+    try {
+      const svc = getHostThemeService();
+      const snap = svc && typeof svc.getTheme === 'function' ? svc.getTheme() : null;
+      const scheme = snap && snap.active && snap.active.colorScheme;
+      if (scheme === 'dark' || scheme === 'light') return scheme;
+    } catch (e) { /* fallback to DOM */ }
+
+    if (typeof document === 'undefined' || !document.documentElement) return 'dark';
+    const docEl = document.documentElement;
+    const body = document.body;
+
+    // 2. DSH DOM 主题属性（官方 ThemePresenter + Wallpaper Engine 约定）
+    if (body && typeof body.hasAttribute === 'function' && body.hasAttribute('data-ds-dark-theme')) return 'dark';
+    const htmlTheme = typeof docEl.getAttribute === 'function' ? docEl.getAttribute('data-theme') : '';
+    if (htmlTheme === 'dark' || htmlTheme === 'light') return htmlTheme;
+    const themeSrc = typeof docEl.getAttribute === 'function' ? docEl.getAttribute('data-ds-theme-source') : '';
+    if (themeSrc === 'dark' || themeSrc === 'light') return themeSrc;
+    const weMode = body && typeof body.getAttribute === 'function' ? body.getAttribute('data-we-theme-mode') : '';
+    if (weMode === 'dark' || weMode === 'light') return weMode;
+    if (docEl.classList && docEl.classList.contains('dark')) return 'dark';
+    if (body && body.classList && body.classList.contains('dark')) return 'dark';
+    if (docEl.classList && docEl.classList.contains('light')) return 'light';
+    if (body && body.classList && body.classList.contains('light')) return 'light';
+
+    // 3. 若处于 DSH 宿主环境（存在 --dsw-alias-label-primary 等官方令牌）但无 data-ds-dark-theme，说明是 DSH 浅色模式
+    try {
+      if (typeof getComputedStyle === 'function' && body) {
+        const dswLabel = getComputedStyle(body).getPropertyValue('--dsw-alias-label-primary').trim();
+        if (dswLabel) return 'light';
+        const bodyBgLum = parseRgbLuminance(getComputedStyle(body).backgroundColor);
+        if (bodyBgLum != null) return bodyBgLum < 0.5 ? 'dark' : 'light';
+      }
+    } catch (e) { /* ignore */ }
+
+    // 4. 独立浏览器环境兜底：跟随系统偏好
+    try {
+      if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+        if (window.matchMedia('(prefers-color-scheme: light)').matches) return 'light';
+      }
+    } catch (e) { /* ignore */ }
+    return 'dark';
+  }
+
+  function detectBeautifyActive() {
+    try {
+      const svc = getHostThemeService();
+      const snap = svc && typeof svc.getTheme === 'function' ? svc.getTheme() : null;
+      const activeId = snap && snap.active && typeof snap.active.id === 'string' ? snap.active.id : '';
+      if (activeId && activeId !== 'light' && activeId !== 'dark' && activeId !== 'system') return true;
+    } catch (e) { /* ignore */ }
+    try {
+      if (typeof document !== 'undefined' && document.body && typeof document.body.hasAttribute === 'function') {
+        if (document.body.hasAttribute('data-we-wallpaper') || document.body.hasAttribute('data-we-glass-page')) return true;
+      }
+    } catch (e) { /* ignore */ }
+    return false;
+  }
+
+  const APPEARANCE_STATE = {
+    loaded: false,
+    promise: null,
+    config: readCachedAppearance(),
+    listeners: new Set(),
+    observerReady: false,
+  };
+
+  function notifyAppearance() {
+    APPEARANCE_STATE.listeners.forEach((fn) => {
+      try { fn(); } catch (e) { /* ignore listener errors */ }
+    });
+  }
+
+  function getAppearanceConfig() {
+    return Object.assign({}, APPEARANCE_STATE.config);
+  }
+
+  function setAppearanceConfig(raw) {
+    const next = normalizeAppearance(raw);
+    const changed = next.themeMode !== APPEARANCE_STATE.config.themeMode || next.transparentBg !== APPEARANCE_STATE.config.transparentBg;
+    APPEARANCE_STATE.config = next;
+    APPEARANCE_STATE.loaded = true;
+    writeCachedAppearance(next);
+    if (changed) notifyAppearance();
+    return next;
+  }
+
+  function ensureAppearanceLoaded() {
+    if (APPEARANCE_STATE.loaded) return Promise.resolve(APPEARANCE_STATE.config);
+    if (APPEARANCE_STATE.promise) return APPEARANCE_STATE.promise;
+    if (typeof fetch !== 'function') return Promise.resolve(APPEARANCE_STATE.config);
+    APPEARANCE_STATE.promise = fetch('/course-studio/api/settings', { credentials: 'same-origin', cache: 'no-store' })
+      .then((r) => (r && r.ok ? r.json() : null))
+      .then((data) => {
+        APPEARANCE_STATE.promise = null;
+        if (data && data.values && data.values.appearanceConfig) {
+          return setAppearanceConfig(data.values.appearanceConfig);
+        }
+        APPEARANCE_STATE.loaded = true;
+        return APPEARANCE_STATE.config;
+      })
+      .catch(() => {
+        APPEARANCE_STATE.promise = null;
+        return APPEARANCE_STATE.config;
+      });
+    return APPEARANCE_STATE.promise;
+  }
+
+  function ensureHostThemeObserver() {
+    if (APPEARANCE_STATE.observerReady) return;
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    APPEARANCE_STATE.observerReady = true;
+    try {
+      if (typeof MutationObserver === 'function') {
+        const obs = new MutationObserver(() => notifyAppearance());
+        const opts = { attributes: true, attributeFilter: ['data-ds-dark-theme', 'data-theme', 'data-ds-theme-source', 'data-we-theme-mode', 'data-we-wallpaper', 'data-we-glass-page', 'class'] };
+        obs.observe(document.documentElement, opts);
+        if (document.body) obs.observe(document.body, opts);
+      }
+      if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        if (mq && typeof mq.addEventListener === 'function') mq.addEventListener('change', notifyAppearance);
+      }
+    } catch (e) { /* ignore observer setup errors */ }
+  }
+
+  function resolveAppearance(configOverride, hostThemeOverride) {
+    const cfg = normalizeAppearance(configOverride || APPEARANCE_STATE.config);
+    const hostTheme = detectHostTheme(hostThemeOverride);
+    const resolvedTheme = cfg.themeMode === 'sync' ? hostTheme : cfg.themeMode;
+    return {
+      themeMode: cfg.themeMode,
+      transparentBg: cfg.transparentBg,
+      hostTheme,
+      resolvedTheme,
+      surface: cfg.transparentBg ? 'transparent' : 'solid',
+      syncWithHost: cfg.themeMode === 'sync',
+      beautifyActive: detectBeautifyActive(),
+    };
+  }
+
+  function useAppearance(configOverride, hostThemeOverride) {
+    const [, setTick] = useState(0);
+    useEffect(() => {
+      ensureHostThemeObserver();
+      if (!configOverride) ensureAppearanceLoaded();
+      const onChange = () => setTick((n) => n + 1);
+      APPEARANCE_STATE.listeners.add(onChange);
+      return () => { APPEARANCE_STATE.listeners.delete(onChange); };
+    }, [Boolean(configOverride)]);
+    return resolveAppearance(configOverride, hostThemeOverride);
+  }
   const SCENE = [
     { label: '高光', input: 245 },
     { label: '亮部', input: 190 },
@@ -1381,8 +2007,8 @@ function createPlugin(require) {
       d += (i === 0 ? 'M' : ' L') + px(i).toFixed(2) + ' ' + py(o).toFixed(2);
     }
     d += ' L' + px(255).toFixed(2) + ' ' + py(255).toFixed(2);
-    const gridLines = [0, 64, 128, 192, 255].map(v => h('line', { key: 'x' + v, x1: px(v), x2: px(v), y1: y0, y2: y1, stroke: '#484848', strokeWidth: .65 }));
-    const yLines = [0, 64, 128, 192, 255].map(v => h('line', { key: 'y' + v, x1: x0, x2: x1, y1: py(v), y2: py(v), stroke: '#484848', strokeWidth: .65 }));
+    const gridLines = [0, 64, 128, 192, 255].map(v => h('line', { key: 'x' + v, className: 'csl-curve-grid', x1: px(v), x2: px(v), y1: y0, y2: y1, strokeWidth: .65 }));
+    const yLines = [0, 64, 128, 192, 255].map(v => h('line', { key: 'y' + v, className: 'csl-curve-grid', x1: x0, x2: x1, y1: py(v), y2: py(v), strokeWidth: .65 }));
     let status;
     if (highCount && lowCount) status = '两端都被剪切：亮部压成纯白，暗部压成纯黑，中间层次被挤压。';
     else if (highCount) status = '高光剪切：有 ' + highCount + ' 个亮部色块被压成纯白（255），原本的层次消失。';
@@ -1415,8 +2041,8 @@ function createPlugin(require) {
             h('line', { x1: px(0), x2: px(255), y1: py(255), y2: py(255), stroke: '#bf8d54', strokeWidth: .8, strokeDasharray: '4 4' }),
             h('path', { d, fill: 'none', stroke: '#32a8cc', strokeWidth: 2.4, strokeLinejoin: 'round', strokeLinecap: 'round' }),
             outputs.map((item, index) => h('circle', { key: 'pt' + index, cx: px(item.input), cy: py(item.out), r: 2.5, fill: item.high ? '#efa24c' : item.low ? '#8ab4d8' : '#e6e6e6', stroke: '#343434', strokeWidth: .8 })),
-            h('text', { x: x0, y: y1 + 13, fontSize: 8.5, fill: '#bbb', fontFamily: 'system-ui, sans-serif' }, '输入 0'),
-            h('text', { x: x1, y: y1 + 13, fontSize: 8.5, fill: '#bbb', textAnchor: 'end', fontFamily: 'system-ui, sans-serif' }, '输入 255'),
+            h('text', { className: 'csl-curve-text', x: x0, y: y1 + 13, fontSize: 8.5, fontFamily: 'system-ui, sans-serif' }, '输入 0'),
+            h('text', { className: 'csl-curve-text', x: x1, y: y1 + 13, fontSize: 8.5, textAnchor: 'end', fontFamily: 'system-ui, sans-serif' }, '输入 255'),
             h('text', { x: x1 - 2, y: py(255) - 4, fontSize: 8, fill: '#d39a59', textAnchor: 'end', fontFamily: 'system-ui, sans-serif' }, '输出上限 255')))),
       h('div', { className: 'csl-controls' },
         h('div', { className: 'csl-readout-row' },
@@ -3339,7 +3965,7 @@ function createPlugin(require) {
         h('path', { d, className: 'csl-cu-line' + (shape.dashed ? ' is-dashed' : ''), markerEnd: shape.kind === 'arrow' ? 'url(#' + markerId.current + '-' + shape.tone + ')' : undefined }),
         shape.label ? h('text', {
           x: lx, y: ly + 4, className: 'csl-cu-arrowlabel', textAnchor: 'middle',
-          style: { paintOrder: 'stroke', stroke: '#141a1e', strokeWidth: 5, strokeLinejoin: 'round' },
+          style: { paintOrder: 'stroke', stroke: 'var(--csl-stroke-halo,#141a1e)', strokeWidth: 5, strokeLinejoin: 'round' },
         }, shape.label) : null);
       }
       if (shape.kind === 'text') {
@@ -3367,15 +3993,19 @@ function createPlugin(require) {
   }
   function HtmlVisual(props) {
     const visual = props.visual;
+    const app = useAppearance();
+    const isLight = app.resolvedTheme === 'light';
+    const frameBg = app.transparentBg ? 'transparent' : (isLight ? '#f4f7fa' : '#12171a');
+    const textFg = isLight ? '#1f242b' : '#ececec';
     const doc = '<!doctype html><html><head><meta charset="utf-8">'
       + '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: https:; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; font-src data:; connect-src \'none\'">'
-      + '<style>html,body{margin:0;height:100%;background:#12171a;color:#ececec;font:14px/1.6 "Noto Sans SC","Microsoft YaHei UI",system-ui,sans-serif}*{box-sizing:border-box}</style>'
+      + '<style>html,body{margin:0;height:100%;background:' + frameBg + ';color:' + textFg + ';color-scheme:' + (isLight ? 'light' : 'dark') + ';font:14px/1.6 "Noto Sans SC","Microsoft YaHei UI",system-ui,sans-serif}*{box-sizing:border-box}</style>'
       + '</head><body>' + visual.html + '</body></html>';
     return h('section', { className: 'csl-visual csl-visual-html', 'data-visual': 'html' },
       h(VisualHeader, { visual }),
       h('iframe', {
         className: 'csl-html-frame', title: visual.title, sandbox: 'allow-scripts',
-        srcDoc: doc, style: { height: visual.height + 'px', background: '#12171a' },
+        srcDoc: doc, style: { height: visual.height + 'px', background: frameBg },
       }),
       visual.caption ? h('div', { className: 'csl-img-caption' }, renderRich(visual.caption, 'htmlcap')) : null,
       visual.note ? h('p', { className: 'csl-visual-note' }, renderRich(visual.note, 'htmlbottom')) : null);
@@ -3564,7 +4194,7 @@ function createPlugin(require) {
 
   const UPDATE_STATE = { loaded: false, promise: null, data: null };
   function getClientVersion() {
-    return typeof PKG_VERSION === 'string' && PKG_VERSION ? PKG_VERSION : '3.25.0';
+    return typeof PKG_VERSION === 'string' && PKG_VERSION ? PKG_VERSION : '3.26.0';
   }
   function fetchUpdateStatus(force = false) {
     if (typeof fetch !== 'function') return Promise.resolve(null);
@@ -3931,16 +4561,16 @@ function createPlugin(require) {
       [0, 25, 50, 75, 100].map((tick) => {
         const y = yOf(tick);
         return h('g', { key: tick },
-          h('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: 'rgba(255,255,255,.08)', strokeDasharray: tick === 0 ? undefined : '3 4', strokeWidth: 1 }),
-          h('text', { x: L - 8, y: y + 3.5, fill: '#7f8f9b', fontSize: 10.5, textAnchor: 'end', fontFamily: 'system-ui,sans-serif' }, tick + '%'));
+          h('line', { className: 'csl-trend-grid', x1: L, x2: W - R, y1: y, y2: y, strokeDasharray: tick === 0 ? undefined : '3 4', strokeWidth: 1 }),
+          h('text', { className: 'csl-trend-tick', x: L - 8, y: y + 3.5, fontSize: 10.5, textAnchor: 'end', fontFamily: 'system-ui,sans-serif' }, tick + '%'));
       }),
       areaPath ? h('path', { d: areaPath, fill: 'url(#cslTrendFill)' }) : null,
       pts.length > 1 ? h('path', { d: linePath, fill: 'none', stroke: '#4d9bf0', strokeWidth: 2.2, strokeLinejoin: 'round', strokeLinecap: 'round' }) : null,
       pts.map(([x, y, d], i) => h('g', { key: i },
-        h('circle', { cx: x, cy: y, r: 4, fill: '#57a8ff', stroke: '#1a1e22', strokeWidth: 1.5 }),
-        h('text', { x, y: Math.max(12, y - 9), fill: '#dce8f2', fontSize: 10.5, fontWeight: 600, textAnchor: 'middle', fontFamily: 'system-ui,sans-serif' },
+        h('circle', { className: 'csl-trend-dot', cx: x, cy: y, r: 4, fill: '#4d9bf0', strokeWidth: 1.5 }),
+        h('text', { className: 'csl-trend-val', x, y: Math.max(12, y - 9), fontSize: 10.5, fontWeight: 600, textAnchor: 'middle', fontFamily: 'system-ui,sans-serif' },
           (Number.isInteger(d.percent) ? d.percent : d.percent.toFixed(1)) + '%'),
-        h('text', { x, y: H - 8, fill: '#92a2ad', fontSize: 11, textAnchor: 'middle', fontFamily: 'system-ui,sans-serif' }, d.label))));
+        h('text', { className: 'csl-trend-label', x, y: H - 8, fontSize: 11, textAnchor: 'middle', fontFamily: 'system-ui,sans-serif' }, d.label))));
   }
 
   function LearningStatsCard(props) {
@@ -4235,7 +4865,15 @@ function createPlugin(require) {
           point.conclusion ? h('p', { className: 'csl-point-conclusion' }, renderRich(point.conclusion, 'concl' + i)) : null),
         point.figure ? h(Figure, { figure: point.figure }) : null);
     });
-    return h('article', { className: 'csl-root', style: { '--csl-a': palette.a } },
+    const app = useAppearance(props.appearance, props.hostTheme);
+    const accentColor = app.resolvedTheme === 'light' ? (palette.lightA || palette.a) : palette.a;
+    return h('article', {
+      className: 'csl-root',
+      'data-csl-theme': app.resolvedTheme,
+      'data-csl-surface': app.surface,
+      'data-csl-sync': app.syncWithHost ? 'true' : 'false',
+      style: { '--csl-a': accentColor },
+    },
       h('style', null, CSS_FINAL),
       h('div', { className: 'csl-paper' }, h('div', { className: 'csl-shell' },
         h(UpdateNoticeBanner, { initialInfo: props.updateInfo }),
@@ -4424,8 +5062,14 @@ function createPlugin(require) {
   let activeHostBridge = null;
 
   function LessonFence(props) {
+    const app = useAppearance(props.appearance, props.hostTheme);
     if (props.streaming) {
-      return h('div', { className: 'csl-root' }, h('style', null, CSS_FINAL), h('div', { className: 'csl-loading', role: 'status' }, '正在整理讲解…'));
+      return h('div', {
+        className: 'csl-root',
+        'data-csl-theme': app.resolvedTheme,
+        'data-csl-surface': app.surface,
+        'data-csl-sync': app.syncWithHost ? 'true' : 'false',
+      }, h('style', null, CSS_FINAL), h('div', { className: 'csl-loading', role: 'status' }, '正在整理讲解…'));
     }
     const data = parseLesson(props.code);
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
@@ -4448,7 +5092,7 @@ function createPlugin(require) {
         return next;
       }) });
     }
-    return h(LessonCard, { data: normalized, sessionId: props.sessionId || '', hostBridge: props.hostBridge || activeHostBridge, onSend: props.onSend });
+    return h(LessonCard, { data: normalized, sessionId: props.sessionId || '', hostBridge: props.hostBridge || activeHostBridge, onSend: props.onSend, appearance: props.appearance, hostTheme: props.hostTheme });
   }
 
   // ==================== v3.24 重新设计的「学习模式」设置界面 ====================
@@ -4576,6 +5220,31 @@ function createPlugin(require) {
   .csl-set-item-ctrl{justify-content:flex-start}
   .csl-pill-select{max-width:100%}
 }
+
+/* 外观与主题卡片 + 实时预览 */
+.csl-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px 0 6px}
+.csl-theme-card{appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:14px 10px;border:1px solid var(--cs-border);border-radius:12px;background:var(--cs-surface);color:var(--cs-fg);font:inherit;text-align:center;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+.csl-theme-card:hover{border-color:color-mix(in srgb,var(--cs-accent) 55%,transparent);background:var(--cs-hover)}
+.csl-theme-card.is-active{border-color:var(--cs-accent);background:color-mix(in srgb,var(--cs-accent) 13%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--cs-accent) 42%,transparent)}
+.csl-theme-icon{font-size:18px;line-height:1.1}
+.csl-theme-name{font-size:13.5px;font-weight:650;line-height:1.3}
+.csl-theme-sub{font-size:11.5px;color:var(--cs-muted);line-height:1.35}
+.csl-preview-stage{margin-top:8px;padding:14px;border-radius:12px;border:1px solid var(--cs-border);background:radial-gradient(circle at 18% 22%,rgba(45,155,196,.42),transparent 54%),radial-gradient(circle at 84% 78%,rgba(124,92,214,.36),transparent 56%),linear-gradient(135deg,#0d2436 0%,#0b1a29 52%,#112233 100%);overflow:hidden}
+.csl-preview-stage.is-light-bg{background:radial-gradient(circle at 18% 22%,rgba(125,211,252,.52),transparent 54%),radial-gradient(circle at 84% 78%,rgba(196,181,253,.46),transparent 56%),linear-gradient(135deg,#e6f2fa 0%,#f4f7fb 52%,#edf2fb 100%)}
+.csl-preview-card{border-radius:12px;padding:14px 16px;transition:background .18s,color .18s,border-color .18s}
+.csl-preview-card[data-csl-surface="transparent"]{background:transparent}
+.csl-preview-card[data-csl-surface="solid"][data-csl-theme="dark"]{background:#181818;color:#ececec}
+.csl-preview-card[data-csl-surface="solid"][data-csl-theme="light"]{background:#ffffff;color:#1f242b;border:1px solid rgba(15,23,42,.1)}
+.csl-preview-card[data-csl-theme="dark"]{color:#ececec}
+.csl-preview-card[data-csl-theme="light"]{color:#1f242b}
+.csl-preview-eyebrow{font-size:11px;font-weight:650;letter-spacing:.08em;color:#32a8cc;margin-bottom:4px}
+.csl-preview-card[data-csl-theme="light"] .csl-preview-eyebrow{color:#0e7c99}
+.csl-preview-title{font-size:16px;font-weight:700;margin:0 0 6px}
+.csl-preview-inner{margin-top:8px;padding:10px 12px;border-radius:10px;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(255,255,255,.12);background:rgba(22,28,36,.52);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.csl-preview-card[data-csl-surface="solid"][data-csl-theme="dark"] .csl-preview-inner{background:#1f2429;backdrop-filter:none}
+.csl-preview-card[data-csl-theme="light"] .csl-preview-inner{border-color:rgba(15,23,42,.11);background:rgba(255,255,255,.76)}
+.csl-preview-card[data-csl-surface="solid"][data-csl-theme="light"] .csl-preview-inner{background:#f4f7fa;backdrop-filter:none}
+@container (max-width:440px){.csl-theme-grid{grid-template-columns:minmax(0,1fr)}}
 `;
 
   const FALLBACK_PERSONAS = [
@@ -4611,6 +5280,7 @@ function createPlugin(require) {
 
   const SETTINGS_SECTIONS = [
     { id: 'persona', label: '导师个性化' },
+    { id: 'appearance', label: '外观与主题' },
     { id: 'teaching', label: '教学与讲义偏好' },
     { id: 'skills', label: '技能管理' },
     { id: 'memory', label: '记忆与上下文管理' },
@@ -4725,6 +5395,7 @@ function createPlugin(require) {
           if (!alive) return;
           setSavedValues(data.values || {});
           setDraft(data.values || {});
+          if (data && data.values && data.values.appearanceConfig) setAppearanceConfig(data.values.appearanceConfig);
           setMeta(data.meta || {});
           setSnap({ state: 'ready', error: '' });
         })
@@ -4765,6 +5436,7 @@ function createPlugin(require) {
         const data = await response.json();
         setSavedValues(data.values || {});
         setDraft(data.values || {});
+        if (data && data.values && data.values.appearanceConfig) setAppearanceConfig(data.values.appearanceConfig);
         if (data.meta) setMeta(data.meta);
         setSave({ state: 'saved', message: '设置已保存。', hints: data.effectHints || null });
         if (section === 'skills') loadSkills();
@@ -4787,6 +5459,7 @@ function createPlugin(require) {
         const data = await response.json();
         setSavedValues(data.values || {});
         setDraft(data.values || {});
+        if (data && data.values && data.values.appearanceConfig) setAppearanceConfig(data.values.appearanceConfig);
         setSave({ state: 'saved', message: '已恢复默认设置。', hints: data.effectHints || null });
       } catch (error) {
         setSave({ state: 'error', message: '恢复默认失败：' + String((error && error.message) || error), hints: null });
@@ -4797,6 +5470,9 @@ function createPlugin(require) {
       setDraft(savedValues);
       setSave({ state: 'idle', message: '已取消未保存的修改。', hints: null });
     };
+
+    const appearanceCfg = normalizeAppearance(draft && draft.appearanceConfig);
+    const liveHostApp = useAppearance(appearanceCfg, props && props.hostTheme);
 
     if (snap.state === 'loading') return h('div', { className: 'csl-set' }, h('style', null, CSS_SETTINGS), h('p', { className: 'csl-set-muted' }, '正在读取设置…'));
     if (snap.state === 'error') return h('div', { className: 'csl-set' }, h('style', null, CSS_SETTINGS),
@@ -4963,6 +5639,73 @@ function createPlugin(require) {
                 placeholder: '例如：多用对比表；先给反例再给定义；公式后面跟一个手算例子。',
                 onChange: (e) => patch('coachAppend', e.target.value),
               })))));
+    };
+
+    // 1.5 外观与主题分区（同步 DSH 外观 + 背景透明兼容美化插件）
+    const renderAppearanceSection = () => {
+      const modes = [
+        { id: 'sync', icon: '◐', name: '同步 DSH 外观', sub: '跟随宿主浅/深色与主题插件（推荐）' },
+        { id: 'light', icon: '☀', name: '浅色', sub: '始终使用浅色讲义配色' },
+        { id: 'dark', icon: '☾', name: '深色', sub: '始终使用深色讲义配色' },
+      ];
+      const hostLabel = liveHostApp.hostTheme === 'light' ? '浅色' : '深色';
+      const resolvedLabel = liveHostApp.resolvedTheme === 'light' ? '浅色' : '深色';
+      const statusText = appearanceCfg.themeMode === 'sync'
+        ? ('当前已同步 DSH 外观：' + hostLabel + '模式' + (liveHostApp.beautifyActive ? '（已检测到壁纸/美化插件接管）' : ''))
+        : ('已手动固定为：' + resolvedLabel + '模式（当前 DSH 宿主为' + hostLabel + '模式）');
+
+      return h('div', { className: 'csl-set-main', 'data-settings-panel': 'appearance' },
+        h('section', { className: 'csl-set-group', 'data-appearance-settings': 'true' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, '外观主题'),
+              h('p', { className: 'csl-set-group-desc' }, '自动与 DSH 设置里的「外观」（浅色 / 深色 / 跟随系统）及 DSH Wallpaper Engine 等美化插件保持同步。')),
+            h('span', { className: 'csl-badge csl-badge-accent' }, '当前：' + resolvedLabel + (appearanceCfg.transparentBg ? ' · 透明' : ' · 纯色'))),
+          h('div', { className: 'csl-set-group-body' },
+            h('div', { className: 'csl-theme-grid', role: 'radiogroup', 'aria-label': '讲义外观主题' }, modes.map((m) =>
+              h('button', {
+                key: m.id,
+                type: 'button',
+                role: 'radio',
+                'aria-checked': appearanceCfg.themeMode === m.id ? 'true' : 'false',
+                'data-theme-option': m.id,
+                className: 'csl-theme-card' + (appearanceCfg.themeMode === m.id ? ' is-active' : ''),
+                onClick: () => patchNested('appearanceConfig', 'themeMode', m.id),
+              },
+                h('span', { className: 'csl-theme-icon', 'aria-hidden': true }, m.icon),
+                h('span', { className: 'csl-theme-name' }, m.name),
+                h('span', { className: 'csl-theme-sub' }, m.sub)))),
+            h('div', { className: 'csl-set-banner', style: { marginTop: '6px', marginBottom: '4px' } }, statusText),
+            h(SettingRow, {
+              label: '讲义背景透明（兼容壁纸与美化插件）',
+              desc: '默认开启：讲义外层背景透明，内部批改、图解、公式与进度卡片采用通透半透明层次，无缝融入 DSH 原生背景和 DSH Wallpaper Engine 等美化插件；关闭后恢复独立纯色背景。',
+              control: h(ToggleSwitch, {
+                label: '讲义背景透明（兼容壁纸与美化插件）',
+                checked: appearanceCfg.transparentBg !== false,
+                onChange: (v) => patchNested('appearanceConfig', 'transparentBg', v),
+              }),
+            }))),
+
+        h('section', { className: 'csl-set-group' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, '效果预览'),
+              h('p', { className: 'csl-set-group-desc' }, '保存设置后，当前会话中已展开的讲义卡会立即切换，无需重启或刷新。'))),
+          h('div', { className: 'csl-set-group-body' },
+            h('div', { className: 'csl-preview-stage' + (liveHostApp.resolvedTheme === 'light' ? ' is-light-bg' : '') },
+              h('div', {
+                className: 'csl-preview-card',
+                'data-csl-theme': liveHostApp.resolvedTheme,
+                'data-csl-surface': liveHostApp.surface,
+              },
+                h('div', { className: 'csl-preview-eyebrow' }, '— 第 1 章 · 讲义卡预览'),
+                h('div', { className: 'csl-preview-title' }, '同步 DSH 外观与通透背景'),
+                h('div', { style: { fontSize: '12.5px', opacity: .82 } }, appearanceCfg.transparentBg
+                  ? '外层背景透明，背后壁纸与主题自然透出，正文与卡片保持清晰对比度。'
+                  : '使用独立纯色纸面底色，与周围聊天区域清晰分隔。'),
+                h('div', { className: 'csl-preview-inner' },
+                  h('span', null, '批改得分 · 100% 补测正确率'),
+                  h('strong', { style: { color: liveHostApp.resolvedTheme === 'light' ? '#15803d' : '#46cf95' } }, '2 / 2 题通过')))))));
     };
 
     // 2. 教学与讲义偏好分区
@@ -5412,6 +6155,7 @@ function createPlugin(require) {
     };
 
     const panelContent = section === 'persona' ? renderPersonaSection()
+      : section === 'appearance' ? renderAppearanceSection()
       : section === 'teaching' ? renderTeachingSection()
       : section === 'skills' ? renderSkillsSection()
       : section === 'memory' ? renderMemorySection()
@@ -5486,6 +6230,8 @@ function createPlugin(require) {
     // Exposed for focused renderer tests; not a DSH slot or global API.
     testApi: {
       samplePolyline, quizDraft, Quiz, LessonCard, LessonFence, LessonSettingsPage,
+      normalizeAppearance, detectHostTheme, detectBeautifyActive, resolveAppearance,
+      getAppearanceConfig, setAppearanceConfig,
       normalizeLesson, normalizeChallenge, extractLegacyGivens, ChallengeBlock,
       normalizeGrading, normalizeMistakes, normalizeStats, normalizeProgress, normalizeActions,
       GradingSummaryCard, MistakeReviewList, LearningStatsCard, CourseProgressCard, ContinueActionBar, UpdateNoticeBanner,
@@ -5498,6 +6244,19 @@ function createPlugin(require) {
     },
     apply(ctx) {
       activeHostBridge = createHostBridge(ctx);
+      hostCtx = ctx || null;
+      hostThemeService = null;
+      getHostThemeService();
+      ensureHostThemeObserver();
+      ensureAppearanceLoaded();
+      if (ctx && typeof ctx.on === 'function') {
+        try {
+          const offTheme = ctx.on('theme/change', () => notifyAppearance());
+          if (typeof ctx.effect === 'function' && typeof offTheme === 'function') {
+            ctx.effect(() => () => { try { offTheme(); } catch (e) {} });
+          }
+        } catch (e) { /* 低版本宿主可能无 theme/change 事件 */ }
+      }
       ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
         name: 'conversation.chat.markdown.fence',
         key: 'enhance-lesson',

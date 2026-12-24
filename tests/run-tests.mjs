@@ -1936,6 +1936,147 @@ test('v3.25 新版本检测、缓存/强制刷新、离线降级与设置提醒�
   assert.ok(settingsAdv.includes('3.26.0'));
 });
 
+// ==================== v3.26.0 外观同步与透明背景测试 ====================
+
+test('v3.26 外观设置：默认同步 DSH 与透明背景、非法值收敛、局部更新与立即生效提示', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-appearance-set-'));
+  tempRoots.push(dir);
+  const file = path.join(dir, 'settings.json');
+  const store = createSettingsStore(file);
+
+  // 1. 默认值：自动同步 DSH 外观 + 背景透明兼容美化插件
+  const def = store.get();
+  assert.deepEqual(def.appearanceConfig, { themeMode: 'sync', transparentBg: true });
+
+  // 2. 局部更新与非法值收敛
+  const afterLight = store.update({ appearanceConfig: { themeMode: 'light' } });
+  assert.deepEqual(afterLight.appearanceConfig, { themeMode: 'light', transparentBg: true });
+  const afterSolid = store.update({ appearanceConfig: { transparentBg: false } });
+  assert.deepEqual(afterSolid.appearanceConfig, { themeMode: 'light', transparentBg: false });
+  const afterBogus = store.update({ appearanceConfig: { themeMode: 'neon-pink', transparentBg: 'yes' } });
+  assert.deepEqual(afterBogus.appearanceConfig, { themeMode: 'sync', transparentBg: true });
+
+  // 3. HTTP 设置接口：保存外观后返回 immediate 立即生效提示
+  const handler = createSettingsHandler(store);
+  const req = {
+    method: 'POST',
+    async *[Symbol.asyncIterator]() {
+      yield JSON.stringify({ appearanceConfig: { themeMode: 'dark', transparentBg: false } });
+    },
+  };
+  let statusCode = 0;
+  let bodyText = '';
+  const res = {
+    setHeader() {},
+    end(chunk) { bodyText += String(chunk || ''); },
+    set statusCode(code) { statusCode = code; },
+    get statusCode() { return statusCode; },
+  };
+  await handler(req, res);
+  assert.equal(statusCode, 200);
+  const payload = JSON.parse(bodyText);
+  assert.deepEqual(payload.values.appearanceConfig, { themeMode: 'dark', transparentBg: false });
+  assert.ok(payload.effectHints.immediate.some((h) => h.includes('外观')), '外观改动应提示立即生效');
+});
+
+test('v3.26 讲义卡外观同步、浅/深色切换、透明/纯色背景与设置页外观分区渲染', async () => {
+  const api = await loadClient();
+  const sampleLesson = {
+    eyebrow: '第 1 章 · 补测讲评',
+    title: '外观同步测试',
+    points: [{ title: '透明适配', text: '外层背景透明，内层卡片半透明。' }],
+  };
+
+  // 1. 默认同步 DSH 浅色 + 透明背景
+  const syncLight = api.resolveAppearance({ themeMode: 'sync', transparentBg: true }, 'light');
+  assert.equal(syncLight.resolvedTheme, 'light');
+  assert.equal(syncLight.surface, 'transparent');
+  assert.equal(syncLight.syncWithHost, true);
+
+  // 2. 同步 DSH 深色 + 透明背景
+  const syncDark = api.resolveAppearance({ themeMode: 'sync', transparentBg: true }, 'dark');
+  assert.equal(syncDark.resolvedTheme, 'dark');
+  assert.equal(syncDark.surface, 'transparent');
+  assert.equal(syncDark.syncWithHost, true);
+
+  // 3. 手动固定浅色/深色 + 关闭透明背景
+  const manualLightSolid = api.resolveAppearance({ themeMode: 'light', transparentBg: false }, 'dark');
+  assert.equal(manualLightSolid.resolvedTheme, 'light');
+  assert.equal(manualLightSolid.surface, 'solid');
+  assert.equal(manualLightSolid.syncWithHost, false);
+
+  // 4. LessonCard 与 LessonFence 正确输出主题/表面属性与完整透明+浅色 CSS
+  const lightTree = JSON.stringify(api.LessonCard({
+    data: sampleLesson,
+    appearance: { themeMode: 'sync', transparentBg: true },
+    hostTheme: 'light',
+  }));
+  assert.ok(lightTree.includes('"data-csl-theme":"light"'));
+  assert.ok(lightTree.includes('"data-csl-surface":"transparent"'));
+  assert.ok(lightTree.includes('"data-csl-sync":"true"'));
+  assert.ok(lightTree.includes('background:transparent'));
+  assert.ok(lightTree.includes('data-csl-theme=\\"light\\"'));
+
+  const solidDarkFence = JSON.stringify(api.LessonFence({
+    streaming: true,
+    appearance: { themeMode: 'dark', transparentBg: false },
+    hostTheme: 'light',
+  }));
+  assert.ok(solidDarkFence.includes('"data-csl-theme":"dark"'));
+  assert.ok(solidDarkFence.includes('"data-csl-surface":"solid"'));
+  assert.ok(solidDarkFence.includes('"data-csl-sync":"false"'));
+
+  // 5. 设置页新增「外观与主题」分区可无错渲染
+  const initialData = {
+    values: createSettingsStore(path.join(os.tmpdir(), 'nonexistent-v326-appearance.json')).get(),
+    meta: { version: '3.26.0', personas: BUILTIN_PERSONAS, styleDimensions: STYLE_DIMENSIONS },
+  };
+  const renderedApp = JSON.stringify(api.LessonSettingsPage({
+    initialSection: 'appearance',
+    initialData,
+    hostTheme: 'light',
+  }));
+  assert.ok(renderedApp.includes('"data-settings-panel":"appearance"'), '应渲染外观与主题分区');
+  assert.ok(renderedApp.includes('data-appearance-settings'), '应包含外观设置卡片');
+  assert.ok(renderedApp.includes('同步 DSH 外观'));
+  assert.ok(renderedApp.includes('讲义背景透明（兼容壁纸与美化插件）'));
+  assert.ok(renderedApp.includes('当前已同步 DSH 外观：浅色模式'));
+
+  // 6. 宿主 ctx.theme 接入与 Wallpaper Engine 主题识别验证
+  const body = await read(ROOT, 'src/client-body.js');
+  const factory = vm.runInNewContext(`${body}\n;createPlugin`, {
+    console, KATEX: katex, parseNumericAnswer, createExperimentKit, normalizeExperiment, experimentTypes,
+  });
+  const reactStub = {
+    createElement: (type, props, ...children) => (typeof type === 'function' ? type({ ...(props || {}), children }) : { type, props: props || {}, children }),
+    useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
+    useRef: (initial) => ({ current: initial }),
+    useEffect: () => {},
+    useMemo: (f) => f(),
+    useCallback: (f) => f,
+    Fragment: 'fragment',
+  };
+  const plugin = factory(() => reactStub);
+  let activeSnapshot = { active: { id: 'wallpaper-glass', colorScheme: 'dark' } };
+  let themeChangeHandler = null;
+  plugin.apply({
+    get(name) {
+      if (name === 'theme') return { getTheme: () => activeSnapshot };
+      return null;
+    },
+    on(event, fn) {
+      if (event === 'theme/change') themeChangeHandler = fn;
+      return () => {};
+    },
+    slots: { inject() {}, register() {} },
+  });
+  assert.equal(plugin.testApi.detectHostTheme(), 'dark', '应识别 Wallpaper Engine 深色玻璃为 dark');
+  assert.equal(plugin.testApi.detectBeautifyActive(), true, '应检测到自定义美化主题插件已接管');
+  activeSnapshot = { active: { id: 'wallpaper-glass-light', colorScheme: 'light' } };
+  assert.equal(plugin.testApi.detectHostTheme(), 'light', '应实时跟随浅色玻璃主题切换为 light');
+  assert.equal(typeof themeChangeHandler, 'function', '应订阅 DSH theme/change 事件');
+});
+
 // ---------------- runner ----------------
 let passed = 0;
 const failures = [];
