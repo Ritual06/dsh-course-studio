@@ -24,6 +24,14 @@ description: 学习模式的教学方法与 enhance-lesson 图解及先思考折
 
 严禁把已知参数、数值、假设或问题目标藏进折叠区里，也严禁在折叠区外泄露最终答案。
 
+## 可视化批改讲评与按错因分级补测（grading / mistakes / stats / progress / continueAction）
+
+无论是首次整章测验还是答完补测，都必须输出完整 `enhance-lesson` 批改卡（禁止纯文字判分）：
+- `grading`：`{percent, score, maxScore, scoreUnit, correct, wrong, total, passed, isRemedial?, summary, items:[{no, label, correct, statusText}]}`；补测批改时设 `isRemedial:true`。
+- `mistakes[]`（首次测验与补测错题均适用）：先原题重现（`no`, `questionNo`, `type`, `scoreText`, `prompt`, `options`, `yourAnswer`, `correctAnswer`），再讲评（`heading`, `severity`, `needsRemedial`, `causeLabel`, `pitfall` 易错点, `explanation`, 必要时嵌入 `visual` 或 `figure`, 可选 `steps`, `remediationNote`）。
+- **错因分级与新题补测**：计算错/打字误触/笔误设为 `severity:"minor", needsRemedial:false`（免补测）；概念不会/混淆/公式不会设为 `severity:"severe", needsRemedial:true`，并在下方 `quiz` 出 1–2 道**全新变式补测题（绝不复用原题或上一轮一模一样的题）**。补测过了就算过了，**严禁要求学员重做原卷错题**。
+- **结章才显示 `stats` 与 `progress`**：只有当本章全部答对、或补测全部通过/仅剩轻微笔误免补测而正式结章（`chapterCompleted:true`）时，才使用 `submit` / `remedial_submit` 返回的 `cumulativeStats` 与 `chaptersProgress` 输出 `stats`、`progress` 和 `continueAction`；存在未通过错题或下方附带补测 `quiz` 时严禁输出 `stats`、`progress` 与 `continueAction`。
+
 ## 选图与字段
 
 每个 visual 含 type、title，可用 lead 提一个观察任务。标签用短语，长解释放在详情或图下。数字写数值，时间、坐标与单位统一。以下是字段速查，按实际题材选用。

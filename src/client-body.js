@@ -864,6 +864,173 @@ function createPlugin(require) {
 .csl-send-msg.is-ok{color:#66d9aa}
 .csl-send-msg.is-warn{color:#f5c27a}
 .csl-send-msg.is-err{color:#ff9ba8}
+
+/* v3.25：无限制填空/文本输入、可视化批改打分、错题原题与图解讲评、进度仪表盘、继续学习按钮与更新提醒 */
+.csl-text-input{appearance:none;width:100%;max-width:none;margin:0;padding:10px 14px;border:1px solid rgba(186,201,211,.28);border-radius:10px;background:rgba(255,255,255,.028);color:#f1ece2;font:inherit;font-size:15.5px;line-height:1.7;outline:none;resize:vertical;min-height:46px;transition:border-color .15s,background .15s}
+.csl-text-input:focus{border-color:var(--csl-a);background:rgba(255,255,255,.045)}
+.csl-text-input::placeholder{color:#88929b}
+
+.csl-update-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 18px;padding:10px 14px;border:1px solid rgba(82,193,214,.35);border-radius:12px;background:linear-gradient(90deg,rgba(45,146,174,.18),rgba(45,146,174,.06));color:#e4f7fb;font-size:13px;line-height:1.55}
+.csl-update-bar-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.csl-update-dot{width:8px;height:8px;border-radius:50%;background:#4fd1b5;box-shadow:0 0 8px rgba(79,209,181,.75);flex:0 0 auto}
+.csl-update-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.csl-update-link{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:#267992;border:1px solid #4eb7cc;color:#f3fcff;font-size:12px;font-weight:600;text-decoration:none}
+.csl-update-link:hover{background:#2e8ba7}
+.csl-update-ghost{appearance:none;padding:3px 9px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:transparent;color:#bcd0db;font:inherit;font-size:11.8px;cursor:pointer}
+.csl-update-ghost:hover{border-color:rgba(255,255,255,.36);color:#fff}
+
+.csl-grade-card,.csl-stats-card,.csl-progress-card{margin:18px 0 0;padding:18px 20px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:linear-gradient(180deg,#20252a 0%,#1a1e22 100%);box-shadow:0 12px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.04)}
+.csl-grade-top{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.csl-ring-wrap{position:relative;width:96px;height:96px;flex:0 0 auto;display:grid;place-items:center}
+.csl-ring-wrap.is-sm{width:82px;height:82px}
+.csl-ring-svg{width:100%;height:100%;transform:rotate(-90deg)}
+.csl-ring-bg{fill:none;stroke:rgba(255,255,255,.1);stroke-width:8}
+.csl-ring-fg{fill:none;stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .45s ease}
+.csl-ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.2}
+.csl-ring-val{font-size:19px;font-weight:750;font-variant-numeric:tabular-nums;color:#f4f8fa}
+.csl-ring-wrap.is-sm .csl-ring-val{font-size:16px}
+.csl-ring-sub{margin-top:2px;font-size:10.5px;color:#99a8b2}
+
+.csl-grade-metrics{flex:1 1 240px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.csl-grade-score-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.csl-grade-badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:650;letter-spacing:.02em;border:1px solid rgba(110,195,232,.32);background:rgba(110,195,232,.12);color:#9ce0f8;margin-left:auto}
+.csl-grade-badge.is-passed{border-color:rgba(70,207,149,.35);background:rgba(70,207,149,.13);color:#6de6b2}
+.csl-grade-badge.is-remedial{border-color:rgba(239,162,76,.35);background:rgba(239,162,76,.12);color:#fbd296}
+.csl-grade-score-label{font-size:12px;color:#98a8b3}
+.csl-grade-score-num{font-size:28px;font-weight:750;color:#f5f8fa;line-height:1.15;font-variant-numeric:tabular-nums}
+.csl-grade-score-max{font-size:14px;color:#98a8b3;font-variant-numeric:tabular-nums}
+.csl-grade-counts{display:flex;gap:28px;flex-wrap:wrap}
+.csl-grade-count{display:flex;flex-direction:column;gap:1px}
+.csl-grade-count b{font-size:21px;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums}
+.csl-grade-count span{font-size:12px;color:#98a8b3}
+.csl-grade-count.is-ok b{color:#46cf95}
+.csl-grade-count.is-err b{color:#f07488}
+.csl-grade-list{margin:16px 0 0;padding:12px 0 0;border-top:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px}
+.csl-grade-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px;font-size:13.8px;line-height:1.5}
+.csl-grade-row-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.csl-grade-mark{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;font-size:11px;font-weight:700;flex:0 0 auto}
+.csl-grade-row.is-ok .csl-grade-mark{background:rgba(70,207,149,.16);color:#4ad499}
+.csl-grade-row.is-ok .csl-grade-row-title{color:#5bd7a1}
+.csl-grade-row.is-err .csl-grade-mark{background:rgba(240,116,136,.16);color:#f47d90}
+.csl-grade-row.is-err .csl-grade-row-title{color:#f58b9c}
+.csl-grade-row-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.csl-grade-status{flex:0 0 auto;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px}
+.csl-grade-row.is-ok .csl-grade-status{color:#4ad499;background:rgba(70,207,149,.11)}
+.csl-grade-row.is-err .csl-grade-status{color:#f47d90;background:rgba(240,116,136,.12)}
+.csl-grade-summary{margin:14px 2px 0;color:#e4eaee;font-size:15px;line-height:1.75;white-space:pre-wrap}
+
+/* 错题原题重现 + 解析 */
+.csl-mistakes{margin:26px 0 0;display:flex;flex-direction:column;gap:26px}
+.csl-mistake-sec-title{margin:0 0 12px;color:#f3f6f8;font-size:20px;font-weight:720;line-height:1.4;letter-spacing:-.01em}
+.csl-orig-card{padding:16px 18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:#1d2125}
+.csl-orig-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.csl-orig-kicker{font-size:11.5px;font-weight:650;letter-spacing:.07em;color:#93a2ad}
+.csl-orig-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.csl-sev-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:650;border:1px solid transparent}
+.csl-sev-badge.is-severe{color:#ff9ba9;background:rgba(240,104,126,.14);border-color:rgba(240,104,126,.34)}
+.csl-sev-badge.is-moderate{color:#f6c276;background:rgba(239,162,76,.14);border-color:rgba(239,162,76,.34)}
+.csl-sev-badge.is-minor{color:#6ee2b2;background:rgba(66,204,146,.13);border-color:rgba(66,204,146,.32)}
+.csl-score-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;color:#ff9ba9;background:rgba(240,104,126,.12)}
+.csl-orig-prompt{margin:0 0 12px;color:#f2f5f7;font-size:15.5px;line-height:1.72;font-weight:550;white-space:pre-wrap}
+.csl-orig-opts{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.csl-orig-opt{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02);font-size:14.2px;line-height:1.6;color:#b8c2ca}
+.csl-orig-opt.is-correct{border-color:rgba(68,205,146,.28);background:rgba(68,205,146,.08);color:#6fe4b2}
+.csl-orig-opt.is-extra{border-color:rgba(240,104,126,.35);background:rgba(240,104,126,.1);color:#ff9ba9}
+.csl-orig-opt.is-missed{border-color:rgba(239,162,76,.35);background:rgba(239,162,76,.09);color:#f8cb86}
+.csl-orig-opt-left{display:flex;align-items:flex-start;gap:7px;min-width:0;flex:1}
+.csl-orig-opt-icon{flex:0 0 auto;font-weight:700;width:16px;text-align:center}
+.csl-orig-opt-tag{flex:0 0 auto;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:650}
+.csl-orig-opt.is-extra .csl-orig-opt-tag{background:rgba(240,104,126,.22);color:#ffc2cb}
+.csl-orig-opt.is-missed .csl-orig-opt-tag{background:rgba(239,162,76,.22);color:#ffe0b0}
+.csl-orig-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+.csl-orig-ans-col{display:flex;flex-direction:column;gap:2px}
+.csl-orig-ans-col span{font-size:11.8px;color:#93a2ad}
+.csl-orig-ans-col strong{font-size:18px;font-weight:750;line-height:1.35;overflow-wrap:anywhere}
+.csl-orig-ans-col.is-yours strong{color:#f47d90}
+.csl-orig-ans-col.is-right strong{color:#4ad499}
+
+.csl-mistake-explain{margin-top:14px}
+.csl-mistake-explain-h{margin:0 0 8px;color:#f2f5f7;font-size:17.5px;font-weight:700;line-height:1.45}
+.csl-pitfall{margin:0 0 12px;padding:10px 13px;border-left:3px solid #f07488;border-radius:0 10px 10px 0;background:rgba(240,116,136,.1);color:#ffd6dc;font-size:14.6px;line-height:1.7}
+.csl-pitfall b{color:#ff9ba9;margin-right:4px}
+.csl-mistake-body{margin:0;color:#e4eaee;font-size:15.2px;line-height:1.78;white-space:pre-wrap}
+.csl-remedial-bar{margin-top:12px;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);display:flex;align-items:flex-start;gap:8px;font-size:13.5px;line-height:1.65;color:#dbe4ea}
+.csl-remedial-bar.is-required{border-color:rgba(239,162,76,.35);background:rgba(239,162,76,.08);color:#fce3bd}
+.csl-remedial-bar.is-skipped{border-color:rgba(70,207,149,.3);background:rgba(70,207,149,.07);color:#c7f3df}
+
+/* 累计学习成绩与趋势折线图 */
+.csl-dash-title{margin:28px 0 10px;color:#f3f6f8;font-size:20px;font-weight:720;line-height:1.4}
+.csl-stats-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.csl-stats-kpi{display:flex;flex-direction:column;gap:2px}
+.csl-stats-kpi-label{font-size:12px;color:#99a8b3}
+.csl-stats-kpi-val{font-size:28px;font-weight:760;line-height:1.2;font-variant-numeric:tabular-nums;color:#f4f7f9}
+.csl-stats-kpi.is-accent .csl-stats-kpi-val{color:#48d197}
+.csl-stats-kpi-sub{font-size:12.2px;color:#9aa8b3;font-variant-numeric:tabular-nums}
+.csl-stats-kpi-delta{font-size:11.8px;color:#48d197;font-weight:600}
+.csl-trend-box{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+.csl-trend-title{font-size:12.5px;color:#a8b6c0;font-weight:600;margin-bottom:8px}
+.csl-trend-svg{display:block;width:100%;height:auto;overflow:visible}
+.csl-stats-rows{margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:7px}
+.csl-stats-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13.6px}
+.csl-stats-row-label{color:#a8b5be}
+.csl-stats-row-val{font-weight:650;color:#eef3f6;font-variant-numeric:tabular-nums}
+.csl-stats-row-val.is-ok{color:#48d197}
+.csl-stats-row-val.is-warn{color:#f3b562}
+.csl-stats-row-val.is-err{color:#f47d90}
+.csl-stats-row-val.is-accent{color:#6ec3e8}
+
+/* 章节与全课程学习进度 */
+.csl-prog-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.csl-prog-head-copy{flex:1 1 200px;min-width:0}
+.csl-prog-ch-title{margin:0;font-size:19px;font-weight:720;color:#f3f7f9;line-height:1.38}
+.csl-prog-ch-sub{margin:4px 0 0;font-size:12.8px;color:#9aa8b3}
+.csl-prog-units{margin:16px 0 0;padding:12px 0 0;border-top:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:9px}
+.csl-prog-unit{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.csl-prog-unit-left{display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1}
+.csl-prog-dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:0 0 auto;background:#596670}
+.csl-prog-unit.is-passed .csl-prog-dot{background:#48d197;box-shadow:0 0 8px rgba(72,209,151,.45)}
+.csl-prog-unit.is-review .csl-prog-dot{background:#efa24c;box-shadow:0 0 8px rgba(239,162,76,.4)}
+.csl-prog-unit.is-next .csl-prog-dot,.csl-prog-unit.is-current .csl-prog-dot{background:#52b8e8;box-shadow:0 0 8px rgba(82,184,232,.45)}
+.csl-prog-unit-name{font-size:14px;font-weight:600;color:#edf2f5;line-height:1.45}
+.csl-prog-unit-meta{font-size:11.8px;color:#8f9ea9}
+.csl-prog-unit-status{flex:0 0 auto;font-size:12px;font-weight:600;color:#93a2ad}
+.csl-prog-unit.is-passed .csl-prog-unit-status{color:#48d197}
+.csl-prog-unit.is-review .csl-prog-unit-status{color:#f3b562}
+.csl-prog-unit.is-next .csl-prog-unit-status,.csl-prog-unit.is-current .csl-prog-unit-status{color:#6ec3e8}
+
+.csl-course-prog{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+.csl-course-prog-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.csl-course-prog-title{font-size:15px;font-weight:700;color:#f1f5f8}
+.csl-course-prog-sub{font-size:12px;color:#95a4af;margin-left:8px;font-weight:400}
+.csl-course-prog-pct{font-size:18px;font-weight:750;color:#5fd0de;font-variant-numeric:tabular-nums}
+.csl-course-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+.csl-course-bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#3ec9a7 0%,#4cb4e7 100%);transition:width .4s ease}
+.csl-course-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;margin-top:14px}
+.csl-course-metrics.is-cols-1{grid-template-columns:minmax(0,1fr)}
+.csl-course-metrics.is-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.csl-course-metric{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.025)}
+.csl-course-metric b{font-size:19px;font-weight:740;line-height:1.3;color:#f2f6f9;font-variant-numeric:tabular-nums;overflow-wrap:break-word;word-break:keep-all}
+.csl-course-metric.is-compact b{font-size:14.5px;font-weight:650;line-height:1.45}
+.csl-course-metric span{font-size:12px;line-height:1.4;color:#92a1ac;overflow-wrap:break-word}
+.csl-prog-foot{margin:12px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.06);font-size:12px;color:#8e9ca6}
+
+/* 继续学习一键操作条 */
+.csl-actions-bar{margin:22px 0 0;padding:16px 18px;border:1px solid rgba(82,193,214,.28);border-radius:14px;background:linear-gradient(135deg,rgba(45,146,174,.14),rgba(28,35,41,.72));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.csl-actions-copy{flex:1 1 200px;min-width:0}
+.csl-actions-copy strong{display:block;font-size:14.5px;font-weight:650;color:#eff7fa}
+.csl-actions-copy span{display:block;margin-top:2px;font-size:12.5px;color:#a5b7c2}
+.csl-actions-btns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.csl-continue-btn{appearance:none;display:inline-flex;align-items:center;gap:7px;padding:10px 22px;border:1px solid #4cc2d6;border-radius:999px;background:linear-gradient(135deg,#257c94 0%,#2d96ae 100%);color:#f7fdff;font:inherit;font-size:14.5px;font-weight:650;cursor:pointer;box-shadow:0 8px 20px rgba(24,104,126,.32);transition:transform .14s,background .14s,box-shadow .14s}
+.csl-continue-btn:hover:not(:disabled){background:linear-gradient(135deg,#2c8da8 0%,#35a9c4 100%);transform:translateY(-1px);box-shadow:0 10px 24px rgba(24,104,126,.42)}
+.csl-continue-btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.csl-continue-btn.is-sent{background:#216c53;border-color:#44b98d;box-shadow:none}
+.csl-action-secondary{appearance:none;padding:8px 14px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(255,255,255,.04);color:#dce6ec;font:inherit;font-size:13px;font-weight:550;cursor:pointer;transition:background .14s,border-color .14s}
+.csl-action-secondary:hover:not(:disabled){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35);color:#fff}
+.csl-action-secondary:disabled{opacity:.48;cursor:not-allowed}
+@media (max-width:600px){
+  .csl-orig-compare,.csl-stats-kpis{grid-template-columns:minmax(0,1fr)}
+  .csl-course-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 `;
 
   const PALETTES = {
@@ -879,7 +1046,7 @@ function createPlugin(require) {
     { label: '暗部', input: 28 },
     { label: '深影', input: 6 },
   ];
-  const TYPE_LABEL = { single: '单选', multiple: '多选', multi: '多选', number: '计算', numeric: '计算', text: '简答' };
+  const TYPE_LABEL = { single: '单选', multiple: '多选', multi: '多选', number: '计算', numeric: '计算', text: '填空 / 简答', blank: '填空 / 简答', fill: '填空 / 简答' };
 
   // KaTeX 由 build-client.mjs 打进 client.js；源码直跑（单测）时优雅回退成等宽文本。
   function cleanMathSource(raw) {
@@ -1266,14 +1433,16 @@ function createPlugin(require) {
     );
   }
 
-  function quizDraft(questions, answers, images = [], extraNote = '') {
+  function quizDraft(questions, answers, images = [], extraNote = '', options = {}) {
     const safeImages = Array.isArray(images) ? images : [];
+    const isRemedial = Boolean(options && options.isRemedial);
     const normalized = questions.map((q, index) => {
       const value = answers[q.key];
       const filled = Array.isArray(value) ? value.length > 0 : isFilled(value);
-      const invalid = q.type === 'number' && filled && parseNumericAnswer(value) == null;
+      // 填空题与打字计算题不做“仅限纯数字”的硬性输入拦截：允许自由输入单位（如 10ms）、文字、公式或「不会」。
+      const invalid = false;
       const coveredByImage = safeImages.some((img) => img && (img.questionTarget === 'all' || Number(img.questionTarget) === index + 1));
-      return { ...q, index, value, invalid, answered: filled && !invalid, coveredByImage };
+      return { ...q, index, value, invalid, answered: filled, coveredByImage };
     });
     const pending = normalized.filter(q => !q.answered).map(q => q.index + 1);
     const uncoveredPending = normalized.filter(q => !q.answered && !q.coveredByImage).map(q => q.index + 1);
@@ -1281,21 +1450,20 @@ function createPlugin(require) {
       '第' + (q.index + 1) + '题：' + (Array.isArray(q.value) ? q.value.join('') : String(q.value).trim())
     );
     const answerText = textParts.join('；');
-    const hasInvalid = normalized.some(q => q.invalid);
     const hasImages = safeImages.length > 0;
     const note = String(extraNote || '').trim();
     const messageLines = [];
-    if (answerText) messageLines.push('我的答题卡答案：' + answerText);
+    if (answerText) messageLines.push((isRemedial ? '我的补测答题卡答案：' : '我的答题卡答案：') + answerText);
     if (hasImages) {
       const mapping = safeImages.map((img, i) => {
         const targetLabel = img.questionTarget === 'all' || !img.questionTarget ? '全部/综合题目' : '第 ' + img.questionTarget + ' 题';
         return '图' + (i + 1) + '（' + targetLabel + (img.name ? ' · ' + img.name : '') + '）';
       }).join('、');
-      messageLines.push('附手写解答图片 ' + safeImages.length + ' 张：' + mapping + '。请结合图片中的解题步骤批改并分析错因。');
+      messageLines.push('附' + (isRemedial ? '补测' : '') + '手写解答图片 ' + safeImages.length + ' 张：' + mapping + '。请结合图片中的解题步骤批改并分析错因。');
     }
     if (note) messageLines.push('补充说明：' + note);
     const sendText = messageLines.join('\n');
-    const canSend = !hasInvalid && (Boolean(answerText) || hasImages);
+    const canSend = Boolean(answerText) || hasImages;
     return {
       normalized,
       pending,
@@ -1303,7 +1471,7 @@ function createPlugin(require) {
       answerText,
       sendText,
       hasImages,
-      canCopy: Boolean(answerText) && !hasInvalid,
+      canCopy: Boolean(answerText),
       canSend,
     };
   }
@@ -1430,7 +1598,8 @@ function createPlugin(require) {
       }
     }
 
-    const { normalized, pending, uncoveredPending, answerText, sendText, hasImages, canCopy, canSend } = quizDraft(questions, answers, images, extraNote);
+    const isRemedialQuiz = Boolean(props.isRemedial || quiz.isRemedial || quiz.mode === 'remedial' || /补测/.test(String(quiz.title || '')));
+    const { normalized, pending, uncoveredPending, answerText, sendText, hasImages, canCopy, canSend } = quizDraft(questions, answers, images, extraNote, { isRemedial: isRemedialQuiz });
     const done = normalized.length - pending.length;
     const intro = normalized.length === 1 && String(quiz.prompt || '').trim() === String(normalized[0].prompt || '').trim() ? '' : quiz.prompt;
     const isSending = sendState.status === 'sending';
@@ -1494,13 +1663,11 @@ function createPlugin(require) {
           ? '修改并重新发送'
           : sendState.status === 'error'
             ? '重试发送答案'
-            : normalized.some(q => q.invalid)
-              ? '请先修正数值'
-              : uncoveredPending.length
-                ? (hasImages ? '发送图片与已答题目' : '发送部分答案')
-                : hasImages
-                  ? '一键发送答案与手写图'
-                  : '一键发送答案';
+            : uncoveredPending.length
+              ? (hasImages ? '发送图片与已答题目' : '发送部分答案')
+              : hasImages
+                ? '一键发送答案与手写图'
+                : '一键发送答案';
 
     return h('section', { className: 'csl-quiz', 'aria-label': quiz.title || '随堂检验', onPaste: handlePaste },
       h('div', { className: 'csl-quiz-head' },
@@ -1510,15 +1677,30 @@ function createPlugin(require) {
           intro ? h('p', { className: 'csl-quiz-prompt' }, renderRich(intro, 'quiz-intro')) : null)),
       h('div', { className: 'csl-questions' }, normalized.map(q => {
         const multiple = q.type === 'multiple';
-        const number = q.type === 'number';
+        const isNumber = q.type === 'number';
+        const isText = q.type === 'text' || (!Array.isArray(q.options) || !q.options.length);
         return h('div', { key: q.key, className: 'csl-question' },
           h('div', { className: 'csl-question-meta' },
             h('span', { className: 'csl-qno' }, String(q.index + 1)),
-            h('span', { className: 'csl-qtype' }, TYPE_LABEL[q.type] || '单选'),
+            h('span', { className: 'csl-qtype' }, TYPE_LABEL[q.type] || (isText ? '填空 / 简答' : '单选')),
             q.coveredByImage && !q.answered ? h('span', { className: 'csl-qtype', style: { color: '#7dd4e4' } }, '· 已附手写图') : null),
           h('p', { className: 'csl-qprompt' }, renderRich(q.prompt, 'q' + q.index)),
-          number ? h('div', null, h('input', { className: 'csl-num-input', 'aria-invalid': q.invalid, type: 'text', inputMode: 'decimal', placeholder: q.placeholder || '输入你的数值（也可在下方直接上传手写过程图）', 'aria-label': '第' + (q.index + 1) + '题作答', value: q.value == null ? '' : q.value, onChange: event => setNumber(q, event.target.value) }),
-            q.invalid ? h('div', { role: 'status', style: { color: 'var(--csl-a)', fontSize: '13px' } }, '请输入一个有效数字，例如 7.32 或 1,000。') : null) :
+          isNumber ? h('div', null, h('input', {
+            className: 'csl-num-input',
+            type: 'text',
+            placeholder: q.placeholder || '输入答案（支持数值、单位如 10ms、文字或「不会」，也可上传手写图）',
+            'aria-label': '第' + (q.index + 1) + '题作答',
+            value: q.value == null ? '' : q.value,
+            onChange: event => setNumber(q, event.target.value),
+          })) :
+          isText ? h('div', null, h('textarea', {
+            className: 'csl-text-input',
+            rows: 2,
+            placeholder: q.placeholder || '输入你的文字、公式或填空回答（支持任意文本或「不会」）',
+            'aria-label': '第' + (q.index + 1) + '题作答',
+            value: q.value == null ? '' : q.value,
+            onChange: event => setNumber(q, event.target.value),
+          })) :
           h('div', { className: 'csl-options', role: multiple ? 'group' : 'radiogroup', 'aria-label': '第' + (q.index + 1) + '题选项' }, (q.options || []).map((option, oi) => {
             const key = typeof option === 'object' && option ? option.key || option.label || String.fromCharCode(65 + oi) : String.fromCharCode(65 + oi);
             const rawText = typeof option === 'object' && option ? (option.text || option.label || '') : String(option);
@@ -3378,6 +3560,601 @@ function createPlugin(require) {
             h('p', { className: 'csl-ch-answer' }, renderRich(ch.answer, prefix + '-ans')))) : null));
   }
 
+  // ==================== v3.25 可视化批改、错题重现与图解、进度仪表盘、继续学习与更新提醒 ====================
+
+  const UPDATE_STATE = { loaded: false, promise: null, data: null };
+  function getClientVersion() {
+    return typeof PKG_VERSION === 'string' && PKG_VERSION ? PKG_VERSION : '3.25.0';
+  }
+  function fetchUpdateStatus(force = false) {
+    if (typeof fetch !== 'function') return Promise.resolve(null);
+    if (!force && UPDATE_STATE.loaded) return Promise.resolve(UPDATE_STATE.data);
+    if (!force && UPDATE_STATE.promise) return UPDATE_STATE.promise;
+    const url = force ? '/course-studio/api/update-check?force=1' : '/course-studio/api/update-check';
+    const req = fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+      .then((r) => (r && r.ok ? r.json() : null))
+      .then((data) => {
+        UPDATE_STATE.loaded = true;
+        UPDATE_STATE.data = data;
+        UPDATE_STATE.promise = null;
+        return data;
+      })
+      .catch(() => {
+        UPDATE_STATE.promise = null;
+        return null;
+      });
+    if (!force) UPDATE_STATE.promise = req;
+    return req;
+  }
+
+  function UpdateNoticeBanner(props) {
+    const [info, setInfo] = useState(props && props.initialInfo ? props.initialInfo : (UPDATE_STATE.loaded ? UPDATE_STATE.data : null));
+    const [hidden, setHidden] = useState(false);
+
+    useEffect(() => {
+      if (props && props.initialInfo) return;
+      let alive = true;
+      fetchUpdateStatus(false).then((data) => {
+        if (alive && data) setInfo(data);
+      });
+      return () => { alive = false; };
+    }, []);
+
+    if (hidden || !info || !info.shouldNotify || !info.hasUpdate || !info.latestVersion) return null;
+
+    const persistPatch = (patch) => {
+      setHidden(true);
+      if (UPDATE_STATE.data) UPDATE_STATE.data = Object.assign({}, UPDATE_STATE.data, { shouldNotify: false });
+      if (typeof fetch !== 'function') return;
+      fetch('/course-studio/api/settings', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      }).catch(() => {});
+    };
+
+    return h('div', { className: 'csl-update-bar', role: 'status', 'data-update-banner': 'true' },
+      h('div', { className: 'csl-update-bar-left' },
+        h('span', { className: 'csl-update-dot', 'aria-hidden': true }),
+        h('strong', null, '发现插件新版本 v' + info.latestVersion),
+        h('span', null, '（当前 v' + (info.currentVersion || getClientVersion()) + '）')),
+      h('div', { className: 'csl-update-actions' },
+        h('a', {
+          className: 'csl-update-link',
+          href: info.releaseUrl || info.repoUrl || 'https://github.com/Ritual06/dsh-course-studio',
+          target: '_blank',
+          rel: 'noopener noreferrer',
+        }, '查看更新 ↗'),
+        h('button', {
+          type: 'button',
+          className: 'csl-update-ghost',
+          onClick: () => persistPatch({ updateConfig: { dismissedVersion: info.latestVersion } }),
+        }, '忽略此版本'),
+        h('button', {
+          type: 'button',
+          className: 'csl-update-ghost',
+          onClick: () => persistPatch({ updateConfig: { notifyOnNewVersion: false } }),
+        }, '关闭提醒')));
+  }
+
+  function ProgressRing({ percent, label, small = false, color }) {
+    const pct = Math.max(0, Math.min(100, Number.isFinite(Number(percent)) ? Number(percent) : 0));
+    const r = 38;
+    const c = 2 * Math.PI * r;
+    const offset = c * (1 - pct / 100);
+    const stroke = color || (pct >= 80 ? '#45cf95' : pct >= 60 ? '#efa24c' : '#f07488');
+    const display = Number.isInteger(pct) ? pct + '%' : pct.toFixed(1) + '%';
+    return h('div', { className: 'csl-ring-wrap' + (small ? ' is-sm' : ''), role: 'img', 'aria-label': (label || '进度') + ' ' + display },
+      h('svg', { className: 'csl-ring-svg', viewBox: '0 0 96 96' },
+        h('circle', { className: 'csl-ring-bg', cx: 48, cy: 48, r }),
+        h('circle', { className: 'csl-ring-fg', cx: 48, cy: 48, r, stroke, strokeDasharray: c.toFixed(2), strokeDashoffset: offset.toFixed(2) })),
+      h('div', { className: 'csl-ring-center' },
+        h('span', { className: 'csl-ring-val', style: { color: stroke } }, display),
+        label ? h('span', { className: 'csl-ring-sub' }, label) : null));
+  }
+
+  function normalizeGrading(raw, context = {}) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const rawItems = Array.isArray(raw.items) ? raw.items : (Array.isArray(raw.questions) ? raw.questions : []);
+    const items = rawItems.slice(0, 30).map((item, idx) => {
+      if (!item || typeof item !== 'object') return null;
+      const correct = item.correct === true || item.status === 'correct' || item.status === 'passed';
+      return {
+        no: item.no != null ? String(item.no) : String(idx + 1),
+        label: cleanText(item.label || item.title || item.topic || item.prompt || ('第 ' + (idx + 1) + ' 题'), 80),
+        correct,
+        statusText: cleanText(item.statusText || (correct ? '正确' : '错误'), 24),
+      };
+    }).filter(Boolean);
+    const total = finiteNumber(raw.total) > 0 ? Math.round(Number(raw.total)) : (items.length || 0);
+    const correct = finiteNumber(raw.correct) >= 0 ? Math.round(Number(raw.correct)) : items.filter((x) => x.correct).length;
+    const wrong = finiteNumber(raw.wrong) >= 0 ? Math.round(Number(raw.wrong)) : Math.max(0, total - correct);
+    const pctNum = finiteNumber(raw.percent != null ? raw.percent : raw.accuracy);
+    const percent = Number.isFinite(pctNum) ? Math.max(0, Math.min(100, pctNum)) : (total > 0 ? Math.round((correct / total) * 1000) / 10 : 0);
+    const score = finiteNumber(raw.score);
+    const maxScore = finiteNumber(raw.maxScore != null ? raw.maxScore : raw.fullScore);
+    const hasScore = Number.isFinite(score) && Number.isFinite(maxScore) && maxScore > 0;
+    if (!total && !hasScore && !items.length) return null;
+    const passed = typeof raw.passed === 'boolean' ? raw.passed : (wrong === 0 && correct > 0);
+    const isRemedial = raw.isRemedial === true
+      || String(raw.mode || raw.roundType || '').toLowerCase() === 'remedial'
+      || /补测/.test(String(raw.title || raw.label || context.eyebrow || context.title || ''));
+    return {
+      percent,
+      score: hasScore ? score : correct,
+      maxScore: hasScore ? maxScore : total,
+      scoreUnit: cleanText(raw.scoreUnit || (hasScore ? '分' : '题'), 8),
+      correct,
+      wrong,
+      total: total || (correct + wrong),
+      passed,
+      isRemedial,
+      rateLabel: cleanText(raw.rateLabel || (isRemedial ? '补测正确率' : '本轮正确率'), 20),
+      scoreLabel: cleanText(raw.scoreLabel || (isRemedial ? '补测得分' : '本轮得分'), 20),
+      badgeText: cleanText(raw.badgeText || (isRemedial ? (passed ? '补测已通过' : '补测批改') : (passed ? '本轮全对' : '')), 24),
+      summary: String(raw.summary || raw.comment || '').trim().slice(0, 800),
+      items,
+    };
+  }
+
+  function GradingSummaryCard(props) {
+    const g = props.grading;
+    if (!g) return null;
+    return h('section', { className: 'csl-grade-card', 'data-grading-card': 'true', 'data-grading-mode': g.isRemedial ? 'remedial' : 'quiz', 'aria-label': g.isRemedial ? '补测批改打分总览' : '测验批改打分总览' },
+      h('div', { className: 'csl-grade-top' },
+        h(ProgressRing, { percent: g.percent, label: g.rateLabel }),
+        h('div', { className: 'csl-grade-metrics' },
+          h('div', { className: 'csl-grade-score-row' },
+            h('span', { className: 'csl-grade-score-label' }, g.scoreLabel),
+            h('strong', { className: 'csl-grade-score-num' }, String(g.score)),
+            h('span', { className: 'csl-grade-score-max' }, '/ ' + g.maxScore + g.scoreUnit),
+            g.badgeText ? h('span', { className: 'csl-grade-badge ' + (g.passed ? 'is-passed' : (g.isRemedial ? 'is-remedial' : '')) }, g.badgeText) : null),
+          h('div', { className: 'csl-grade-counts' },
+            h('div', { className: 'csl-grade-count is-ok' }, h('b', null, g.correct + ' 题'), h('span', null, '正确')),
+            h('div', { className: 'csl-grade-count is-err' }, h('b', null, g.wrong + ' 题'), h('span', null, '错误'))))),
+      g.items.length ? h('div', { className: 'csl-grade-list' }, g.items.map((item, idx) =>
+        h('div', { key: idx, className: 'csl-grade-row ' + (item.correct ? 'is-ok' : 'is-err') },
+          h('div', { className: 'csl-grade-row-left' },
+            h('span', { className: 'csl-grade-mark', 'aria-hidden': true }, item.correct ? '✓' : '✕'),
+            h('span', { className: 'csl-grade-row-title' }, item.no + '. ' + item.label)),
+          h('span', { className: 'csl-grade-status' }, item.statusText)))) : null,
+      g.summary ? h('p', { className: 'csl-grade-summary' }, renderRich(g.summary, 'gradesum')) : null);
+  }
+
+  function extractChoiceLetters(raw) {
+    const text = String(raw == null ? '' : raw).toUpperCase();
+    const set = new Set();
+    if (/^[A-H,\s、;；]+$/.test(text.trim())) {
+      const matches = text.match(/[A-H]/g) || [];
+      for (const m of matches) set.add(m);
+      return set;
+    }
+    const lead = text.match(/(?:^|[\s；;、,])([A-H])(?=[.\s、:：]|$)/g) || [];
+    for (const m of lead) {
+      const letter = m.match(/[A-H]/);
+      if (letter) set.add(letter[0]);
+    }
+    return set;
+  }
+
+  function normalizeMistakes(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (let i = 0; i < Math.min(raw.length, 15); i++) {
+      const m = raw[i];
+      if (!m || typeof m !== 'object') continue;
+      const prompt = String(m.prompt || m.question || '').trim();
+      const explanation = String(m.explanation || m.analysis || m.text || '').trim();
+      if (!prompt && !explanation) continue;
+      const yourAnswer = m.yourAnswer != null ? String(m.yourAnswer).trim() : '';
+      const correctAnswer = m.correctAnswer != null ? String(m.correctAnswer).trim() : '';
+      const yourLetters = extractChoiceLetters(yourAnswer);
+      const rightLetters = extractChoiceLetters(correctAnswer);
+      const rawOpts = Array.isArray(m.options) ? m.options : [];
+      const options = rawOpts.slice(0, 10).map((opt, oi) => {
+        const key = (typeof opt === 'object' && opt && opt.key)
+          ? String(opt.key).trim().toUpperCase()
+          : String.fromCharCode(65 + oi);
+        const rawText = typeof opt === 'object' && opt ? String(opt.text || opt.label || '') : String(opt || '');
+        const text = rawText.replace(/^[A-H][.、:：]\s*/, '').trim();
+        let state = typeof opt === 'object' && opt && ['correct', 'extra', 'wrong', 'missed', 'neutral'].includes(opt.state) ? opt.state : '';
+        let tag = typeof opt === 'object' && opt ? cleanText(opt.tag, 16) : '';
+        if (!state) {
+          const isRight = rightLetters.has(key);
+          const isPicked = yourLetters.has(key);
+          if (isRight && isPicked) state = 'correct';
+          else if (isRight && !isPicked) { state = 'missed'; tag = tag || '漏选'; }
+          else if (!isRight && isPicked) { state = 'extra'; tag = tag || (rightLetters.size > 1 ? '多选' : '错选'); }
+          else state = 'neutral';
+        }
+        if (state === 'wrong') state = 'extra';
+        return { key, text, state, tag };
+      });
+      const sevRaw = String(m.severity || '').toLowerCase();
+      const severity = ['minor', 'moderate', 'severe'].includes(sevRaw)
+        ? sevRaw
+        : (m.needsRemedial === true ? 'severe' : m.needsRemedial === false ? 'minor' : 'moderate');
+      const needsRemedial = typeof m.needsRemedial === 'boolean' ? m.needsRemedial : severity === 'severe';
+      const defaultSevLabel = severity === 'severe'
+        ? '核心薄弱 · 需补测'
+        : severity === 'minor'
+          ? '轻微失误 · 免补测'
+          : (needsRemedial ? '反复出错 · 需补测' : '审题/边界 · 巩固');
+      const rawSteps = Array.isArray(m.steps) ? m.steps : [];
+      const steps = rawSteps.map((s) => (typeof s === 'string'
+        ? { text: s.trim(), math: '' }
+        : { text: String((s && (s.text || s.label)) || '').trim(), math: String((s && s.math) || '').trim() })).filter((s) => s.text || s.math);
+      out.push({
+        no: cleanText(m.no || String(i + 1).padStart(2, '0'), 8),
+        questionNo: m.questionNo != null ? String(m.questionNo) : String(i + 1),
+        type: cleanText(m.type || '', 16),
+        scoreText: cleanText(m.scoreText || m.score || '', 24),
+        prompt,
+        options,
+        yourAnswer,
+        correctAnswer,
+        heading: cleanText(m.heading || m.explainTitle || ('第 ' + (m.questionNo != null ? m.questionNo : (i + 1)) + ' 题错因解析'), 90),
+        severity,
+        severityLabel: cleanText(m.severityLabel || defaultSevLabel, 32),
+        needsRemedial,
+        causeLabel: cleanText(m.causeLabel || '', 32),
+        pitfall: String(m.pitfall || m.trap || '').trim().slice(0, 400),
+        explanation,
+        visual: normalizeVisual(m.visual),
+        figure: normalizeFigure(m.figure),
+        steps,
+        remediationNote: String(m.remediationNote || m.remedialNote || '').trim().slice(0, 300),
+      });
+    }
+    return out;
+  }
+
+  function MistakeReviewList(props) {
+    const mistakes = Array.isArray(props.mistakes) ? props.mistakes : [];
+    const isRemedial = Boolean(props.isRemedial);
+    if (!mistakes.length) return null;
+    return h('div', { className: 'csl-mistakes', 'data-mistakes-section': 'true' }, mistakes.map((m, idx) =>
+      h('section', { key: idx, className: 'csl-mistake', 'data-mistake-severity': m.severity },
+        h('h2', { className: 'csl-mistake-sec-title' }, m.no + ' / ' + (isRemedial ? '补测错题解析' : '错题解析')),
+        h('div', { className: 'csl-orig-card', 'data-mistake-original': 'true' },
+          h('div', { className: 'csl-orig-head' },
+            h('span', { className: 'csl-orig-kicker' }, isRemedial ? ('补测原题 · QUESTION ' + String(m.questionNo).padStart(2, '0')) : ('原题 · QUESTION ' + String(m.questionNo).padStart(2, '0'))),
+            h('div', { className: 'csl-orig-badges' },
+              m.causeLabel ? h('span', { className: 'csl-sev-badge is-' + m.severity }, m.causeLabel) : null,
+              h('span', { className: 'csl-sev-badge is-' + m.severity }, m.severityLabel),
+              (m.type || m.scoreText) ? h('span', { className: 'csl-score-pill' }, [m.type, m.scoreText].filter(Boolean).join(' · ')) : null)),
+          m.prompt ? h('p', { className: 'csl-orig-prompt' }, renderRich(m.prompt, 'mprompt-' + idx)) : null,
+          m.options.length ? h('div', { className: 'csl-orig-opts' }, m.options.map((opt, oi) => {
+            const icon = opt.state === 'correct' ? '✓' : opt.state === 'extra' ? '✕' : opt.state === 'missed' ? '!' : '○';
+            return h('div', { key: oi, className: 'csl-orig-opt is-' + opt.state },
+              h('div', { className: 'csl-orig-opt-left' },
+                h('span', { className: 'csl-orig-opt-icon', 'aria-hidden': true }, icon),
+                h('span', null, opt.key + '. ', renderRich(opt.text, 'mopt-' + idx + '-' + oi))),
+              opt.tag ? h('span', { className: 'csl-orig-opt-tag' }, opt.tag) : null);
+          })) : null,
+          (m.yourAnswer || m.correctAnswer) ? h('div', { className: 'csl-orig-compare' },
+            h('div', { className: 'csl-orig-ans-col is-yours' },
+              h('span', null, '你的答案'),
+              h('strong', null, m.yourAnswer || '未作答')),
+            h('div', { className: 'csl-orig-ans-col is-right' },
+              h('span', null, '正确答案'),
+              h('strong', null, m.correctAnswer || '—'))) : null),
+        h('div', { className: 'csl-mistake-explain' },
+          h('h3', { className: 'csl-mistake-explain-h' }, renderRich(m.heading, 'mhead-' + idx)),
+          m.pitfall ? h('div', { className: 'csl-pitfall', 'data-mistake-pitfall': 'true' },
+            h('b', null, '易错点：'),
+            renderRich(m.pitfall, 'mpit-' + idx)) : null,
+          m.explanation ? h('p', { className: 'csl-mistake-body' }, renderRich(m.explanation, 'mexp-' + idx)) : null,
+          m.visual ? h(ZoomFrame, { visual: m.visual }) : null,
+          m.figure ? h(Figure, { figure: m.figure }) : null,
+          m.steps.length ? h('ol', { className: 'csl-steps' }, m.steps.map((step, si) =>
+            h('li', { key: si, className: 'csl-step' },
+              h('span', { className: 'csl-step-no', 'aria-hidden': true }, String(si + 1)),
+              h('span', { className: 'csl-step-copy' },
+                step.text ? h('span', { className: 'csl-step-text' }, renderRich(step.text, 'mstep-' + idx + '-' + si)) : null,
+                step.math ? h(MathBlock, { source: step.math, className: 'csl-step-math' }) : null)))) : null,
+          m.remediationNote ? h('div', {
+            className: 'csl-remedial-bar ' + (m.needsRemedial ? 'is-required' : 'is-skipped'),
+            'data-remedial-decision': m.needsRemedial ? 'required' : 'skipped',
+          }, h('span', { 'aria-hidden': true }, m.needsRemedial ? '🎯' : '✓'),
+          h('span', null, renderRich(m.remediationNote, 'mrem-' + idx))) : null))));
+  }
+
+  function normalizeStats(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const cumulativeRate = finiteNumber(raw.cumulativeRate != null ? raw.cumulativeRate : raw.cumulativeAccuracy);
+    const firstRate = finiteNumber(raw.firstRate != null ? raw.firstRate : raw.firstCorrectRate);
+    const trend = (Array.isArray(raw.trend) ? raw.trend : (Array.isArray(raw.recentTrend) ? raw.recentTrend : []))
+      .slice(-10)
+      .map((pt, i) => {
+        if (!pt || typeof pt !== 'object') return null;
+        const val = finiteNumber(pt.percent != null ? pt.percent : pt.value);
+        if (!Number.isFinite(val)) return null;
+        return {
+          label: cleanText(pt.label || pt.chapterTitle || ('第' + (i + 1) + '轮'), 16),
+          percent: Math.max(0, Math.min(100, val)),
+        };
+      })
+      .filter(Boolean);
+    const rows = (Array.isArray(raw.rows) ? raw.rows : []).slice(0, 8).map((r) => {
+      if (typeof r === 'string') {
+        const text = cleanText(r, 80);
+        if (!text) return null;
+        const m = text.match(/^([^：:]+)[：:]\s*(.+)$/);
+        if (m) {
+          const label = cleanText(m[1], 40);
+          const value = cleanText(m[2], 40);
+          const tone = /100%|^0\s*[个项题]?$/.test(value) ? 'ok' : '';
+          return { label, value, tone };
+        }
+        return { label: text, value: '', tone: '' };
+      }
+      if (!r || typeof r !== 'object') return null;
+      const label = cleanText(r.label || r.title || r.name, 40);
+      const value = cleanText(r.value, 40);
+      if (!label && !value) return null;
+      const tone = ['ok', 'warn', 'err', 'accent'].includes(r.tone) ? r.tone : '';
+      return { label, value, tone };
+    }).filter(Boolean);
+    if (!Number.isFinite(cumulativeRate) && !Number.isFinite(firstRate) && !trend.length && !rows.length) return null;
+    return {
+      title: cleanText(raw.title || '累计学习成绩', 40),
+      cumulativeRate: Number.isFinite(cumulativeRate) ? Math.max(0, Math.min(100, cumulativeRate)) : null,
+      cumulativeDetail: cleanText(raw.cumulativeDetail || '', 40),
+      cumulativeDelta: cleanText(raw.cumulativeDelta || '', 40),
+      firstRate: Number.isFinite(firstRate) ? Math.max(0, Math.min(100, firstRate)) : null,
+      firstDetail: cleanText(raw.firstDetail || '', 40),
+      trendTitle: cleanText(raw.trendTitle || '近期测验正确率变化', 40),
+      trend,
+      rows,
+    };
+  }
+
+  function AccuracyTrendChart({ trend }) {
+    if (!Array.isArray(trend) || !trend.length) return null;
+    const W = 560, H = 176, L = 40, R = 24, T = 20, B = 32;
+    const pw = W - L - R, ph = H - T - B;
+    const count = trend.length;
+    const xOf = (i) => count === 1 ? L + pw / 2 : L + (pw * i) / (count - 1);
+    const yOf = (pct) => T + ph - (pct / 100) * ph;
+    const pts = trend.map((d, i) => [xOf(i), yOf(d.percent), d]);
+    const linePath = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    const areaPath = pts.length > 1
+      ? linePath + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + (T + ph) + ' L' + pts[0][0].toFixed(1) + ' ' + (T + ph) + ' Z'
+      : '';
+    return h('svg', { className: 'csl-trend-svg', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': '近期测验正确率变化折线图' },
+      h('defs', null,
+        h('linearGradient', { id: 'cslTrendFill', x1: '0', y1: '0', x2: '0', y2: '1' },
+          h('stop', { offset: '0%', stopColor: '#4895ef', stopOpacity: '0.26' }),
+          h('stop', { offset: '100%', stopColor: '#4895ef', stopOpacity: '0' }))),
+      [0, 25, 50, 75, 100].map((tick) => {
+        const y = yOf(tick);
+        return h('g', { key: tick },
+          h('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: 'rgba(255,255,255,.08)', strokeDasharray: tick === 0 ? undefined : '3 4', strokeWidth: 1 }),
+          h('text', { x: L - 8, y: y + 3.5, fill: '#7f8f9b', fontSize: 10.5, textAnchor: 'end', fontFamily: 'system-ui,sans-serif' }, tick + '%'));
+      }),
+      areaPath ? h('path', { d: areaPath, fill: 'url(#cslTrendFill)' }) : null,
+      pts.length > 1 ? h('path', { d: linePath, fill: 'none', stroke: '#4d9bf0', strokeWidth: 2.2, strokeLinejoin: 'round', strokeLinecap: 'round' }) : null,
+      pts.map(([x, y, d], i) => h('g', { key: i },
+        h('circle', { cx: x, cy: y, r: 4, fill: '#57a8ff', stroke: '#1a1e22', strokeWidth: 1.5 }),
+        h('text', { x, y: Math.max(12, y - 9), fill: '#dce8f2', fontSize: 10.5, fontWeight: 600, textAnchor: 'middle', fontFamily: 'system-ui,sans-serif' },
+          (Number.isInteger(d.percent) ? d.percent : d.percent.toFixed(1)) + '%'),
+        h('text', { x, y: H - 8, fill: '#92a2ad', fontSize: 11, textAnchor: 'middle', fontFamily: 'system-ui,sans-serif' }, d.label))));
+  }
+
+  function LearningStatsCard(props) {
+    const s = props.stats;
+    if (!s) return null;
+    const fmtPct = (v) => v == null ? '—' : (Number.isInteger(v) ? v + '%' : v.toFixed(1) + '%');
+    return h('section', { 'data-stats-card': 'true', 'aria-label': s.title },
+      h('h2', { className: 'csl-dash-title' }, s.title),
+      h('div', { className: 'csl-stats-card' },
+        (s.cumulativeRate != null || s.firstRate != null) ? h('div', { className: 'csl-stats-kpis' },
+          s.cumulativeRate != null ? h('div', { className: 'csl-stats-kpi is-accent' },
+            h('span', { className: 'csl-stats-kpi-label' }, '累计正确率（含补测）'),
+            h('strong', { className: 'csl-stats-kpi-val' }, fmtPct(s.cumulativeRate)),
+            s.cumulativeDetail ? h('span', { className: 'csl-stats-kpi-sub' }, s.cumulativeDetail) : null,
+            s.cumulativeDelta ? h('span', { className: 'csl-stats-kpi-delta' }, s.cumulativeDelta) : null) : null,
+          s.firstRate != null ? h('div', { className: 'csl-stats-kpi' },
+            h('span', { className: 'csl-stats-kpi-label' }, '首次答卷正确率'),
+            h('strong', { className: 'csl-stats-kpi-val' }, fmtPct(s.firstRate)),
+            s.firstDetail ? h('span', { className: 'csl-stats-kpi-sub' }, s.firstDetail) : null) : null) : null,
+        s.trend.length ? h('div', { className: 'csl-trend-box' },
+          h('div', { className: 'csl-trend-title' }, s.trendTitle),
+          h(AccuracyTrendChart, { trend: s.trend })) : null,
+        s.rows.length ? h('div', { className: 'csl-stats-rows' }, s.rows.map((r, i) =>
+          h('div', { key: i, className: 'csl-stats-row' },
+            h('span', { className: 'csl-stats-row-label' }, r.label),
+            h('span', { className: 'csl-stats-row-val' + (r.tone ? ' is-' + r.tone : '') }, r.value)))) : null));
+  }
+
+  function normalizeProgress(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const chapterPercent = finiteNumber(raw.chapterPercent != null ? raw.chapterPercent : raw.percent);
+    const coursePercent = finiteNumber(raw.coursePercent);
+    const rawUnits = Array.isArray(raw.units) ? raw.units : (Array.isArray(raw.chapters) ? raw.chapters : []);
+    const units = rawUnits.slice(0, 20).map((u) => {
+      if (!u || typeof u !== 'object') return null;
+      const title = cleanText(u.title || u.name || u.label, 60);
+      if (!title) return null;
+      const rawStatus = String(u.status || '').trim();
+      const stRaw = rawStatus.toLowerCase();
+      const status = (stRaw === 'passed' || stRaw === 'done' || /已通过|已完成|通过|掌握/.test(rawStatus)) ? 'passed'
+        : (stRaw === 'review' || stRaw === 'in_progress' || /学习中|待巩固|待补测|待订正|进行中/.test(rawStatus)) ? 'review'
+        : (stRaw === 'next' || /下一/.test(rawStatus)) ? 'next'
+        : (stRaw === 'current' || /当前/.test(rawStatus)) ? 'current'
+        : 'pending';
+      const defaultStatus = status === 'passed' ? '已通过' : status === 'review' ? '学习中 / 待巩固' : status === 'next' ? '下一章' : status === 'current' ? '当前' : '未开始';
+      const pct = finiteNumber(u.percent);
+      const fallbackMeta = Number.isFinite(pct) ? ((Number.isInteger(pct) ? pct : pct.toFixed(1)) + '%') : '';
+      return {
+        title,
+        meta: cleanText(u.meta || u.pages || u.subtitle || fallbackMeta, 40),
+        status,
+        statusText: cleanText(u.statusText || (/^(passed|done|review|in_progress|next|current|pending|not_started)$/i.test(rawStatus) || !rawStatus ? defaultStatus : rawStatus), 30),
+      };
+    }).filter(Boolean);
+    const courseMetrics = (Array.isArray(raw.courseMetrics) ? raw.courseMetrics : (Array.isArray(raw.metrics) ? raw.metrics : []))
+      .slice(0, 4)
+      .map((m) => {
+        if (typeof m === 'string') {
+          const text = cleanText(m, 48);
+          if (!text) return null;
+          const pair = text.match(/^([^：:]+)[：:]\s*(.+)$/);
+          if (pair) return { label: cleanText(pair[1], 30), value: cleanText(pair[2], 24) };
+          const clause = text.match(/^([^，,；;]+)[，,；;]\s*(.+)$/);
+          if (clause) return { value: cleanText(clause[1], 24), label: cleanText(clause[2], 30) };
+          const numMatch = text.match(/^([^\d]+?)\s*(\d[\d./\s%]*[\u4e00-\u9fa5]*)$/);
+          if (numMatch) return { label: cleanText(numMatch[1], 30), value: cleanText(numMatch[2], 24) };
+          return { value: cleanText(text, 24), label: '' };
+        }
+        return m && typeof m === 'object' ? { value: cleanText(m.value, 24), label: cleanText(m.label, 30) } : null;
+      })
+      .filter((m) => m && (m.value || m.label));
+    if (!Number.isFinite(chapterPercent) && !Number.isFinite(coursePercent) && !units.length) return null;
+    return {
+      title: cleanText(raw.title || '章节学习进度', 40),
+      chapterPercent: Number.isFinite(chapterPercent) ? Math.max(0, Math.min(100, chapterPercent)) : null,
+      chapterRingLabel: cleanText(raw.chapterRingLabel || '章节进度', 16),
+      chapterTitle: cleanText(raw.chapterTitle || '', 60),
+      chapterSubtitle: cleanText(raw.chapterSubtitle || '', 80),
+      units,
+      courseTitle: cleanText(raw.courseTitle || '全课程学习进度', 40),
+      courseSubtitle: cleanText(raw.courseSubtitle || '', 50),
+      coursePercent: Number.isFinite(coursePercent) ? Math.max(0, Math.min(100, coursePercent)) : null,
+      courseMetrics,
+      footerNote: cleanText(raw.footerNote || '', 140),
+    };
+  }
+
+  function CourseProgressCard(props) {
+    const p = props.progress;
+    if (!p) return null;
+    return h('section', { 'data-progress-card': 'true', 'aria-label': p.title },
+      h('h2', { className: 'csl-dash-title' }, p.title),
+      h('div', { className: 'csl-progress-card' },
+        (p.chapterPercent != null || p.chapterTitle) ? h('div', { className: 'csl-prog-head' },
+          p.chapterPercent != null ? h(ProgressRing, { percent: p.chapterPercent, label: p.chapterRingLabel, small: true, color: '#52c4d8' }) : null,
+          h('div', { className: 'csl-prog-head-copy' },
+            p.chapterTitle ? h('h3', { className: 'csl-prog-ch-title' }, p.chapterTitle) : null,
+            p.chapterSubtitle ? h('p', { className: 'csl-prog-ch-sub' }, p.chapterSubtitle) : null)) : null,
+        p.units.length ? h('div', { className: 'csl-prog-units' }, p.units.map((u, idx) =>
+          h('div', { key: idx, className: 'csl-prog-unit is-' + u.status },
+            h('div', { className: 'csl-prog-unit-left' },
+              h('span', { className: 'csl-prog-dot', 'aria-hidden': true }),
+              h('div', null,
+                h('div', { className: 'csl-prog-unit-name' }, u.title),
+                u.meta ? h('div', { className: 'csl-prog-unit-meta' }, u.meta) : null)),
+            h('span', { className: 'csl-prog-unit-status' }, u.statusText)))) : null,
+        (p.coursePercent != null || p.courseMetrics.length) ? h('div', { className: 'csl-course-prog' },
+          h('div', { className: 'csl-course-prog-head' },
+            h('div', null,
+              h('span', { className: 'csl-course-prog-title' }, p.courseTitle),
+              p.courseSubtitle ? h('span', { className: 'csl-course-prog-sub' }, p.courseSubtitle) : null),
+            p.coursePercent != null ? h('span', { className: 'csl-course-prog-pct' }, (Number.isInteger(p.coursePercent) ? p.coursePercent : p.coursePercent.toFixed(1)) + '%') : null),
+          p.coursePercent != null ? h('div', { className: 'csl-course-bar' },
+            h('div', { className: 'csl-course-bar-fill', style: { width: p.coursePercent + '%' } })) : null,
+          p.courseMetrics.length ? (() => {
+            const hasLongVal = p.courseMetrics.some((m) => String(m.value || '').length > 9);
+            const cols = p.courseMetrics.length === 1 ? 1
+              : (p.courseMetrics.length === 2 || p.courseMetrics.length === 4 || hasLongVal) ? 2
+              : 3;
+            return h('div', { className: 'csl-course-metrics is-cols-' + cols }, p.courseMetrics.map((m, i) => {
+              const compact = String(m.value || '').length > 8;
+              return h('div', { key: i, className: 'csl-course-metric' + (compact ? ' is-compact' : '') },
+                h('b', null, m.value),
+                m.label ? h('span', null, m.label) : null);
+            }));
+          })() : null) : null,
+        p.footerNote ? h('p', { className: 'csl-prog-foot' }, p.footerNote) : null));
+  }
+
+  function normalizeActions(data, view) {
+    // 若批改卡下方附带待完成的补测卷，或尚有需要补测的未解决错题，禁止提前渲染「下一步/重做原题/继续下一章」按钮。
+    if (view.grading && (view.quiz || (Array.isArray(view.mistakes) && view.mistakes.some((m) => m.needsRemedial)))) {
+      return [];
+    }
+    const list = [];
+    const rawList = Array.isArray(data.actions) ? data.actions : [];
+    const cont = data.continueAction;
+    if (cont && typeof cont === 'object') {
+      const label = cleanText(cont.label || '继续学习', 32);
+      const prompt = String(cont.prompt || '继续学习').trim().slice(0, 300);
+      list.push({
+        label,
+        prompt,
+        subtitle: cleanText(cont.subtitle || cont.description || '', 90),
+        primary: true,
+      });
+    } else if (typeof cont === 'string' && cont.trim()) {
+      list.push({ label: cleanText(cont, 32), prompt: cont.trim(), subtitle: '', primary: true });
+    }
+    for (const item of rawList.slice(0, 4)) {
+      if (!item || typeof item !== 'object') continue;
+      const label = cleanText(item.label || item.title, 32);
+      const prompt = String(item.prompt || item.message || label).trim().slice(0, 300);
+      if (!label || !prompt) continue;
+      list.push({
+        label,
+        prompt,
+        subtitle: cleanText(item.subtitle || item.description || '', 90),
+        primary: item.primary === true || (!list.length),
+      });
+    }
+    // 批改或进度卡若未显式写 continueAction 且当前章节已完成（无未完成补测卷与待补测错题），自动附带「继续学习」按钮，按一下即续学。
+    if (!list.length && (view.grading || view.progress) && !view.quiz && !view.statsSuppressed) {
+      list.push({
+        label: '继续学习',
+        prompt: '继续学习',
+        subtitle: '点击直接继续下一节课程或巩固任务',
+        primary: true,
+      });
+    }
+    return list;
+  }
+
+  function ContinueActionBar(props) {
+    const actions = Array.isArray(props.actions) ? props.actions : [];
+    const sessionId = props.sessionId || '';
+    const sendHandler = props.onSend || props.hostBridge?.send || null;
+    const [state, setState] = useState({ status: 'idle', activeLabel: '', message: '' });
+    if (!actions.length) return null;
+    const primary = actions.find((a) => a.primary) || actions[0];
+    const trigger = async (action) => {
+      if (state.status === 'sending') return;
+      if (typeof sendHandler !== 'function') {
+        setState({ status: 'error', activeLabel: action.label, message: '当前预览环境未连接 DSH 会话，请在对话中输入「' + action.prompt + '」。' });
+        return;
+      }
+      setState({ status: 'sending', activeLabel: action.label, message: '正在发送「' + action.label + '」到当前导师会话…' });
+      try {
+        await sendHandler({ sessionId, text: action.prompt, images: [] });
+        setState({ status: 'sent', activeLabel: action.label, message: '已发送「' + action.label + '」，导师正在准备下一轮内容…' });
+      } catch (err) {
+        setState({ status: 'error', activeLabel: action.label, message: '发送失败，请重试：' + String((err && err.message) || err) });
+      }
+    };
+    return h('div', { className: 'csl-actions-bar', 'data-continue-bar': 'true' },
+      h('div', { className: 'csl-actions-copy' },
+        h('strong', null, primary.subtitle ? '下一步学习' : '准备好继续了吗？'),
+        h('span', null, primary.subtitle || '点击按钮一键发送指令给导师，立即无缝衔接下一段学习。'),
+        state.message ? h('span', { className: 'csl-send-msg ' + (state.status === 'sent' ? 'is-ok' : state.status === 'error' ? 'is-err' : 'is-warn') }, state.message) : null),
+      h('div', { className: 'csl-actions-btns' }, actions.map((action, idx) => {
+        const isPrimary = action.primary || idx === 0;
+        const isBusy = state.status === 'sending' && state.activeLabel === action.label;
+        const isDone = state.status === 'sent' && state.activeLabel === action.label;
+        return h('button', {
+          key: idx,
+          type: 'button',
+          className: (isPrimary ? 'csl-continue-btn' : 'csl-action-secondary') + (isDone ? ' is-sent' : ''),
+          disabled: state.status === 'sending',
+          'data-continue-action': isPrimary ? 'primary' : 'secondary',
+          onClick: () => trigger(action),
+        }, isBusy ? '正在继续…' : isDone ? '✓ 已触发继续' : (action.label + (isPrimary ? ' →' : '')));
+      })));
+  }
+
   function normalizeLesson(data) {
     const thesis = typeof data.thesis === 'string'
       ? { label: '一句话抓本质', text: data.thesis, figure: null }
@@ -3400,7 +4177,23 @@ function createPlugin(require) {
       : rawTrap ? { title: '易错辨析', text: String(rawTrap), figure: null } : null;
     const lab = data.lab && (data.lab.type === 'exposure' || data.lab.type === 'clipping') ? data.lab : null;
     const quiz = data.quiz && Array.isArray(data.quiz.questions) && data.quiz.questions.length ? data.quiz : null;
-    return { thesis, formula, points, trap, lab, quiz };
+    const grading = normalizeGrading(data.grading, { eyebrow: data.eyebrow, title: data.title });
+    const mistakes = normalizeMistakes(data.mistakes);
+    // 章节学习未结束前（存在待完成的补测卷、仍有需补测错题、或未通过且未声明轻微笔误免补测结章）禁止提前渲染累计正确率统计与章节学习进度。
+    const hasPendingRemedialQuiz = Boolean(grading && quiz);
+    const hasUnresolvedRemedialMistake = mistakes.some((m) => m.needsRemedial);
+    const hasUnwaivedFailure = Boolean(
+      grading
+      && !grading.passed
+      && data.chapterCompleted !== true
+      && (hasPendingRemedialQuiz || hasUnresolvedRemedialMistake || mistakes.length === 0)
+    );
+    const statsSuppressed = hasPendingRemedialQuiz || hasUnresolvedRemedialMistake || hasUnwaivedFailure;
+    const stats = statsSuppressed ? null : normalizeStats(data.stats);
+    const progress = statsSuppressed ? null : normalizeProgress(data.progress);
+    const base = { thesis, formula, points, trap, lab, quiz, grading, mistakes, stats, progress, statsSuppressed };
+    base.actions = normalizeActions(data, base);
+    return base;
   }
   function isFilled(value) { return typeof value === 'string' ? value.trim().length > 0 : value != null; }
 
@@ -3445,11 +4238,14 @@ function createPlugin(require) {
     return h('article', { className: 'csl-root', style: { '--csl-a': palette.a } },
       h('style', null, CSS_FINAL),
       h('div', { className: 'csl-paper' }, h('div', { className: 'csl-shell' },
+        h(UpdateNoticeBanner, { initialInfo: props.updateInfo }),
         h('header', { className: 'csl-hero' },
           h('div', { className: 'csl-eyebrow' }, data.eyebrow || '学习模式'),
           h('h1', { className: 'csl-title' }, renderRich(data.title || '本节讲解', 'title')),
           data.subtitle ? h('p', { className: 'csl-subtitle' }, renderRich(data.subtitle, 'subtitle')) : null),
         h('div', { className: 'csl-body' },
+          view.grading ? h(GradingSummaryCard, { grading: view.grading }) : null,
+          view.mistakes.length ? h(MistakeReviewList, { mistakes: view.mistakes, isRemedial: Boolean(view.grading && view.grading.isRemedial) }) : null,
           (view.thesis.text || view.formula) ? h('div', { className: 'csl-overview' },
             view.thesis.text ? h('section', { className: 'csl-panel csl-thesis' },
               h('h2', { className: 'csl-kicker' }, view.thesis.label || '一句话抓本质'),
@@ -3467,14 +4263,93 @@ function createPlugin(require) {
             view.trap.text ? h('p', { className: 'csl-trap-text' }, renderRich(view.trap.text, 'trap')) : null,
             view.trap.figure ? h(Figure, { figure: view.trap.figure }) : null) : null,
           view.lab ? h(ExposureLab, { config: view.lab, palette }) : null,
-          view.quiz ? h(Quiz, { key: JSON.stringify(view.quiz.questions), quiz: view.quiz, sessionId: props.sessionId || '', hostBridge: props.hostBridge, onSend: props.onSend }) : null))));
+          view.quiz ? h(Quiz, { key: JSON.stringify(view.quiz.questions), quiz: view.quiz, isRemedial: Boolean(view.grading || view.quiz.isRemedial || view.quiz.mode === 'remedial' || /补测/.test(String(view.quiz.title || ''))), sessionId: props.sessionId || '', hostBridge: props.hostBridge, onSend: props.onSend }) : null,
+          view.stats ? h(LearningStatsCard, { stats: view.stats }) : null,
+          view.progress ? h(CourseProgressCard, { progress: view.progress }) : null,
+          view.actions.length ? h(ContinueActionBar, { actions: view.actions, sessionId: props.sessionId || '', hostBridge: props.hostBridge, onSend: props.onSend }) : null))));
+  }
+
+  function repairLessonJson(source) {
+    const src = String(source || '');
+    const stack = [];
+    let expectKey = false;
+    let inString = false;
+    let stringIsKey = false;
+    let out = '';
+    const skipWs = (idx) => {
+      while (idx < src.length && /\s/.test(src[idx])) idx++;
+      return idx;
+    };
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (!inString) {
+        if (ch === '"') {
+          inString = true;
+          stringIsKey = expectKey;
+          out += ch;
+        } else {
+          if (ch === '{') { stack.push('{'); expectKey = true; }
+          else if (ch === '[') { stack.push('['); expectKey = false; }
+          else if (ch === ':') { expectKey = false; }
+          else if (ch === ',') { expectKey = stack[stack.length - 1] === '{'; }
+          else if (ch === '}' || ch === ']') { stack.pop(); expectKey = false; }
+          out += ch;
+        }
+        continue;
+      }
+      if (ch === '\\') {
+        out += ch;
+        if (i + 1 < src.length) {
+          i++;
+          out += src[i];
+        }
+        continue;
+      }
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') { out += '\\r'; continue; }
+      if (ch === '\t') { out += '\\t'; continue; }
+      if (ch === '"') {
+        const nextIdx = skipWs(i + 1);
+        const nextCh = nextIdx < src.length ? src[nextIdx] : '';
+        let isValidClose = false;
+        if (stringIsKey) {
+          isValidClose = nextCh === ':';
+        } else if (!nextCh || nextCh === '}' || nextCh === ']') {
+          isValidClose = true;
+        } else if (nextCh === ',') {
+          const afterComma = skipWs(nextIdx + 1);
+          const container = stack[stack.length - 1];
+          if (container === '{') {
+            isValidClose = src[afterComma] === '}' || /^"(?:\\.|[^"\\])*"\s*:/.test(src.slice(afterComma));
+          } else if (container === '[') {
+            const rest = src.slice(afterComma);
+            isValidClose = /^[\]{"\-\d\[]|^(?:true|false|null)(?=[\s,\]]|$)/.test(rest);
+          } else {
+            isValidClose = true;
+          }
+        }
+        if (isValidClose) {
+          inString = false;
+          out += '"';
+        } else {
+          out += '\\"';
+        }
+        continue;
+      }
+      out += ch;
+    }
+    return out;
   }
 
   function parseLesson(raw) {
     let source = String(raw == null ? '' : raw).trim();
     source = source.replace(/^```(?:json|enhance-lesson)?\s*/i, '').replace(/\s*```$/, '');
-    try { return JSON.parse(source); } catch (error) { /* tolerate trailing commas from generated JSON */ }
-    try { return JSON.parse(source.replace(/,\s*([}\]])/g, '$1')); } catch (error) { return null; }
+    try { return JSON.parse(source); } catch (error) { /* tolerate minor JSON glitches */ }
+    try { return JSON.parse(source.replace(/,\s*([}\]])/g, '$1')); } catch (error) { /* try quote/newline repair */ }
+    try {
+      const repaired = repairLessonJson(source);
+      return JSON.parse(repaired.replace(/,\s*([}\]])/g, '$1'));
+    } catch (error) { return null; }
   }
 
   // 原生 DSH 会话发送桥接：直接使用 ctx.sessions 与 ctx.fileUpload 向当前讲义所属 sessionId 发消息与图片。
@@ -3562,8 +4437,14 @@ function createPlugin(require) {
         if (!q || typeof q !== 'object') return { key: 'q' + i, type: 'single', prompt: '', options: [] };
         const next = Object.assign({}, q);
         next.key = 'q' + i + '-' + (next.id || next.key || '');
-        const t = String(next.type || 'single').toLowerCase();
-        next.type = ['multiple', 'multi', 'checkbox'].includes(t) ? 'multiple' : ['number', 'numeric', 'calc'].includes(t) ? 'number' : 'single';
+        const t = String(next.type || (Array.isArray(next.options) && next.options.length ? 'single' : 'text')).toLowerCase();
+        next.type = ['multiple', 'multi', 'checkbox'].includes(t)
+          ? 'multiple'
+          : ['number', 'numeric', 'calc'].includes(t)
+            ? 'number'
+            : ['text', 'blank', 'fill', 'short', 'short_answer', 'open', 'free'].includes(t)
+              ? 'text'
+              : 'single';
         return next;
       }) });
     }
@@ -3772,6 +4653,7 @@ function createPlugin(require) {
     const [ocrTest, setOcrTest] = useState({ running: false, result: null });
     const [ocrInstall, setOcrInstall] = useState({ running: false, result: null });
     const [contextPreview, setContextPreview] = useState((props && props.initialPreview) || { loading: false, totalTokens: 0, items: [], error: '' });
+    const [updateInfo, setUpdateInfo] = useState((props && props.initialUpdate) || { loading: false, data: null, error: '' });
 
     // 自定义人设编辑器状态
     const [editingPersona, setEditingPersona] = useState(null);
@@ -3820,6 +4702,20 @@ function createPlugin(require) {
         .catch((err) => setContextPreview({ loading: false, totalTokens: 0, items: [], error: String((err && err.message) || err) }));
     };
 
+    const loadUpdateCheck = (force = false) => {
+      if (props && props.initialUpdate && !force) return;
+      setUpdateInfo((prev) => Object.assign({}, prev, { loading: true, error: '' }));
+      const url = force ? '/course-studio/api/update-check?force=1' : '/course-studio/api/update-check';
+      fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+        .then(async (r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then((data) => {
+          UPDATE_STATE.loaded = true;
+          UPDATE_STATE.data = data;
+          setUpdateInfo({ loading: false, data, error: data && data.error ? data.error : '' });
+        })
+        .catch((err) => setUpdateInfo({ loading: false, data: null, error: String((err && err.message) || err) }));
+    };
+
     useEffect(() => {
       if (props && props.initialData) return;
       let alive = true;
@@ -3838,6 +4734,7 @@ function createPlugin(require) {
 
     useEffect(() => {
       if (snap.state !== 'ready') return;
+      if (!updateInfo.data && !updateInfo.loading && !(props && props.initialUpdate)) loadUpdateCheck(false);
       if (section === 'skills' && !skillsData.items.length && !skillsData.loading) loadSkills();
       if (section === 'memory' && !providersData.providers.length && !providersData.loading) loadProviders();
       if (section === 'ocr' && !ocrStatus.engines.length && !ocrStatus.loading) loadOcrStatus();
@@ -3920,7 +4817,10 @@ function createPlugin(require) {
     const enabledSkills = Array.isArray(skillsCfg.enabledSkills) ? skillsCfg.enabledSkills : ['image-enhancement-tutor'];
     const learnedPrefs = Array.isArray(values.learnedPreferences) ? values.learnedPreferences : [];
     const memCfg = values.memoryConfig || {};
+    const updateCfg = values.updateConfig || { notifyOnNewVersion: true, dismissedVersion: '' };
     const injections = values.injections || {};
+    const currentVer = meta.version || getClientVersion();
+    const updData = updateInfo.data || null;
 
     // 1. 导师个性化分区
     const renderPersonaSection = () => {
@@ -4432,10 +5332,45 @@ function createPlugin(require) {
             control: h(ToggleSwitch, { label: '默认严格过滤弱证据', checked: !!values.strict, onChange: (v) => patch('strict', v) }),
           }))));
 
-    // 7. 高级设置分区（上下文注入预览 + Token 预估）
+    // 7. 高级设置分区（版本检测与提醒 + 上下文注入预览 + Token 预估）
     const renderAdvancedSection = () => {
       const total = contextPreview.totalTokens || 0;
+      const hasNew = Boolean(updData && updData.hasUpdate && updData.latestVersion);
       return h('div', { className: 'csl-set-main', 'data-settings-panel': 'advanced' },
+        h('section', { className: 'csl-set-group', 'data-update-settings': 'true' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, '版本检测与新版本提醒'),
+              h('p', { className: 'csl-set-group-desc' }, '自动检测 GitHub 仓库是否有新版本发布，并在发现更新时温和提醒。')),
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
+              hasNew
+                ? h('span', { className: 'csl-badge csl-badge-warn' }, '发现新版本 v' + updData.latestVersion)
+                : (updData && updData.ok && !updData.skipped ? h('span', { className: 'csl-badge csl-badge-ok' }, '已是最新 v' + currentVer) : h('span', { className: 'csl-badge' }, '当前 v' + currentVer)),
+              h('button', { type: 'button', className: 'csl-btn csl-btn-sm', disabled: updateInfo.loading, onClick: () => loadUpdateCheck(true) }, updateInfo.loading ? '检测中…' : '立即检查更新'))),
+          h('div', { className: 'csl-set-group-body' },
+            h(SettingRow, {
+              label: '自动检测新版本并提醒',
+              desc: '默认开启：在进入学习模式或设置页时静默检查 GitHub 是否有新版本，离线时不影响正常使用。',
+              control: h(ToggleSwitch, {
+                label: '自动检测新版本并提醒',
+                checked: updateCfg.notifyOnNewVersion !== false,
+                onChange: (v) => patchNested('updateConfig', 'notifyOnNewVersion', v),
+              }),
+            }),
+            h(SettingRow, {
+              label: '当前插件版本与发布源',
+              desc: hasNew
+                ? ('检测到最新版本 v' + updData.latestVersion + '，可前往仓库拉取更新后运行 npm ci && npm run build 并重启 DSH。')
+                : (updateInfo.error ? ('检测异常：' + updateInfo.error) : (updData && updData.checkedAt ? ('最近检测：' + updData.checkedAt.replace('T', ' ').slice(0, 19)) : '点击右上角按钮立即检查 GitHub 最新版本。')),
+              control: h('a', {
+                className: 'csl-btn csl-btn-sm',
+                href: (updData && updData.releaseUrl) || meta.repoUrl || 'https://github.com/Ritual06/dsh-course-studio',
+                target: '_blank',
+                rel: 'noopener noreferrer',
+                style: { textDecoration: 'none' },
+              }, hasNew ? '前往下载 v' + updData.latestVersion + ' ↗' : 'GitHub 仓库 ↗'),
+            }))),
+
         h('section', { className: 'csl-set-group' },
           h('div', { className: 'csl-set-group-head' },
             h('div', null,
@@ -4497,8 +5432,25 @@ function createPlugin(require) {
       h('header', { className: 'csl-set-header' },
         h('div', null,
           h('h2', { className: 'csl-set-title' }, '学习模式设置'),
-          h('p', { className: 'csl-set-lead' }, '按分区管理导师人设、讲义偏好、技能挂载、记忆隔离与本机 OCR 引擎。')),
-        h('span', { className: 'csl-set-ver' }, 'Course Studio v3.24.0')),
+          h('p', { className: 'csl-set-lead' }, '按分区管理导师人设、讲义偏好、技能挂载、记忆隔离、本机 OCR 引擎与版本更新提醒。')),
+        h('button', {
+          type: 'button',
+          className: 'csl-set-ver',
+          style: { cursor: 'pointer' },
+          title: '点击查看版本检测与更新提醒设置',
+          onClick: () => setSection('advanced'),
+        }, updData && updData.hasUpdate && updateCfg.notifyOnNewVersion !== false
+          ? ('有新版本 v' + updData.latestVersion + ' · 当前 v' + currentVer)
+          : ('Course Studio v' + currentVer))),
+      (updData && updData.hasUpdate && updateCfg.notifyOnNewVersion !== false) ? h('div', { className: 'csl-set-banner is-ok', style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' } },
+        h('span', null, '发现新版本 ', h('strong', null, 'v' + updData.latestVersion), '（当前 v' + currentVer + '），建议更新以获取最新批改讲义与功能改进。'),
+        h('a', {
+          className: 'csl-btn csl-btn-primary csl-btn-sm',
+          href: updData.releaseUrl || meta.repoUrl || 'https://github.com/Ritual06/dsh-course-studio',
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          style: { textDecoration: 'none' },
+        }, '查看新版本 ↗')) : null,
       h('div', { className: 'csl-set-shell' },
         h('nav', { className: 'csl-set-nav', role: 'tablist', 'aria-label': '学习模式设置分区' }, SETTINGS_SECTIONS.map((sec) => {
           const badge = sec.id === 'skills' ? String(enabledSkills.length)
@@ -4535,6 +5487,8 @@ function createPlugin(require) {
     testApi: {
       samplePolyline, quizDraft, Quiz, LessonCard, LessonFence, LessonSettingsPage,
       normalizeLesson, normalizeChallenge, extractLegacyGivens, ChallengeBlock,
+      normalizeGrading, normalizeMistakes, normalizeStats, normalizeProgress, normalizeActions,
+      GradingSummaryCard, MistakeReviewList, LearningStatsCard, CourseProgressCard, ContinueActionBar, UpdateNoticeBanner,
       parseLesson, normalizeFigure, figureSrc, renderRich, renderSymbol, renderKatexHtml,
       MathView, MathBlock, cleanMathSource, normalizeMathSource, auditMathStyle,
       normalizeVisual, timelineActiveRows, layoutTimelineMarkers, sharedTimelineMarkers,

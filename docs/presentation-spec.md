@@ -44,14 +44,14 @@
 - `conclusion`: 可选的一句收束，点明这组步骤得出的结论。
 - `trap`: 可选 `{title, text, figure?}`，汇总当前考的易混边界；说明“为什么看似对的做法不行”或“两者分别解决什么”。不仅是结尾贴“注意”。
 - `lab`: 仅在讲曝光与动态范围时可用 `{type:"exposure", title, hint, initialEv}`；渲染为可拖动 EV 滑块、响应曲线与灰度色块。其他主题省略，不要编造“真实照片”。
-- `quiz`: 可选 `{title, prompt, questions:[...]}`。`type` 为 `single` / `multiple` / `number`；`options` 只放选项正文，前端自动加 A/B/C；保留工具返回的真实题目 `id` 与全部选项；计算题可给 `placeholder`。不写正确答案、解析或隐藏提示；没有现成题目时不要自造 `quiz`。
+- `quiz`: 可选 `{title, prompt, questions:[...]}`。`type` 为 `single` / `multiple` / `number` / `text`（填空/简答）；`options` 只放选项正文，前端自动加 A/B/C；保留工具返回的真实题目 `id` 与全部选项；打字题（`number` 与 `text`）不设“仅限纯数字”限制，学员可自由输入单位、公式、文字或「不会」。不写正确答案、解析或隐藏提示；没有现成题目时不要自造章节正式题库 `quiz`（针对严重概念/公式错题的补测题可附在批改卡底部）。
 
 ## 行为与自检
 
 - 选项只在本地选中并复制为文字，前端不判分；导师收到用户发来的答案后才调用 `course_tutor(submit)`。导师必须收齐整章全部题目再一次提交，缺题或错格式不落成绩。
 - 只讲当前章、只根据真实 `lesson` 与作答记录生成内容；不要虚构定理、考频、分数或图片。**选图优先级**：课件原图 / PPTX 解包图 > 原生 `visual` 互动图 > 联网示意图；没有真实图就省略 `figure`，改用合适的 `visual` 把机制画出来。机制讲解优先用原生 `visual`（timeline / flow / compare / matrix / plot / memory / tree / sequence / code），不要连续堆长段文字。
 - 错题反馈用 `thesis` + 1–2 个 `points` + 可选 `trap`；确需展开计算时才用 `steps`；要重答时再附对应 `quiz`。
-- 输出前自检：JSON 可解析（所有 TeX 反斜杠已正确转义）、字符串换行用 `\n`、双引号已转义、公式与图例能被 KaTeX 解析、**每条公式逐项通过硬规范**（无 `/` 分数、算子带反斜杠、对数真数有括号、下标为标准 `_{...}` 且描述词正体、无裸下划线/脱字符/Unicode 数学符号、无 `*` 乘法）、`legend[].symbol` 等面向用户的符号全部用 `$...$` 包裹、`<blue>`/`<red>` 成对且只包关键词、每个核心考点都有短引子/合适图解或算例/考法、推导每一步可复核、`visual` 的字段合法且标签短而无长句、`figure` 的 `ref` 来自本章 `lesson.figures`、围栏语言恰好是 `enhance-lesson`、围栏外没有任何正文。旧版纯文字和旧讲稿仍可渲染，但新讲解必须使用上述结构与规范。
+- 输出前自检：JSON 可解析（所有 TeX 反斜杠已正确转义，**中文引用使用「…」或“…”而非未转义英文双引号 `"`**）、字符串换行用 `\n`、双引号已转义、公式与图例能被 KaTeX 解析、**每条公式逐项通过硬规范**（无 `/` 分数、算子带反斜杠、对数真数有括号、下标为标准 `_{...}` 且描述词正体、无裸下划线/脱字符/Unicode 数学符号、无 `*` 乘法）、`legend[].symbol` 等面向用户的符号全部用 `$...$` 包裹、`<blue>`/`<red>` 成对且只包关键词、每个核心考点都有短引子/合适图解或算例/考法、推导每一步可复核、`visual` 的字段合法且标签短而无长句、`figure` 的 `ref` 来自本章 `lesson.figures`、围栏语言恰好是 `enhance-lesson`、围栏外没有任何正文。旧版纯文字和旧讲稿仍可渲染，但新讲解必须使用上述结构与规范。
 
 ## 3.15 交互补充
 
@@ -97,3 +97,32 @@ plot 的 expr 使用显式乘法，幂先于负号。折线按 points 顺序连�
 - `points[].challenge` 用于「先思考、再展开」的完整例题：`{title, context, givens, note, questions, hints, steps, answer}`。其中 `title`、`context`、`givens`（支持 `{columns, rows}` 表格或字符串数组）、`note` 与 `questions` 直接展示在折叠区外，确保学员不翻上文、不提前点开答案即可独立思考；`hints`（分级提示）、`steps`（详细解题过程）与 `answer`（最终答案与总结）默认逐级折叠。
 - 兼容旧版仅使用 `expand + steps` 的讲义：若 `steps[0]` 明确以已知条件/算例参数开头且不含答案结论，前端会自动将其安全外显于折叠区外，不泄露后续解答。
 - 测验卡 `quiz` 支持直接将答案与手写解答图片一键发送到当前导师会话（通过 DSH 原生会话接口，不经剪贴板、不覆盖草稿框），并支持仅文字、仅图片或文字+图片混合交卷。
+
+## 3.25 可视化批改讲评、错因分级补测与结章进度仪表盘
+
+无论是整章首次测验批改，还是答完补测后的批改，都必须以 `enhance-lesson` JSON 围栏输出（严禁纯文字判分），使用以下结构字段（与讲义字段完全兼容）：
+
+- `grading`：可视化打分卡 `{percent, score, maxScore, scoreUnit, correct, wrong, total, passed, isRemedial?, summary, items:[{no, label, correct, statusText}]}`。补测批改时设 `isRemedial:true`。
+- `mistakes[]`：错题原题重现与深度讲评数组（首次测验错题与补测错题均须遵守），每项包含：
+  - 原题重现：`no`（如 `"01"`）、`questionNo`、`type`、`scoreText`、`prompt`、`options`（完整原选项数组，前端自动对照 `yourAnswer` 与 `correctAnswer` 标出正确/错选/多选/漏选）、`yourAnswer`、`correctAnswer`。
+  - 深度解析：`heading`、`severity`（`minor`/`moderate`/`severe`）、`severityLabel`、`needsRemedial`（布尔值）、`causeLabel`、`pitfall`（易错点高亮框）、`explanation`、可选 `visual`（18 种原生交互图解或 `custom` 示意图，图能帮助理解时优先使用）、可选 `figure`、可选 `steps:[{text,math}]`、`remediationNote`。
+  - 补测策略：计算错误/打字误触/笔误设为 `severity:"minor", needsRemedial:false`，不安排补测；概念不会/概念混淆/公式不会设为 `severity:"severe", needsRemedial:true`，并在同张卡的 `quiz` 中出 1–2 道**全新变式补测题（绝不复用原题或上一轮一模一样的题目）**。
+- `stats` 与 `progress` 的**严格显示时机**：
+  - **仅当本章学习结束（无待解决错题、无待完成补测，即首次全对、或补测全部通过、或全部错题均确认为轻微笔误免补测且 `chapterCompleted:true`）时才输出 `stats`、`progress` 与 `continueAction`！**
+  - **只要本轮还有待补测错题或附带补测 `quiz`，严禁输出 `stats`、`progress` 与 `continueAction`（前端也会自动拦截未结章卡片里的 `stats`/`progress`）。**
+  - **补测过了就算过了，严禁要求学员重做原卷错题。**
+- `stats`（仅结章卡）：累计学习成绩卡 `{title, cumulativeRate, cumulativeDetail, cumulativeDelta, firstRate, firstDetail, trendTitle, trend:[{label, percent}], rows:[{label, value, tone}]}`，数值必须严格取自 `submit` / `remedial_submit` 返回的 `cumulativeStats`。
+- `progress`（仅结章卡）：章节与全课程学习进度卡 `{title, chapterPercent, chapterTitle, chapterSubtitle, units:[{title, meta, status, statusText}], courseTitle, courseSubtitle, coursePercent, courseMetrics:[{value, label}], footerNote}`，数值必须严格取自 `chaptersProgress` 与 `progress`。
+- `continueAction`（仅结章卡）：底部一键「继续学习」操作条 `{label:"继续学习", prompt:"继续学习下一章", subtitle:"下一章：..."}`，点击后直接通过宿主会话发送指令。
+
+未结章批改卡示例（有概念/公式错题需补测 → 只含 `grading` + `mistakes[]` + 新题 `quiz`，不含 `stats`/`progress`/`continueAction`）：
+
+```json
+{"version":2,"accent":"teal","eyebrow":"第1章 · 测验批改","title":"第1章 · 操作系统引论测验批改","grading":{"percent":83.3,"score":50,"maxScore":60,"scoreUnit":"分","correct":5,"wrong":1,"total":6,"passed":false,"summary":"调度计算与概念题大部稳固，先纠正第 6 题抢占时刻理解并通过补测后即结章。","items":[{"no":1,"label":"批处理特点","correct":true,"statusText":"正确"},{"no":6,"label":"抢占式优先级完成时刻","correct":false,"statusText":"错误"}]},"mistakes":[{"no":"01","questionNo":6,"type":"计算","scoreText":"0/10分","prompt":"任务 A 在 0 ms 到达需 8 ms；任务 B 在 2 ms 到达需 2 ms 且优先级更高。抢占式调度下 B 何时完成？","yourAnswer":"10 ms","correctAnswer":"4 ms","heading":"为什么不是 10 ms？","severity":"severe","needsRemedial":true,"causeLabel":"核心概念混淆","pitfall":"10 ms 是非抢占（或任务 A）的完成时刻；抢占模式下高优先级 B 到达即立刻接管 CPU。","explanation":"B 在 2 ms 到达时立即打断 A，独自运行 2 ms，因此在 4 ms 完成。","visual":{"type":"timeline","title":"非抢占 vs 抢占调度对比","max":10,"step":1,"start":2,"unit":"ms","tracks":[{"name":"抢占式（本题）","total":"B 于 4 ms 完成","rows":[{"label":"CPU","segments":[{"from":0,"to":2,"label":"A","tone":"compute","series":"a"},{"from":2,"to":4,"label":"B 抢占","tone":"compute","series":"b"},{"from":4,"to":10,"label":"A 续跑","tone":"compute","series":"a"}]}],"markers":[{"at":2,"label":"B 到达并抢占"},{"at":4,"label":"B 完成"}]}]},"remediationNote":"本题涉及抢占调度核心机制，已在下方安排 1 道新参数变式补测题确保彻底掌握。"}],"quiz":{"title":"针对性补测 · 抢占式调度","questions":[{"id":"remedial-ch01-r1-q1","type":"number","prompt":"若 A 在 0 ms 到达需 6 ms，更高优先级的 B 在 1 ms 到达需 3 ms，抢占式调度下 B 在多少 ms 完成？"}]}}
+```
+
+结章批改卡示例（补测全部通过或首次全对 → `grading` + `stats` + `progress` + `continueAction`，不重做原题）：
+
+```json
+{"version":2,"accent":"teal","eyebrow":"第1章 · 补测批改","title":"第1章 · 补测通过，本章学习完成","chapterCompleted":true,"grading":{"isRemedial":true,"percent":100,"score":1,"maxScore":1,"scoreUnit":"题","correct":1,"wrong":0,"total":1,"passed":true,"summary":"抢占式调度的变式补测完全正确，第 1 章全部知识点已过关！","items":[{"no":1,"label":"抢占式优先级完成时刻（变式）","correct":true,"statusText":"正确"}]},"stats":{"cumulativeRate":85.7,"cumulativeDetail":"6 / 7 题（含补测）","firstRate":83.3,"firstDetail":"5 / 6 题","trend":[{"label":"第1章","percent":83.3},{"label":"第1章·补测","percent":100}],"rows":[{"label":"本轮新增错点","value":"0 项","tone":"ok"},{"label":"待巩固错题","value":"0 题","tone":"ok"}]},"progress":{"chapterPercent":100,"chapterTitle":"第1章 · 操作系统引论","chapterSubtitle":"本章全部知识点已通过","units":[{"title":"第1章 · 操作系统引论","status":"passed","statusText":"已通过"},{"title":"第2章 · 进程管理","status":"next","statusText":"下一章"}],"coursePercent":20.0,"courseMetrics":[{"value":"1","label":"已通过章节"},{"value":"4","label":"待学章节"},{"value":"0","label":"待巩固错题"}],"footerNote":"本章补测通过，累计正确率与学习进度已更新保存。"},"continueAction":{"label":"继续学习下一章","prompt":"继续学习下一章：第2章 进程管理","subtitle":"下一章：第2章 · 进程管理"}}
+```

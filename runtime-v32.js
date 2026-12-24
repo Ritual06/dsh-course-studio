@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { discoverContextProviders } from './lib/context-providers.js';
-import { ERROR_CAUSE_IDS } from './lib/diagnosis.js';
+import { ERROR_CAUSE_IDS, ERROR_SEVERITIES } from './lib/diagnosis.js';
 import { inspectOcrEnvironment } from './lib/ocr.js';
 import { assembleTutorPrompt } from './lib/persona.js';
 import { addOrUpdatePreference, PREFERENCE_CATEGORIES, removePreferences } from './lib/preferences.js';
@@ -151,7 +151,7 @@ const TOOL_DESCRIPTION = [
   'ingest 将本地课件转存并建索引，save_chapter 建章或修订，note 记真实疑问或有效讲法。',
   'preference 管理学员明确要求记住的长期教学偏好（新增/查询/修改/删除，支持全局与课程范围、冲突替换，不依赖第三方记忆插件）。',
   'diagnose 保存或更新错题的错因分析、判断依据、置信度、学员确认状态与知识点掌握度。',
-  '收齐用户答案才 submit，当前全对且用户同意才 next。禁止代答或编造记录。',
+  '收齐整章原卷答案才 submit；答完补测或确认仅轻微计算/笔误免补测时调用 remedial_submit（补测通过即视为该章过关，禁止让学员重做原卷错题；仅当章节全部通过且无新错题时才返回并展示累计正确率与章节进度）。本章通过且用户同意才 next。禁止代答或编造记录。',
 ].join('');
 
 const OUTPUT = {
@@ -232,8 +232,8 @@ export function apply(ctx, config = {}) {
         properties: {
           action: {
             type: 'string',
-            enum: ['environment', 'status', 'catalog', 'search', 'lesson', 'submit', 'next', 'ingest', 'save_chapter', 'note', 'preference', 'diagnose'],
-            description: '按需要选择一个动作。未建课时先 ingest 再 save_chapter；记录长期偏好用 preference；保存错因分析用 diagnose。',
+            enum: ['environment', 'status', 'catalog', 'search', 'lesson', 'submit', 'remedial_submit', 'next', 'ingest', 'save_chapter', 'note', 'preference', 'diagnose'],
+            description: '按需要选择一个动作。未建课时先 ingest 再 save_chapter；整章交卷用 submit；批改补测结果或确认轻微笔误免补测结章用 remedial_submit；记录长期偏好用 preference；保存错因分析用 diagnose。',
           },
           query: { type: 'string', description: 'search 的原词/问题，或 preference(op=remove) 时用于匹配要遗忘的旧偏好。' },
           related: { type: 'boolean', description: 'search 按首条证据给出最多两条跨章节索引，主结果仍按原范围。' },
@@ -279,6 +279,8 @@ export function apply(ctx, config = {}) {
           questionId: { type: 'string', description: '仅 diagnose：目标题号。' },
           knowledgePoints: { type: 'array', items: { type: 'string' }, description: '仅 diagnose：关联的知识点名称数组。' },
           cause: { type: 'string', enum: ERROR_CAUSE_IDS, description: '仅 diagnose：标准错因分类 ID。' },
+          severity: { type: 'string', enum: ERROR_SEVERITIES, description: '仅 diagnose：错因严重程度（minor=计算/打字笔误可免补测；moderate=审题/边界按需巩固；severe=概念/公式不会须安排补测）。' },
+          needsRemedial: { type: 'boolean', description: '仅 diagnose：是否需要安排针对性补测题。' },
           evidence: { type: 'string', description: '仅 diagnose：错因判断依据（明确区分确定事实与推测）。' },
           confidence: { type: 'string', enum: ['low', 'medium', 'high'], description: '仅 diagnose：判断置信程度。' },
           certainty: { type: 'string', enum: ['confirmed', 'hypothesis'], description: '仅 diagnose：confirmed=已结合过程或学员确认；hypothesis=初步推测。' },
@@ -290,6 +292,34 @@ export function apply(ctx, config = {}) {
             type: 'object',
             additionalProperties: { anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }, { type: 'number' }] },
             description: '仅 submit：题号到用户答案的对象。必须覆盖本章全部题目。',
+          },
+          items: {
+            type: 'array',
+            description: '仅 remedial_submit：本轮补测每道题的判分与错因结果。补测通过后对应原题自动记为通过，无需重做原卷错题。',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string', description: '补测题编号，如 remedial-ch01-r1-q1。' },
+                prompt: { type: 'string', description: '补测题完整题干（必须为新出的变式题，不可与原题或上一轮补测一模一样）。' },
+                targetQuestionIds: { type: 'array', items: { type: 'string' }, description: '该补测题对应巩固的原卷错题号数组。' },
+                correct: { type: 'boolean', description: '学员本题是否答对。' },
+                yourAnswer: { anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }, { type: 'number' }], description: '学员作答内容。' },
+                correctAnswer: { anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }, { type: 'number' }], description: '补测题正确答案。' },
+                cause: { type: 'string', enum: ERROR_CAUSE_IDS, description: '若答错，标准错因分类 ID。' },
+                severity: { type: 'string', enum: ERROR_SEVERITIES, description: '若答错，严重程度：minor=计算/打字/笔误免继续补测；severe=概念/公式不会须出新题继续补测。' },
+                needsRemedial: { type: 'boolean', description: '若答错，是否还需出新题继续补测。' },
+                knowledgePoints: { type: 'array', items: { type: 'string' }, description: '关联知识点。' },
+                evidence: { type: 'string', description: '错因判断依据。' },
+                remediation: { type: 'string', description: '补救建议。' },
+              },
+              required: ['prompt', 'correct'],
+              additionalProperties: false,
+            },
+          },
+          waivedQuestionIds: {
+            type: 'array',
+            items: { type: 'string' },
+            description: '仅 remedial_submit：经确认仅属于计算错误、打字误触或笔误而免补测的原卷题号数组。',
           },
           paths: {
             type: 'array',
@@ -333,9 +363,9 @@ export function apply(ctx, config = {}) {
               type: 'object',
               properties: {
                 id: { type: 'string', description: '全课唯一题号，如 ch06-q1。' },
-                type: { type: 'string', enum: ['single', 'multiple', 'number'] },
+                type: { type: 'string', enum: ['single', 'multiple', 'number', 'text'] },
                 prompt: { type: 'string', description: '完整清晰的题干。' },
-                options: { type: 'array', items: { type: 'string' }, description: 'single/multiple 的选项文本（至少两项），按 A、B、C… 顺序；number 不填。' },
+                options: { type: 'array', items: { type: 'string' }, description: 'single/multiple 的选项文本（至少两项），按 A、B、C… 顺序；number/text 不填。' },
                 answer: { anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }, { type: 'number' }], description: '唯一标答。' },
                 tolerance: { type: 'number', description: '仅 number 的允许误差，默认 0.0001。' },
                 explanation: { type: 'string', description: '判分后展示的解析，必须说明理由。' },
@@ -373,6 +403,11 @@ export function apply(ctx, config = {}) {
             return args.brief ? briefLesson(result) : result;
           }
           case 'submit': return tutor.submit({ chapterId: args.chapterId, answers: args.answers });
+          case 'remedial_submit': return tutor.submitRemedial({
+            chapterId: args.chapterId,
+            items: args.items ?? [],
+            waivedQuestionIds: args.waivedQuestionIds ?? [],
+          });
           case 'next': return tutor.next();
           case 'ingest': {
             const result = await tutor.ingestMaterials({ paths: args.paths, ocr: args.ocr, ocrConfig: prefs.ocrConfig });
@@ -389,6 +424,8 @@ export function apply(ctx, config = {}) {
             chapterId: args.chapterId,
             knowledgePoints: args.knowledgePoints,
             cause: args.cause,
+            severity: args.severity,
+            needsRemedial: args.needsRemedial,
             evidence: args.evidence,
             confidence: args.confidence,
             certainty: args.certainty,
@@ -454,7 +491,7 @@ export function apply(ctx, config = {}) {
             }
             throw new TutorError('INVALID_PREFERENCE', 'preference.op 只能是 list、add、update 或 remove。');
           }
-          default: throw new TutorError('UNKNOWN_ACTION', 'action 只能是 environment、catalog、search、status、lesson、submit、next、ingest、save_chapter、note、preference 或 diagnose。');
+          default: throw new TutorError('UNKNOWN_ACTION', 'action 只能是 environment、catalog、search、status、lesson、submit、remedial_submit、next、ingest、save_chapter、note、preference 或 diagnose。');
         }
       },
     });

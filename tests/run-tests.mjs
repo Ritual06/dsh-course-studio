@@ -30,9 +30,10 @@ import { createSettingsHandler, createSettingsStore } from '../lib/settings.js';
 import { discoverSkills, syncLiveSkills } from '../lib/skills-live.js';
 import { assembleTutorPrompt, BUILTIN_PERSONAS, STYLE_DIMENSIONS } from '../lib/persona.js';
 import { addOrUpdatePreference, removePreferences } from '../lib/preferences.js';
-import { inferPreliminaryDiagnosis, ERROR_CAUSES } from '../lib/diagnosis.js';
+import { inferPreliminaryDiagnosis, evaluateRemedialNeed, ERROR_CAUSES } from '../lib/diagnosis.js';
 import { discoverContextProviders, buildContextPreview } from '../lib/context-providers.js';
 import { supplementSlides, inspectOcrEnvironment } from '../lib/ocr.js';
+import { parseSemver, compareSemver, checkForUpdates } from '../lib/update-checker.js';
 import { apply, defaultDataDir, createPresentationAssetHandler, isBlockedThirdPartyMemoryMessage, TUTOR_TOOL_ALLOWLIST } from '../runtime-v32.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -541,20 +542,28 @@ test('同进程两实例并发笔记不丢失，重复提问与解决沿用原�
   assert.match(await read(memoryDir, 'questions.md'), /待回看的问题（0）/);
 });
 
-test('测验卡和判分端共享数值规则，漏答与错误格式分开提示', async () => {
+test('测验卡允许自由输入单位与文字，判分端安全解析数值与拒绝畸形数字', async () => {
   const { quizDraft } = await loadClient();
   const questions = [{ key: 'a', type: 'single' }, { key: 'n', type: 'number' }];
   const draft = n => quizDraft(questions, { a: 'B', n });
   assert.equal(draft('').answerText, '第1题：B');
   assert.equal(draft('').canCopy, true);
+  // 前端不再因为输入带单位或文字而阻断交卷
+  for (const text of ['10ms', '4 ms', '10 毫秒', '不会', '因为 B 先执行']) {
+    const d = draft(text);
+    assert.equal(d.canSend, true, text + ' 不应被前端拦截');
+    assert.equal(d.canCopy, true);
+    assert.equal(d.pending.length, 0);
+  }
+  // 后端确定性数值解析仍拒绝畸形数字，同时兼容常见单位与简单分数
   for (const text of ['1,2', '1..2', 'NaN', '1e999']) {
-    assert.equal(draft(text).canCopy, false);
     assert.throws(() => normalizeAnswer(questions[1], text), { code: 'INVALID_ANSWER' });
   }
-  for (const [text, value] of [['０', 0], ['−０．５', -0.5], ['1,200', 1200], ['2e-5', 0.00002]]) {
+  for (const [text, value] of [['０', 0], ['−０．５', -0.5], ['1,200', 1200], ['2e-5', 0.00002], ['10ms', 10], ['4 ms', 4], ['10 毫秒', 10], ['1,200 KB', 1200], ['1/2', 0.5]]) {
     assert.equal(draft(text).pending.length, 0);
     assert.equal(normalizeAnswer(questions[1], text), value);
   }
+  assert.equal(normalizeAnswer(questions[1], '不会'), '__UNKNOWN__');
   assert.deepEqual(normalizeAnswer({ type: 'multiple', options: ['甲', '乙'] }, 'Ｂ、Ａ'), ['A', 'B']);
 });
 
@@ -1493,6 +1502,438 @@ test('v3.24 新设置页面 7 大分区均可无错渲染', async () => {
     }));
     assert.ok(rendered.includes(`"data-settings-panel":"${sec}"`), `设置分区 ${sec} 应正常渲染`);
   }
+});
+
+// ==================== v3.25.0 专项自动化测试 ====================
+
+test('v3.25 填空/文本题型支持与无限制打字交卷', async () => {
+  const { LessonFence, Quiz } = await loadClient();
+  const { svc } = await fresh(false);
+  await svc.saveChapter({
+    chapter: { id: 'os-fill', title: '调度与填空', body: '# 调度\n\n正文。' },
+    questions: [
+      { id: 'f1', type: 'number', prompt: 'B 在多少 ms 完成？', answer: 4, explanation: '2 + 2 = 4 ms。' },
+      { id: 'f2', type: 'text', prompt: '批处理系统最主要的缺点是什么？', answer: ['缺乏交互能力', '没有交互能力'], explanation: '作业提交后用户无法干预。' },
+    ],
+  });
+  // 带单位 4ms 与文本填空均能正确判分
+  const ok = await svc.submit({ chapterId: 'os-fill', answers: { f1: '4ms', f2: '没有交互能力。' } });
+  assert.equal(ok.passed, true);
+  assert.equal(ok.results[0].correct, true);
+  assert.equal(ok.results[1].correct, true);
+
+  // 明确回答「不会」被判为错并归因到核心概念未掌握（需补测），不抛格式错误
+  const unk = await svc.submit({ chapterId: 'os-fill', answers: { f1: '不会', f2: '不会' } });
+  assert.equal(unk.passed, false);
+  assert.equal(unk.results[0].diagnosis.cause, 'concept_gap');
+  assert.equal(unk.results[0].diagnosis.severity, 'severe');
+  assert.equal(unk.results[0].diagnosis.needsRemedial, true);
+
+  // 前端 LessonFence 保留 text 题型，且 Quiz 渲染 textarea / 普通 text 输入框，无 decimal 拦截提示
+  const rendered = JSON.stringify(LessonFence({
+    code: JSON.stringify({
+      title: '随堂练习',
+      quiz: {
+        title: '填空与计算',
+        questions: [
+          { id: 'f1', type: 'number', prompt: '算 B 完成时间' },
+          { id: 'f2', type: 'fill', prompt: '批处理主要缺点' },
+        ],
+      },
+    }),
+  }));
+  assert.ok(rendered.includes('填空 / 简答'), '应识别并渲染填空/简答题型');
+  assert.ok(rendered.includes('csl-text-input'), '填空题应渲染文本输入区');
+  assert.ok(!rendered.includes('请输入一个有效数字'), '不应再显示纯数字硬拦截提示');
+  assert.ok(!rendered.includes('请先修正数值'), '交卷按钮不应被纯数字校验锁死');
+});
+
+test('v3.25 错因严重程度分级补测与真实累计趋势统计', async () => {
+  // 1. 单次计算错误 / 笔误 -> minor 免补测；重复出错 -> 升级建议补测
+  assert.equal(evaluateRemedialNeed('calculation_error', { wrongCount: 1 }).severity, 'minor');
+  assert.equal(evaluateRemedialNeed('calculation_error', { wrongCount: 1 }).needsRemedial, false);
+  assert.equal(evaluateRemedialNeed('typo_or_input_error', { wrongCount: 1 }).needsRemedial, false);
+  assert.equal(evaluateRemedialNeed('calculation_error', { wrongCount: 2 }).needsRemedial, true);
+
+  // 2. 概念未掌握 / 概念混淆 / 公式选错用错 -> severe 必须补测
+  for (const severeCause of ['concept_gap', 'concept_confusion', 'wrong_formula_choice', 'wrong_formula_usage', 'derivation_error']) {
+    const res = evaluateRemedialNeed(severeCause, { wrongCount: 1 });
+    assert.equal(res.severity, 'severe');
+    assert.equal(res.needsRemedial, true);
+  }
+
+  // 3. 首次测验有错题时：返回原题 options 与错因，但延迟 cumulativeStats 与 chaptersProgress（章节未结束不统计展示）
+  const { svc, memoryDir } = await fresh(false);
+  await svc.saveChapter({
+    chapter: { id: 'c1', title: '第1章', body: '# 第一章\n\n正文。' },
+    questions: [
+      { id: 'c1-q1', type: 'multiple', prompt: '多选题题干', options: ['甲', '乙', '丙', '丁'], answer: ['A', 'B'], explanation: '甲乙正确。' },
+      { id: 'c1-q2', type: 'number', prompt: '计算题', answer: 10, explanation: '结果为 10。' },
+    ],
+  });
+  await svc.saveChapter({
+    chapter: { id: 'c2', title: '第2章', body: '# 第二章\n\n正文。' },
+    questions: [
+      { id: 'c2-q1', type: 'single', prompt: '第二章单选题', options: ['对', '错'], answer: 'A', explanation: '选 A。' },
+    ],
+  });
+  const r1 = await svc.submit({ chapterId: 'c1', answers: { 'c1-q1': ['A', 'B', 'C'], 'c1-q2': '10ms' } });
+  assert.deepEqual(r1.results[0].options, ['甲', '乙', '丙', '丁'], 'submit 必须返回原题完整选项');
+  assert.equal(r1.results[0].diagnosis.cause, 'concept_confusion');
+  assert.equal(r1.results[0].diagnosis.needsRemedial, true);
+  assert.equal(r1.passed, false);
+  assert.equal(r1.chapterCompleted, false);
+  assert.equal(r1.showStatsAndProgress, false);
+  assert.equal(r1.statsDeferred, true);
+  assert.equal(r1.cumulativeStats, undefined, '未通过章节时不应提前暴露 cumulativeStats');
+  assert.equal(r1.chaptersProgress, undefined, '未通过章节时不应提前暴露 chaptersProgress');
+  assert.deepEqual(r1.remedialSummary.requiredQuestionIds, ['c1-q1']);
+
+  // 4. 补测第一轮仍错（概念混淆）：仍未结章，不返回统计，给出不重复题干清单；若复用了原题干则给出警告
+  const remFail = await svc.submitRemedial({
+    chapterId: 'c1',
+    items: [{
+      id: 'rem-1',
+      prompt: '多选题题干', // 故意复用原题干，验证重复检测
+      targetQuestionIds: ['c1-q1'],
+      correct: false,
+      yourAnswer: 'ABC',
+      correctAnswer: 'AB',
+      cause: 'concept_confusion',
+      severity: 'severe',
+      needsRemedial: true,
+    }],
+  });
+  assert.equal(remFail.passed, false);
+  assert.equal(remFail.chapterCompleted, false);
+  assert.equal(remFail.statsDeferred, true);
+  assert.equal(remFail.cumulativeStats, undefined, '补测未通过时不应提前暴露 cumulativeStats');
+  assert.equal(remFail.needsNewRemedial, true);
+  assert.ok(remFail.repeatedPrompts.length === 1 && remFail.repeatedPromptsWarning, '重复原题干应被检出并警告');
+  assert.ok(Array.isArray(remFail.doNotRepeatPrompts) && remFail.doNotRepeatPrompts.includes('多选题题干'));
+
+  // 5. 补测第二轮使用全新变式题答对：补测过了就算过了，直接结章且允许 next()，无需重做原卷错题！
+  const remPass = await svc.submitRemedial({
+    chapterId: 'c1',
+    items: [{
+      id: 'rem-2',
+      prompt: '关于多选概念边界的新变式题：下列哪些说法正确？',
+      targetQuestionIds: ['c1-q1'],
+      correct: true,
+      yourAnswer: 'AB',
+      correctAnswer: 'AB',
+    }],
+  });
+  assert.equal(remPass.passed, true);
+  assert.equal(remPass.chapterCompleted, true);
+  assert.equal(remPass.showStatsAndProgress, true);
+  assert.deepEqual(remPass.clearedQuestionIds, ['c1-q1']);
+  assert.deepEqual(remPass.remainingWrongQuestionIds, []);
+  assert.equal(remPass.cumulativeStats.totalQuestionSubmissions, 4, '应真实累计原卷 2 题 + 两轮补测 2 题');
+  assert.equal(remPass.cumulativeStats.totalCorrectSubmissions, 2, '原卷对 1 + 补测第 2 轮对 1');
+  assert.equal(remPass.cumulativeStats.firstCorrectRate, 50, '首次答卷正确率保持真实 50%');
+  assert.equal(remPass.cumulativeStats.recentTrend.length, 3, '趋势应包含原卷与两轮补测');
+  assert.equal(remPass.cumulativeStats.recentTrend[2].percent, 100);
+  assert.equal(remPass.chaptersProgress[0].status, 'passed');
+  assert.equal(remPass.next.chapter.id, 'c2');
+
+  // 补测通过后可以直接调用 next() 进入下一章，绝不需要重做原卷 c1-q1
+  const advanced = await svc.next();
+  assert.equal(advanced.currentId, 'c2');
+  const mistakesMd = await read(memoryDir, 'mistakes.md');
+  assert.match(mistakesMd, /补测通过于/);
+
+  // 6. 第2章首次全对：立即结章并返回 cumulativeStats 与 chaptersProgress
+  const r2 = await svc.submit({ chapterId: 'c2', answers: { 'c2-q1': 'A' } });
+  assert.equal(r2.passed, true);
+  assert.equal(r2.chapterCompleted, true);
+  assert.equal(r2.showStatsAndProgress, true);
+  assert.ok(r2.cumulativeStats && r2.chaptersProgress.length === 2);
+});
+
+test('v3.25 轻微计算/笔误免补测结章与 runtime remedial_submit 工具集成', async () => {
+  const { root } = await fresh(false);
+  let tool;
+  apply({
+    effect: (fn) => fn(),
+    on: () => () => {},
+    webServer: { register: () => () => {} },
+    inject: (_, fn) => fn({ tools: { register: (t) => { tool = t; } } }),
+  }, { rootDir: root });
+
+  await tool.execute({
+    action: 'save_chapter',
+    chapter: { id: 'calc1', title: '调度计算', body: '# 调度计算\n\n正文。' },
+    questions: [
+      { id: 'calc1-q1', type: 'number', prompt: 'B 在多少 ms 完成？', answer: 10, explanation: '8 + 2 = 10 ms。' },
+    ],
+  });
+  // 首次计算粗心算成 9.8 -> submit 暂不结章，再由导师判定轻微计算失误免补测并调用 remedial_submit(waivedQuestionIds) 结章
+  const first = await tool.execute({ action: 'submit', chapterId: 'calc1', answers: { 'calc1-q1': 9.8 } });
+  assert.equal(first.chapterCompleted, false);
+  assert.equal(first.results[0].diagnosis.severity, 'minor');
+  assert.equal(first.results[0].diagnosis.needsRemedial, false);
+
+  const waived = await tool.execute({ action: 'remedial_submit', chapterId: 'calc1', waivedQuestionIds: ['calc1-q1'] });
+  assert.equal(waived.chapterCompleted, true);
+  assert.equal(waived.showStatsAndProgress, true);
+  assert.deepEqual(waived.clearedQuestionIds, ['calc1-q1']);
+  assert.equal(waived.chaptersProgress[0].status, 'passed');
+});
+
+test('v3.25 可视化批改卡：未结章拦截统计与进度，补测通过结章后展示完整仪表盘与继续学习', async () => {
+  const { LessonCard, normalizeLesson, ContinueActionBar, quizDraft } = await loadClient();
+
+  // A. 未结章批改卡（有严重错题 + 补测题）：即使 JSON 误带了 stats / progress / continueAction，前端也必须拦截不显示
+  const unfinishedPayload = {
+    version: 2,
+    accent: 'teal',
+    eyebrow: '第4章 · 测验批改',
+    title: '第4章 · Harris 角点检测测验批改',
+    grading: {
+      percent: 83.3, score: 50, maxScore: 60, scoreUnit: '分', correct: 5, wrong: 1, total: 6, passed: false,
+      summary: 'Harris 计算题全部正确，先纠正第 1 题概念边界并完成补测。',
+      items: [
+        { no: 1, label: '局部特征的特点', correct: false, statusText: '错误' },
+        { no: 2, label: '边缘区域的移动方向', correct: true, statusText: '正确' },
+      ],
+    },
+    mistakes: [{
+      no: '01', questionNo: 1, type: '多选', scoreText: '0/10分',
+      prompt: '优秀的局部特征及匹配方法应具备哪些特点？',
+      options: ['可重复性', '显著性、独特性', '计算高效', '最近邻描述符一定就是真实对应点'],
+      yourAnswer: 'ABCD', correctAnswer: 'ABC',
+      heading: '为什么 D 错误？',
+      severity: 'severe', needsRemedial: true, causeLabel: '相似概念混淆',
+      pitfall: '描述符距离最近，不代表两个特征点一定是真实对应点。',
+      explanation: '重复纹理（如相同的窗户）会导致误匹配。',
+      visual: {
+        type: 'custom', title: '重复纹理导致误匹配示意', width: 320, height: 140,
+        shapes: [
+          { kind: 'box', x: 20, y: 40, w: 90, h: 40, label: '图像 A 窗户', tone: 'a' },
+          { kind: 'box', x: 200, y: 40, w: 90, h: 40, label: '图像 B 窗户', tone: 'e' },
+          { kind: 'arrow', from: [110, 60], to: [200, 60], label: '误匹配', tone: 'e', dashed: true },
+        ],
+      },
+      steps: [{ text: '计算欧氏距离', math: 'D(d, d_2) = 1 < \\sqrt{5}' }],
+      remediationNote: '本题属于核心概念边界问题，已在下方安排新题补测巩固。',
+    }],
+    quiz: {
+      title: '针对性补测 · 局部特征匹配',
+      questions: [{ id: 'rem-harris-1', type: 'single', prompt: '为什么重复纹理容易误匹配？', options: ['描述符相近', '像素越多越慢'] }],
+    },
+    stats: { cumulativeRate: 81.4, firstRate: 80.9, trend: [{ label: 'Harris', percent: 83.3 }] },
+    progress: { chapterPercent: 83.3, chapterTitle: '第4章', coursePercent: 37.0 },
+    continueAction: { label: '重做第1题', prompt: '重做第1题' },
+  };
+  const unfinishedView = normalizeLesson(unfinishedPayload);
+  assert.equal(unfinishedView.grading.percent, 83.3);
+  assert.equal(unfinishedView.mistakes[0].options[3].state, 'extra', '自动标注多选/错选项');
+  assert.equal(unfinishedView.mistakes[0].options[0].state, 'correct', '自动标注正确项');
+  assert.equal(unfinishedView.mistakes[0].visual.type, 'custom', '错题解析支持内嵌可视化图解');
+  assert.equal(unfinishedView.statsSuppressed, true, '未结章时必须拦截 stats/progress');
+  assert.equal(unfinishedView.stats, null);
+  assert.equal(unfinishedView.progress, null);
+  assert.equal(unfinishedView.actions.length, 0, '附带补测卷时不应显示重做/继续学习条');
+
+  const unfinishedHtml = JSON.stringify(LessonCard({ data: unfinishedPayload }));
+  assert.ok(unfinishedHtml.includes('data-grading-card'), '应渲染可视化打分卡');
+  assert.ok(unfinishedHtml.includes('data-mistake-original'), '应先重现错题原题');
+  assert.ok(unfinishedHtml.includes('data-mistake-pitfall'), '应高亮易错点');
+  assert.ok(unfinishedHtml.includes('data-visual":"custom'), '应在错题解析中渲染可视化图解');
+  assert.ok(!unfinishedHtml.includes('data-stats-card'), '未结章严禁渲染累计成绩卡');
+  assert.ok(!unfinishedHtml.includes('data-progress-card'), '未结章严禁渲染章节进度卡');
+  assert.ok(!unfinishedHtml.includes('data-continue-bar'), '未结章严禁渲染继续/重做操作条');
+
+  // 补测答题卡草稿自动标记「我的补测答题卡答案」
+  const remDraft = quizDraft([{ key: 'q0', type: 'single', prompt: '补测1', options: ['甲', '乙'] }], { q0: 'A' }, [], '', { isRemedial: true });
+  assert.match(remDraft.sendText, /^我的补测答题卡答案：第1题：A/);
+
+  // B. 补测全部通过的结章批改卡：先可视化打分（补测模式），再展示累计成绩、趋势折线图、章节/课程进度与一键继续学习
+  const completedPayload = {
+    version: 2,
+    accent: 'teal',
+    eyebrow: '第4章 · 补测批改',
+    title: '第4章 · 补测通过，本章学习结束',
+    chapterCompleted: true,
+    grading: {
+      isRemedial: true,
+      percent: 100, score: 1, maxScore: 1, scoreUnit: '题', correct: 1, wrong: 0, total: 1, passed: true,
+      summary: '补测全部答对，第 4 章已彻底过关！',
+      items: [{ no: 1, label: '重复纹理误匹配辨析（变式）', correct: true, statusText: '正确' }],
+    },
+    stats: {
+      cumulativeRate: 85.7, cumulativeDetail: '6 / 7 题（含补测）', firstRate: 83.3, firstDetail: '5 / 6 题',
+      trend: [{ label: '边缘检测', percent: 100 }, { label: 'Harris', percent: 83.3 }, { label: 'Harris·补测', percent: 100 }],
+      rows: [{ label: '本轮新增错点', value: '0 项', tone: 'ok' }, { label: '本轮计算题正确率', value: '100% (3/3)', tone: 'ok' }],
+    },
+    progress: {
+      chapterPercent: 100, chapterTitle: '第4章 · 特征检测', chapterSubtitle: '本章全部知识点已通过',
+      units: [{ title: 'Harris 角点检测', meta: 'P7-17', status: 'passed', statusText: '已通过' }],
+      coursePercent: 42.0,
+      courseMetrics: [{ value: '2', label: '已通过章节' }, { value: '3', label: '待学章节' }, { value: '0', label: '待巩固错题' }],
+      footerNote: '本章补测通过，成绩与进度已保存。',
+    },
+    continueAction: { label: '继续学习', prompt: '继续学习下一单元：斑点检测', subtitle: '下一轮：斑点检测与尺度空间' },
+  };
+  const completedView = normalizeLesson(completedPayload);
+  assert.equal(completedView.grading.isRemedial, true);
+  assert.equal(completedView.statsSuppressed, false);
+  assert.equal(completedView.stats.trend.length, 3);
+  assert.equal(completedView.progress.coursePercent, 42.0);
+  assert.equal(completedView.actions[0].label, '继续学习');
+
+  const completedHtml = JSON.stringify(LessonCard({ data: completedPayload }));
+  assert.ok(completedHtml.includes('"data-grading-mode":"remedial"'), '补测批改卡应标注 remedial 模式');
+  assert.ok(completedHtml.includes('补测正确率') && completedHtml.includes('补测已通过'));
+  assert.ok(completedHtml.includes('data-stats-card') && completedHtml.includes('csl-trend-svg'), '结章后应渲染累计成绩与趋势折线图');
+  assert.ok(completedHtml.includes('data-progress-card') && completedHtml.includes('csl-course-bar-fill'), '结章后应渲染章节与全课程进度卡');
+  assert.ok(completedHtml.includes('data-continue-bar'), '结章后应渲染继续学习操作条');
+
+  // C. 仅轻微计算/笔误失误（needsRemedial:false，无补测卷）结章卡：允许同时渲染错题提醒与结章统计/进度
+  const minorWaivedView = normalizeLesson({
+    title: '第1章 · 测验批改',
+    chapterCompleted: true,
+    grading: { percent: 83.3, correct: 5, wrong: 1, total: 6, passed: false },
+    mistakes: [{ no: '01', questionNo: 2, prompt: '计算 B 完成时间', severity: 'minor', needsRemedial: false, explanation: '公式正确，最后一步加法笔误，免补测。' }],
+    stats: { cumulativeRate: 83.3, firstRate: 83.3 },
+    progress: { chapterPercent: 100, coursePercent: 25 },
+  });
+  assert.equal(minorWaivedView.statsSuppressed, false, '轻微笔误免补测结章应展示统计与进度');
+  assert.ok(minorWaivedView.stats && minorWaivedView.progress);
+
+  // 点击「继续学习」按钮应直接通过 hostBridge 发送提示词到当前会话
+  const sent = [];
+  const barTree = ContinueActionBar({
+    actions: completedView.actions,
+    sessionId: 'sess-cont-1',
+    onSend: async (msg) => { sent.push(msg); },
+  });
+  function findBtn(node) {
+    if (!node || typeof node !== 'object') return null;
+    if (Array.isArray(node)) {
+      for (const item of node) {
+        const hit = findBtn(item);
+        if (hit) return hit;
+      }
+      return null;
+    }
+    if (node.type === 'button' && node.props?.['data-continue-action'] === 'primary') return node;
+    return findBtn(node.children);
+  }
+  const btn = findBtn(barTree);
+  assert.ok(btn, '应存在继续学习主按钮');
+  await btn.props.onClick();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].sessionId, 'sess-cont-1');
+  assert.equal(sent[0].text, '继续学习下一单元：斑点检测');
+});
+
+test('v3.25 JSON 容错：字符串内未转义英文双引号自动修复与兼容字符串版 rows/units/courseMetrics', async () => {
+  const { parseLesson, normalizeLesson, LessonFence } = await loadClient();
+  // 复现真实模型输出：summary 含未转义英文双引号，rows/courseMetrics 为字符串数组，units 使用 label + 中文 status
+  const brokenJson = '{"version":2,"accent":"teal","eyebrow":"第 1 章 · 补测讲评","title":"补测通过：第 1 章正式结章","grading":{"percent":100,"score":2,"maxScore":2,"scoreUnit":"题","correct":2,"wrong":0,"total":2,"passed":true,"isRemedial":true,"summary":"两道补测全对：多选辨析你能正确识别"多道提高的是利用率而非可靠性"，调度变式也能准确算出 B 的完成时刻，原卷三道错题一并记为通过。","items":[{"no":1,"label":"批处理与多道的概念辨析","correct":true,"statusText":"ACD，正确"},{"no":2,"label":"抢占式下 B 的完成时刻（新参数）","correct":true,"statusText":"答 6，正确"}]},"stats":{"cumulativeRate":57.1,"cumulativeDetail":"累计 14 次提交中 8 次正确","firstRate":50,"firstDetail":"首次作答 6 题中 3 题正确","trend":[{"label":"第 1 章 首答","percent":50},{"label":"第 1 章 补测","percent":100}],"rows":["本轮新增错点：0 个","补测正确率：2 / 2 (100%)"]},"progress":{"chapterPercent":100,"chapterTitle":"第 1 章 操作系统运行基础","chapterSubtitle":"6 题全部通过","units":[{"label":"第 1 章 运行基础","percent":100,"status":"已通过"},{"label":"第 2 章 线程与并发","percent":0,"status":"未开始"}],"coursePercent":42.9,"courseMetrics":["已作答 6 / 14 题","首次答对 3 题，订正后 6 题通过","通过章节 1 / 5","累计提交 14 次"],"footerNote":"以上数据取自本次 remedial_submit 的真实记录。"},"continueAction":{"label":"继续学习第 2 章","prompt":"继续学习","subtitle":"第 2 章 线程与并发执行"}}';
+  const parsed = parseLesson(brokenJson);
+  assert.ok(parsed, '包含未转义英文双引号的 JSON 应被自动修复解析，不退回纯代码块');
+  assert.match(parsed.grading.summary, /多道提高的是利用率而非可靠性/);
+  const view = normalizeLesson(parsed);
+  assert.equal(view.grading.isRemedial, true);
+  assert.equal(view.stats.rows.length, 2, '字符串形式的 stats.rows 应被正常解析');
+  assert.equal(view.stats.rows[0].label, '本轮新增错点');
+  assert.equal(view.stats.rows[0].value, '0 个');
+  assert.equal(view.progress.units.length, 2, '使用 label 和中文 status 的 progress.units 应被正常解析');
+  assert.equal(view.progress.units[0].status, 'passed');
+  assert.equal(view.progress.units[0].meta, '100%');
+  assert.equal(view.progress.courseMetrics.length, 4, '字符串形式的 courseMetrics 应被正常解析');
+  assert.equal(view.progress.courseMetrics[1].value, '首次答对 3 题');
+  assert.equal(view.progress.courseMetrics[1].label, '订正后 6 题通过');
+  assert.equal(view.progress.courseMetrics[2].label, '通过章节');
+  assert.equal(view.progress.courseMetrics[2].value, '1 / 5');
+  const rendered = JSON.stringify(LessonFence({ code: brokenJson }));
+  assert.ok(rendered.includes('is-cols-2'), '4 项指标应采用对称 2x2 网格而非挤在 3 列');
+  assert.ok(rendered.includes('data-grading-card') && rendered.includes('data-stats-card') && rendered.includes('data-progress-card') && rendered.includes('data-continue-bar'));
+});
+
+test('v3.25 新版本检测、缓存/强制刷新、离线降级与设置提醒开关（默认开启）', async () => {
+  // 1. SemVer 解析与比较
+  assert.equal(parseSemver('v3.25.0').normalized, '3.25.0');
+  assert.equal(compareSemver('3.26.0', '3.25.0'), 1);
+  assert.equal(compareSemver('3.25.0', '3.25.0'), 0);
+  assert.equal(compareSemver('3.25.0-beta.1', '3.25.0'), -1);
+
+  // 2. GitHub Releases 命中新版本 + 缓存复用 + force 绕过缓存
+  let calls = 0;
+  const cache = { key: '', at: 0, value: null };
+  const fakeFetch = async (url) => {
+    calls++;
+    if (url.includes('/releases/latest')) {
+      return { ok: true, status: 200, json: async () => ({ tag_name: 'v3.26.0', html_url: 'https://github.com/Ritual06/dsh-course-studio/releases/tag/v3.26.0', name: 'v3.26.0', body: '更新说明' }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ version: '3.25.0' }) };
+  };
+  const first = await checkForUpdates({ currentVersion: '3.25.0', fetchImpl: fakeFetch, cache });
+  assert.equal(first.ok, true);
+  assert.equal(first.hasUpdate, true);
+  assert.equal(first.latestVersion, '3.26.0');
+  assert.equal(first.source, 'github-release');
+  assert.equal(first.cached, false);
+
+  const second = await checkForUpdates({ currentVersion: '3.25.0', fetchImpl: fakeFetch, cache });
+  assert.equal(second.cached, true, 'TTL 内应命中缓存不重复请求');
+  assert.equal(calls, 2);
+
+  const forced = await checkForUpdates({ currentVersion: '3.25.0', force: true, fetchImpl: fakeFetch, cache });
+  assert.equal(forced.cached, false);
+  assert.equal(calls, 4);
+
+  // 3. 无 Release 时自动回退 master/package.json
+  const fallbackRes = await checkForUpdates({
+    currentVersion: '3.25.0',
+    cache: { key: '', at: 0, value: null },
+    fetchImpl: async (url) => {
+      if (url.includes('/releases/latest')) return { ok: false, status: 404, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => ({ version: '3.27.1' }) };
+    },
+  });
+  assert.equal(fallbackRes.ok, true);
+  assert.equal(fallbackRes.hasUpdate, true);
+  assert.equal(fallbackRes.latestVersion, '3.27.1');
+  assert.equal(fallbackRes.source, 'github-package');
+
+  // 4. 离线或超时时静默降级不抛异常
+  const offlineRes = await checkForUpdates({
+    currentVersion: '3.25.0',
+    cache: { key: '', at: 0, value: null },
+    fetchImpl: async () => { throw new Error('ENOTFOUND'); },
+  });
+  assert.equal(offlineRes.ok, false);
+  assert.equal(offlineRes.hasUpdate, false);
+  assert.ok(offlineRes.error);
+
+  // 5. 设置默认开启新版本提醒，并支持关闭与忽略版本
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-update-set-'));
+  tempRoots.push(dir);
+  const store = createSettingsStore(path.join(dir, 'settings.json'));
+  assert.equal(store.get().updateConfig.notifyOnNewVersion, true, '新版本提醒默认必须开启');
+  assert.equal(store.update({ updateConfig: { notifyOnNewVersion: false } }).updateConfig.notifyOnNewVersion, false);
+  assert.equal(store.update({ updateConfig: { dismissedVersion: '3.26.0' } }).updateConfig.dismissedVersion, '3.26.0');
+
+  // 6. 前端更新横幅与设置页渲染验证
+  const { UpdateNoticeBanner, LessonSettingsPage } = await loadClient();
+  const shownBanner = JSON.stringify(UpdateNoticeBanner({ initialInfo: { shouldNotify: true, hasUpdate: true, currentVersion: '3.25.0', latestVersion: '3.26.0', releaseUrl: 'https://github.com/Ritual06/dsh-course-studio' } }));
+  assert.ok(shownBanner.includes('发现插件新版本 v3.26.0'));
+  const hiddenBanner = UpdateNoticeBanner({ initialInfo: { shouldNotify: false, hasUpdate: true, currentVersion: '3.25.0', latestVersion: '3.26.0' } });
+  assert.equal(hiddenBanner, null, '关闭提醒或忽略版本后不显示更新条');
+
+  const settingsAdv = JSON.stringify(LessonSettingsPage({
+    initialSection: 'advanced',
+    initialData: { values: store.reset(), meta: { version: '3.25.0', personas: BUILTIN_PERSONAS, styleDimensions: STYLE_DIMENSIONS } },
+    initialPreview: { loading: false, totalTokens: 500, items: [] },
+    initialUpdate: { loading: false, data: { ok: true, hasUpdate: true, currentVersion: '3.25.0', latestVersion: '3.26.0', releaseUrl: 'https://github.com/Ritual06/dsh-course-studio' }, error: '' },
+  }));
+  assert.ok(settingsAdv.includes('data-update-settings'), '高级设置应包含版本检测与提醒卡片');
+  assert.ok(settingsAdv.includes('自动检测新版本并提醒'));
+  assert.ok(settingsAdv.includes('3.26.0'));
 });
 
 // ---------------- runner ----------------

@@ -1,7 +1,7 @@
 // 根入口随 bundle 加载：挂载客户端，并托管「学习模式」设置页及技能/上下文/OCR 诊断接口。
 // 课程工具、导师提示词、技能与判分仍在专属预设内加载，这里不注册全局工具。
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,11 +10,19 @@ import { inspectOcrEnvironment, testOcrEngine } from './lib/ocr.js';
 import { BUILTIN_PERSONAS, FLOW_ORDERS, STYLE_DIMENSIONS } from './lib/persona.js';
 import { createSettingsHandler, createSettingsStore } from './lib/settings.js';
 import { discoverSkills, syncLiveSkills } from './lib/skills-live.js';
+import { checkForUpdates, DEFAULT_REPO_URL } from './lib/update-checker.js';
 
 export const name = 'dsh-course-studio-visual-host';
 export const inject = ['webServer'];
 
 const PKG_DIR = path.dirname(fileURLToPath(import.meta.url));
+const CURRENT_VERSION = (() => {
+  try {
+    return JSON.parse(readFileSync(path.join(PKG_DIR, 'package.json'), 'utf8')).version || '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+})();
 let ocrInstallRunning = false;
 
 // 与 runtime-v32 的默认数据目录保持一致：优先沿用已有本地课程，否则用 ~/.dsh-course-studio。
@@ -57,6 +65,8 @@ export function apply(ctx, config = {}) {
   try { syncFromSettings(store.get()); } catch { /* 挂技能失败不阻塞插件加载 */ }
 
   const getMeta = () => ({
+    version: CURRENT_VERSION,
+    repoUrl: DEFAULT_REPO_URL,
     personas: BUILTIN_PERSONAS,
     styleDimensions: STYLE_DIMENSIONS,
     flowOrders: FLOW_ORDERS,
@@ -223,6 +233,51 @@ export function apply(ctx, config = {}) {
           return sendJson(res, 500, { ok: false, error: String(error?.message || error) });
         } finally {
           ocrInstallRunning = false;
+        }
+      },
+    }));
+
+    offs.push(ctx.webServer.register({
+      kind: 'exact',
+      path: '/course-studio/api/update-check',
+      auth: 'required',
+      handler: async (req, res) => {
+        if (req.method !== 'GET') {
+          res.setHeader('Allow', 'GET');
+          return sendJson(res, 405, { error: 'Method Not Allowed' });
+        }
+        try {
+          const url = new URL(req.url || '/course-studio/api/update-check', 'http://course-studio.local');
+          const force = url.searchParams.get('force') === '1' || url.searchParams.get('force') === 'true';
+          const values = store.get();
+          const updateCfg = values.updateConfig || { notifyOnNewVersion: true, dismissedVersion: '' };
+          const notifyEnabled = updateCfg.notifyOnNewVersion !== false;
+          if (!force && !notifyEnabled) {
+            return sendJson(res, 200, {
+              ok: true,
+              enabled: false,
+              skipped: true,
+              currentVersion: CURRENT_VERSION,
+              latestVersion: null,
+              hasUpdate: false,
+              shouldNotify: false,
+              dismissed: false,
+              repoUrl: DEFAULT_REPO_URL,
+              releaseUrl: DEFAULT_REPO_URL,
+              error: null,
+            });
+          }
+          const result = await checkForUpdates({ currentVersion: CURRENT_VERSION, force });
+          const dismissed = Boolean(result.latestVersion && updateCfg.dismissedVersion && result.latestVersion === updateCfg.dismissedVersion);
+          return sendJson(res, 200, {
+            ...result,
+            enabled: notifyEnabled,
+            skipped: false,
+            dismissed,
+            shouldNotify: Boolean(notifyEnabled && result.hasUpdate && !dismissed),
+          });
+        } catch (error) {
+          return sendJson(res, 500, { ok: false, currentVersion: CURRENT_VERSION, error: String(error?.message || error) });
         }
       },
     }));

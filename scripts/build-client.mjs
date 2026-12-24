@@ -22,6 +22,7 @@ const entry = [
   "import KATEX from 'katex';",
   "import { parseNumericAnswer } from './lib/numeric-answer.js';",
   "import { createExperimentKit, normalizeExperiment, experimentTypes } from './src/experiments.js';",
+  'const PKG_VERSION = ' + JSON.stringify(pkg.version) + ';',
   'const KATEX_CSS = ' + JSON.stringify(scopedCss) + ';',
   'window.__ModuleLoader__.load({',
   '  id: "dsh-course-studio",',
