@@ -1,6 +1,6 @@
 {
   "name": "dsh-course-studio",
-  "version": "3.23.0",
+  "version": "3.24.0",
   "private": true,
   "description": "跨学科学习模式：本地课件知识库、章节检索、图解讲解、参数实验、分步推演和学习记忆。",
   "type": "module",
@@ -26,6 +26,7 @@
     "scripts/setup.mjs",
     "scripts/assets.json",
     "scripts/ocr-local.py",
+    "scripts/ocr-paddle.py",
     "scripts/rag-worker.py",
     "scripts/ocr-windows.ps1",
     "runtime.js",

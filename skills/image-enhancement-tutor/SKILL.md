@@ -1,6 +1,6 @@
 ---
 name: image-enhancement-tutor
-description: 学习模式的教学方法与 enhance-lesson 图解字段。首次系统教学、需要选择或核对图解时使用。
+description: 学习模式的教学方法与 enhance-lesson 图解及先思考折叠题字段规范。首次系统教学、需要选择或核对图解或设计先思考例题时使用。
 ---
 
 # 让学生能独立重做
@@ -8,6 +8,21 @@ description: 学习模式的教学方法与 enhance-lesson 图解字段。首次
 先找学生会在哪一步猜错。术语第一次出现时，紧跟一句解释它解决什么问题。用同一组小数字贯穿预测、操作和验证，最后只改一个条件问结论还成立吗。若用户说没听懂，先分清卡在概念、因果还是计算，换一种表示方式演示那个缺口。
 
 可用同一方法讲理科和文科。例如固定路程，把速度提高两次，对比各自节省的时间。分析史料时只改一个条件，请学生找出哪条推论不再成立，明确区分原文与反事实假设。
+
+## 先思考、再展开的例题字段（points[].challenge）
+
+当某个小节需要让学生先动手算或先判断再看解答时，使用 `points[].challenge`，确保题目条件完整外显、提示与答案分级折叠：
+
+- `title`：例题标题，如「动手算一算 · 抢占能让 B 提前多少？」
+- `context`：题目背景、假设前提（如「假设采用单核 CPU，忽略上下文切换开销，B 的优先级高于 A。」）
+- `givens`：已知条件与参数，可写表格 `{columns:["任务","到达","执行","优先级"], rows:[["A","0 ms","8 ms","低"],["B","2 ms","2 ms","高"]]}`，也可写字符串数组 `["条件 1","条件 2"]`
+- `note`：额外约束或单位说明（如「B 必须在到达后的 3 ms 内完成。」）
+- `questions`：要求学生回答的明确问题数组（1–5 项），展示在折叠区外
+- `hints`：分级提示数组（第 1 条为思考方向，第 2 条为关键公式或关键步骤），默认折叠
+- `steps`：详细解题过程数组（每项可为字符串或 `{text, math}`），默认折叠
+- `answer`：最终答案与总结，默认折叠
+
+严禁把已知参数、数值、假设或问题目标藏进折叠区里，也严禁在折叠区外泄露最终答案。
 
 ## 选图与字段
 
@@ -17,7 +32,7 @@ description: 学习模式的教学方法与 enhance-lesson 图解字段。首次
 - simulation 用于公式、算法、历史或语法推理。steps:[{label,question,why,math,cells,active}] 至少两步，label 必填，其余可选。question 用于揭晓前预测；cells 是当前完整状态的短文字数组，active 是高亮下标数组，从 0 开始。只展示经验证的推演。
 - state 演示状态与条件分支。nodes 为状态名数组，start 为初始下标，transitions:[{from,to,event,why}]，下标从 0 开始。
 - scheduler 单核无切换开销，algorithm 选 FCFS、非抢占 SJF 或 RR，quantum、processes:[{id,arrival,burst}]。paging 用 algorithm:FIFO/LRU/OPT、frames 和 refs 整数数组。以上两种只填初始条件，由本地重算。
-- timeline 比较时间分配。max、unit、start、step，tracks:[{name,total,rows:[{label,segments:[{from,to,label,tone}]}],markers:[{at,label}]}]。每行一个对象，左闭右开，间隙无数据，空闲请显式写 idle。tone 取 compute/io/wait/system/done/idle，表示活动类别，不要用 system 代替第二个任务的颜色。同类计算段用 series 区分任务（a、b、c），label 写清任务名，跨轨保持一致。最多四轨，每轨四行、四个标注，每行十六段。
+- timeline 比较时间分配。max、unit、start、step，tracks:[{name,total,rows:[{label,segments:[{from,to,label,tone}]}],markers:[{at,label}]}]。每行一个对象，左闭右开，间隙无数据，空闲请显式写 idle。tone 取 compute/io/wait/system/done/idle，表示活动类别，不要用 system 代替第二个任务的颜色。同类计算段用 series 区分任务（a、b、c），label 写清任务名（较窄时间段可用简短标签），跨轨保持一致。最多四轨，每轨四行、四个标注，每行十六段。
 - flow 解释因果链。nodes:[{label,detail}]，2–6 步，每步指出输入、变化或结果。compare 做条件对照，columns 为 2–4 个列名，rows 为等长二维数组，首列放比较维度。
 - sequence 看谁先通知谁。actors 为角色名数组，messages:[{from,to,label,detail,dashed}]，下标从 0 开始。lanes 区分共享和私有，shared:{label,items:[字符串]}，lanes:[{label,cells:[{label,sub}]}]。
 - plot 看连续关系。x 和 y 各含 label,min,max。curves:[{label,expr}] 或 [{label,points:[[x,y],…]}]，可加 markers:[{x,y,label}]。表达式用 x、pi、e、显式乘号、^、sin、cos、exp、ln、log（常用对数）、sqrt、abs。折线按给定顺序连接，按 x 递增列点。说明定义域，避免跨断点连线。matrix 用 panels:[{label,rows:[[数值]],highlight:{row,col,h,w}}]，下标从 0 开始。

@@ -91,3 +91,9 @@ plot 的 expr 使用显式乘法，幂先于负号。折线按 points 顺序连�
 ```json
 {"type":"paging","title":"同一串访问，哪种策略缺页更少？","lead":"先用 3 个页框走一遍 FIFO，再换成 LRU 或 OPT。","algorithm":"FIFO","frames":3,"refs":[7,0,1,2,0,3,0,4,2,3,0,3,2]}
 ```
+
+## 3.24 先思考折叠题与交卷增强
+
+- `points[].challenge` 用于「先思考、再展开」的完整例题：`{title, context, givens, note, questions, hints, steps, answer}`。其中 `title`、`context`、`givens`（支持 `{columns, rows}` 表格或字符串数组）、`note` 与 `questions` 直接展示在折叠区外，确保学员不翻上文、不提前点开答案即可独立思考；`hints`（分级提示）、`steps`（详细解题过程）与 `answer`（最终答案与总结）默认逐级折叠。
+- 兼容旧版仅使用 `expand + steps` 的讲义：若 `steps[0]` 明确以已知条件/算例参数开头且不含答案结论，前端会自动将其安全外显于折叠区外，不泄露后续解答。
+- 测验卡 `quiz` 支持直接将答案与手写解答图片一键发送到当前导师会话（通过 DSH 原生会话接口，不经剪贴板、不覆盖草稿框），并支持仅文字、仅图片或文字+图片混合交卷。

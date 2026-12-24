@@ -27,8 +27,13 @@ import { parseNumericAnswer } from '../lib/numeric-answer.js';
 import { TutorService, normalizeAnswer } from '../lib/tutor.js';
 import { parsePptx } from '../lib/pptx.js';
 import { createSettingsHandler, createSettingsStore } from '../lib/settings.js';
-import { syncLiveSkills } from '../lib/skills-live.js';
-import { apply, defaultDataDir, createPresentationAssetHandler, TUTOR_TOOL_ALLOWLIST } from '../runtime-v32.js';
+import { discoverSkills, syncLiveSkills } from '../lib/skills-live.js';
+import { assembleTutorPrompt, BUILTIN_PERSONAS, STYLE_DIMENSIONS } from '../lib/persona.js';
+import { addOrUpdatePreference, removePreferences } from '../lib/preferences.js';
+import { inferPreliminaryDiagnosis, ERROR_CAUSES } from '../lib/diagnosis.js';
+import { discoverContextProviders, buildContextPreview } from '../lib/context-providers.js';
+import { supplementSlides, inspectOcrEnvironment } from '../lib/ocr.js';
+import { apply, defaultDataDir, createPresentationAssetHandler, isBlockedThirdPartyMemoryMessage, TUTOR_TOOL_ALLOWLIST } from '../runtime-v32.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tests = [];
@@ -585,9 +590,9 @@ test('教学示例：标题、图解、展开推导与结论可渲染', async ()
   const example = JSON.parse((await read(ROOT, 'prompts/coach.md')).match(/enhance-lesson\s*(\{[\s\S]*?\})\s*`{3}/)[1]);
   const point = normalizeLesson(example).points[0];
   assert.equal(point.visual.type, 'compare');
-  assert.ok(point.steps.length && point.conclusion);
+  assert.ok((point.steps.length || point.challenge?.steps?.length) && point.conclusion);
   const tree = JSON.stringify(LessonCard({ data: example }));
-  assert.ok(tree.includes('details') && tree.includes(point.expand));
+  assert.ok(tree.includes('details') && (point.expand ? tree.includes(point.expand) : tree.includes('查看详细解题过程')));
 });
 
 test('数据目录：空安装、旧本地课程与用户目录优先级', async () => {
@@ -942,8 +947,28 @@ test('设置：默认值、越界收敛、坏文件恢复与提示词补充', as
   tempRoots.push(dir);
   const file = path.join(dir, 'settings.json');
   const store = createSettingsStore(file);
-  assert.deepEqual(store.get(), { coachAppend: '', highlightKeys: true, pointSubtitle: true, searchLimit: 3, strict: false, budget: 0, ocr: 'auto', skills: false,
-    injections: { 'skill-catalog': true, 'memos-local-memory': false, 'ptc-mode': false } });
+  const def = store.get();
+  assert.equal(def.version, 2);
+  assert.equal(def.coachAppend, '');
+  assert.equal(def.highlightKeys, true);
+  assert.equal(def.pointSubtitle, true);
+  assert.equal(def.searchLimit, 3);
+  assert.equal(def.strict, false);
+  assert.equal(def.budget, 0);
+  assert.equal(def.ocr, 'auto');
+  assert.equal(def.ocrConfig.strategy, 'auto');
+  assert.equal(def.ocrConfig.sparseThreshold, 60);
+  assert.equal(def.ocrConfig.engine, 'auto');
+  assert.equal(def.skills, false);
+  assert.deepEqual(def.skillsConfig.enabledSkills, ['image-enhancement-tutor']);
+  assert.equal(def.injections['skill-catalog'], true);
+  assert.equal(def.injections['memos-local-memory'], false);
+  assert.equal(def.injections['ptc-mode'], false);
+  assert.equal(def.personaId, 'default');
+  assert.equal(def.memoryConfig.mistakeBook, true);
+  assert.equal(def.memoryConfig.thirdPartyMemory, false);
+  assert.equal(def.memoryConfig.otherSessionMemory, false);
+
   const updated = store.update({ searchLimit: 99, budget: -5, ocr: 'bogus', highlightKeys: false, coachAppend: ' 先给反例 ' });
   assert.equal(updated.searchLimit, 6);
   assert.equal(updated.budget, 0);
@@ -1025,6 +1050,449 @@ test('技能开关：默认清空、打开挂载 ~/.dsh/skills 与 ~/.agents/ski
   const again = syncLiveSkills(false, { home, liveDir });
   assert.deepEqual(again.linked, []);
   assert.deepEqual(await fs.readdir(liveDir), []);
+});
+
+// ==================== v3.24.0 专项自动化测试 ====================
+
+test('v3.24 配置迁移：旧版 settings.json 完整迁移、局部保存不丢项与恢复默认', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-migrate-'));
+  tempRoots.push(dir);
+  const file = path.join(dir, 'settings.json');
+  // 写入 v3.23.0 旧版结构
+  await fs.writeFile(file, JSON.stringify({
+    coachAppend: '老用户手写要求：多给反例',
+    highlightKeys: false,
+    pointSubtitle: true,
+    searchLimit: 5,
+    strict: true,
+    budget: 640,
+    ocr: 'all',
+    skills: true,
+    injections: { 'skill-catalog': false, 'memos-local-memory': true, 'ptc-mode': false },
+  }), 'utf8');
+  const store = createSettingsStore(file);
+  const migrated = store.get();
+  assert.equal(migrated.coachAppend, '老用户手写要求：多给反例');
+  assert.equal(migrated.highlightKeys, false);
+  assert.equal(migrated.searchLimit, 5);
+  assert.equal(migrated.strict, true);
+  assert.equal(migrated.budget, 640);
+  assert.equal(migrated.ocr, 'all');
+  assert.equal(migrated.ocrConfig.strategy, 'all');
+  assert.equal(migrated.skillsConfig.injectCatalog, false);
+  assert.equal(migrated.memoryConfig.thirdPartyMemory, true);
+  assert.equal(migrated.memoryConfig.mistakeBook, true, '内置错题本保持启用');
+
+  // 局部更新不能意外重置已有配置
+  const patched = store.update({ personaId: 'socratic', style: { warmth: 'more' } });
+  assert.equal(patched.coachAppend, '老用户手写要求：多给反例');
+  assert.equal(patched.searchLimit, 5);
+  assert.equal(patched.ocrConfig.strategy, 'all');
+  assert.equal(patched.personaId, 'socratic');
+  assert.equal(patched.style.warmth, 'more');
+  assert.equal(patched.style.emoji, 'default');
+
+  const reset = store.reset();
+  assert.equal(reset.personaId, 'default');
+  assert.equal(reset.searchLimit, 3);
+  assert.equal(reset.coachAppend, '');
+});
+
+test('v3.24 技能管理：精确发现、仅挂载指定技能、关闭技能彻底移除', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-skills-v324-'));
+  tempRoots.push(dir);
+  const home = path.join(dir, 'home');
+  const liveDir = path.join(dir, 'live');
+  for (const name of ['alpha-skill', 'beta-skill', 'gamma-skill']) {
+    const p = path.join(home, '.agents', 'skills', name);
+    await fs.mkdir(p, { recursive: true });
+    await fs.writeFile(path.join(p, 'SKILL.md'), `---\nname: ${name}\ndescription: ${name} 简介\n---\n# ${name}\n正文。\n`);
+  }
+  const sysSkip = path.join(home, '.dsh', 'skills', '.system', 'hidden');
+  await fs.mkdir(sysSkip, { recursive: true });
+  await fs.writeFile(path.join(sysSkip, 'SKILL.md'), '# hidden');
+
+  const discovered = discoverSkills({ home, pkgDir: ROOT });
+  const ids = discovered.map((s) => s.id);
+  assert.ok(ids.includes('image-enhancement-tutor'), '应包含内置技能');
+  assert.ok(ids.includes('alpha-skill') && ids.includes('beta-skill') && ids.includes('gamma-skill'));
+  assert.ok(!ids.includes('hidden'), '不应扫描 .system 目录');
+
+  // 精确启用其中 2 个技能（内置 + alpha-skill），排除 beta 和 gamma
+  const res = syncLiveSkills({ enabledSkills: ['image-enhancement-tutor', 'alpha-skill'], includeBuiltin: true }, { home, pkgDir: ROOT, liveDir });
+  assert.deepEqual(res.linked, ['alpha-skill', 'image-enhancement-tutor']);
+  const mounted = (await fs.readdir(liveDir)).sort();
+  assert.deepEqual(mounted, ['alpha-skill', 'image-enhancement-tutor']);
+
+  // 禁用 alpha-skill 后彻底移出受控目录
+  const res2 = syncLiveSkills({ enabledSkills: ['image-enhancement-tutor'], includeBuiltin: true }, { home, pkgDir: ROOT, liveDir });
+  assert.deepEqual(res2.linked, ['image-enhancement-tutor']);
+  assert.deepEqual(await fs.readdir(liveDir), ['image-enhancement-tutor']);
+});
+
+test('v3.24 记忆与上下文隔离：真实发现宿主上下文、隔离第三方召回且不影响内置错题本', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-mem-iso-'));
+  tempRoots.push(dir);
+  const store = createSettingsStore(path.join(dir, 'settings.json'));
+  const fakeRoot = {
+    get(name) {
+      if (name !== 'systemPrompt') return undefined;
+      return {
+        layers: {
+          global: {
+            contexts: new Map([['skill-catalog', {}], ['ptc-mode', {}]]),
+            sections: new Map([['tool:memos-local-memory', [{}]], ['dsh-context:prompt-prefix', [{}]]]),
+          },
+          scoped: new Map(),
+        },
+      };
+    },
+  };
+  const info = discoverContextProviders({ rootCtx: fakeRoot, settings: store.get(), home: dir });
+  assert.equal(info.canInspectLiveHost, true);
+  assert.equal(info.builtinModules.length, 4);
+  assert.ok(info.providers.some((p) => p.id === 'memos-local-memory' && p.status === 'isolated'));
+  assert.ok(info.providers.some((p) => p.id === 'dsh-context:prompt-prefix' && p.status === 'isolated'));
+
+  const memosMsg = { role: 'user', source: { plugin: 'memos-local-memory' }, content: [{ type: 'text', text: '<memos_context>无关旧记忆</memos_context>' }] };
+  const normalMsg = { role: 'user', content: [{ type: 'text', text: '继续学习操作系统' }] };
+  assert.equal(isBlockedThirdPartyMemoryMessage(memosMsg, store.get()), true, '默认隔离 MemOS 召回');
+  assert.equal(isBlockedThirdPartyMemoryMessage(normalMsg, store.get()), false);
+  const enabledThird = store.update({ injections: { 'memos-local-memory': true }, memoryConfig: { thirdPartyMemory: true } });
+  assert.equal(isBlockedThirdPartyMemoryMessage(memosMsg, enabledThird), false, '显式开启后放行');
+
+  // 上下文预览与 Token 预估
+  const preview = buildContextPreview({ settings: store.get(), pkgDir: ROOT, home: dir, rootCtx: fakeRoot });
+  assert.ok(preview.totalTokens > 100);
+  assert.ok(preview.items.some((i) => i.id === 'base-coach' && i.tokens > 0));
+});
+
+test('v3.24 导师人设、独立风格与聊天内偏好增删改及冲突替换', async () => {
+  assert.ok(BUILTIN_PERSONAS.length >= 9, '至少 9 种内置人设');
+  assert.equal(STYLE_DIMENSIONS.length, 11, '11 项独立风格调节');
+
+  const { root } = await fresh();
+  let tool;
+  apply({
+    effect: (fn) => fn(),
+    on: () => () => {},
+    webServer: { register: () => () => {} },
+    inject: (_, fn) => fn({ tools: { register: (t) => { tool = t; } } }),
+  }, { rootDir: root });
+
+  // 先写入手写补充，确认聊天偏好绝不会覆盖它
+  const store = createSettingsStore(path.join(root, 'settings.json'));
+  store.update({ coachAppend: '保留我的手写规则', personaId: 'rigorous', style: { emoji: 'less', derivationDetail: 'more' } });
+
+  // 1. 聊天新增全局偏好
+  const a1 = await tool.execute({ action: 'preference', op: 'add', scope: 'global', rule: '以后讲数学公式时先告诉我每个符号是什么意思' });
+  assert.equal(a1.saved, true);
+  assert.equal(a1.entry.scope, 'global');
+
+  // 2. 聊天新增课程偏好
+  const a2 = await tool.execute({ action: 'preference', op: 'add', scope: 'course', courseName: '操作系统', rule: '多给我一些可以拖动的交互动画' });
+  assert.equal(a2.entry.scope, 'course');
+  assert.equal(a2.entry.courseName, '操作系统');
+
+  // 3. 冲突检测：先记「多夸我」，再记「不要夸我，直接指出错误」应替换旧条
+  await tool.execute({ action: 'preference', op: 'add', scope: 'global', rule: '多夸我多鼓励我' });
+  const a3 = await tool.execute({ action: 'preference', op: 'add', scope: 'global', rule: '不要每次都夸我，以后直接指出我的错误' });
+  assert.equal(a3.replaced.length, 1, '冲突的旧偏好应被自动替换');
+
+  // 4. 遗忘/删除偏好
+  await tool.execute({ action: 'preference', op: 'add', scope: 'global', rule: '少用公式讲解' });
+  const del = await tool.execute({ action: 'preference', op: 'remove', query: '少用公式' });
+  assert.equal(del.removed.length, 1);
+
+  // 5. 校验手写提示词完好无损，且提示词组装合并了人设、风格、偏好和手写补充
+  const latest = store.get();
+  assert.equal(latest.coachAppend, '保留我的手写规则');
+  const assembled = assembleTutorPrompt(latest);
+  assert.match(assembled, /严谨教授/);
+  assert.match(assembled, /尽量不使用表情符号/);
+  assert.match(assembled, /每个符号是什么意思/);
+  assert.match(assembled, /保留我的手写规则/);
+  assert.ok(!assembled.includes('多夸我多鼓励我'), '被替换的旧规则不应再注入');
+});
+
+test('v3.24 智能错因分析、非武断推断与知识点掌握度跨会话持久化', async () => {
+  assert.ok(ERROR_CAUSES.length >= 13);
+  // 1. 80% vs 20% 互补量混淆反推
+  const preComplement = inferPreliminaryDiagnosis({ id: 'cpu-1', type: 'number', prompt: '求 CPU 利用率（%）', answer: 80 }, 20);
+  assert.equal(preComplement.cause, 'concept_confusion');
+  assert.equal(preComplement.certainty, 'hypothesis', '仅凭最终答案必须是推测而非武断结论');
+  assert.ok(preComplement.followUpQuestion);
+
+  // 2. 单位换算 1000 倍偏差反推
+  const preUnit = inferPreliminaryDiagnosis({ id: 'u-1', type: 'number', prompt: '换算为毫秒', answer: 5000 }, 5);
+  assert.equal(preUnit.cause, 'unit_conversion_error');
+
+  // 3. 单选证据不足时不武断
+  const preSingle = inferPreliminaryDiagnosis({ id: 's-1', type: 'single', prompt: '选哪个？', options: ['甲', '乙'], answer: 'A' }, 'B');
+  assert.equal(preSingle.cause, 'insufficient_evidence');
+
+  // 4. 完整 submit -> diagnose -> 订正答对闭环持久化
+  const { svc, memoryDir } = await fresh(false);
+  await svc.saveChapter({
+    chapter: { id: 'os01', title: 'CPU 调度', body: '# CPU 调度\n\n正文。' },
+    questions: [
+      { id: 'os01-q1', type: 'number', prompt: '求 CPU 利用率（%）', answer: 80, explanation: '忙时间 8 ms / 总时间 10 ms = 80%。' },
+    ],
+  });
+  const bad = await svc.submit({ chapterId: 'os01', answers: { 'os01-q1': 20 } });
+  assert.equal(bad.passed, false);
+  assert.equal(bad.results[0].diagnosis.cause, 'concept_confusion');
+  assert.equal(bad.results[0].diagnosis.certainty, 'hypothesis');
+
+  // 单次计算错误不直接标记为长期薄弱
+  const d1 = await svc.diagnose({
+    questionId: 'os01-q1',
+    knowledgePoints: ['CPU 利用率计算'],
+    cause: 'calculation_error',
+    evidence: '公式正确，最后一步减法算错',
+    confidence: 'high',
+    certainty: 'confirmed',
+    userConfirmed: true,
+  });
+  assert.equal(d1.knowledgePoints[0].status, 'uncertain', '单次粗心计算错不直接判为长期知识薄弱');
+
+  // 确认概念混淆并再次记录 -> 标记薄弱并落盘 mistakes.md & mastery.md
+  await svc.diagnose({
+    questionId: 'os01-q1',
+    knowledgePoints: ['CPU 利用率计算'],
+    cause: 'concept_confusion',
+    evidence: '学员确认把空闲率 20% 填成了利用率',
+    confidence: 'high',
+    certainty: 'confirmed',
+    userConfirmed: true,
+    remediation: '对比利用率与空闲率的定义与公式',
+  });
+  const mistakesMd = await read(memoryDir, 'mistakes.md');
+  assert.match(mistakesMd, /相似概念混淆/);
+  assert.match(mistakesMd, /学员已确认/);
+  assert.match(mistakesMd, /CPU 利用率计算/);
+
+  // 后续订正答对 -> 自动修正知识点掌握状态
+  const fixed = await svc.submit({ chapterId: 'os01', answers: { 'os01-q1': 80 } });
+  assert.equal(fixed.passed, true);
+  const masteryMd = await read(memoryDir, 'mastery.md');
+  assert.match(masteryMd, /CPU 利用率计算/);
+});
+
+test('v3.24 OCR 引擎选择、阈值配置、自动回退与显式指定不静默替换', async () => {
+  const slides = [{ paragraphs: ['短文字'], notes: [], native: [] }];
+  const images = [{ slide: 1, ext: '.png', data: Buffer.alloc(512, 1) }];
+
+  // 1. 少字页阈值控制：短文字长度为 3，阈值设为 20 -> 触发；若段落长于阈值 -> 跳过
+  const longSlides = [{ paragraphs: ['这是一段超过二十个字的完整幻灯片正文内容不需要识别'], notes: [], native: [] }];
+  const skipped = await supplementSlides(longSlides, images, { strategy: 'auto', sparseThreshold: 20, engine: 'windows' }, async () => {
+    assert.fail('超过阈值不应触发 OCR');
+  });
+  assert.equal(skipped.attempted, 0);
+
+  // 2. 显式指定 rapidocr 但未安装或报错时，绝不静默切到 windows
+  let calls = 0;
+  const strictFail = await supplementSlides(slides, images, { strategy: 'all', engine: 'rapidocr' }, async () => {
+    calls++;
+    throw new Error('rapidocr failed');
+  });
+  assert.equal(strictFail.unavailable, true);
+  assert.ok(calls <= 1, '显式指定引擎不能尝试其它引擎回退');
+
+  // 3. inspectOcrEnvironment 返回真实引擎状态（不会虚报未安装引擎可用）
+  const envInfo = await inspectOcrEnvironment({ device: 'auto' });
+  assert.ok(Array.isArray(envInfo.engines) && envInfo.engines.length === 3);
+  for (const e of envInfo.engines) {
+    if (!e.installed) assert.equal(e.available, false, `${e.id} 未安装时不能显示可用`);
+  }
+});
+
+test('v3.24 时间轴连续浮点拖动、统一标记覆盖层与窄段智能短标签', async () => {
+  const api = await loadClient();
+  assert.equal(api.shortTimelineLabel('CPU 空闲', 6), '空闲', '窄段不再出现 CPU ... 截断');
+  assert.equal(api.shortTimelineLabel('A 计算', 20), 'A 计算');
+  assert.equal(api.formatTimelineClock(14.37), '14.37');
+  assert.equal(api.formatTimelineClock(20), '20');
+
+  // 使用有状态的 React mock 验证 TimelineVisual 连续浮点 onChange 不吸附整数
+  const body = await read(ROOT, 'src/client-body.js');
+  const factory = vm.runInNewContext(`${body}\n;createPlugin`, { console, KATEX: katex, parseNumericAnswer, createExperimentKit, normalizeExperiment, experimentTypes });
+  let latestVal = null;
+  const react = {
+    createElement: (type, props, ...children) => (typeof type === 'function' ? type({ ...(props || {}), children }) : { type, props: props || {}, children }),
+    useState: (initial) => [typeof initial === 'function' ? initial() : initial, (v) => { latestVal = typeof v === 'function' ? v(initial) : v; }],
+    useRef: (initial) => ({ current: initial }),
+    useEffect: () => {},
+    useMemo: (fn) => fn(),
+    useCallback: (fn) => fn,
+    Fragment: 'fragment',
+  };
+  const { TimelineVisual, normalizeVisual } = factory(() => react).testApi;
+  const visual = normalizeVisual({
+    type: 'timeline', title: '单道 vs 多道', max: 28, step: 1, start: 0, unit: 'ms',
+    tracks: [{
+      name: '单道',
+      rows: [
+        { label: '作业 A', segments: [{ from: 0, to: 4, label: 'A 计算', tone: 'compute' }, { from: 4, to: 10, label: 'A 等磁盘', tone: 'io' }] },
+        { label: 'CPU', segments: [{ from: 0, to: 4, label: 'CPU 忙', tone: 'compute' }, { from: 4, to: 10, label: 'CPU 空闲', tone: 'idle' }] },
+      ],
+      markers: [{ at: 14, label: 'A 完成' }],
+    }],
+  });
+  const tree = TimelineVisual({ visual });
+  const json = JSON.stringify(tree);
+  assert.ok(json.includes('csl-tl-overlay'), '必须使用统一覆盖层绘制贯穿标记线与游标');
+  assert.ok(json.includes('csl-tl-marker-line'), '应渲染统一连续红色虚线');
+  assert.ok(json.includes('csl-tl-cursor-line'), '应渲染统一连续白色游标线');
+
+  // 找到 range input 并触发浮点值 14.37，确认不吸附回 14
+  function findNode(node, pred) {
+    if (!node || typeof node !== 'object') return null;
+    if (pred(node)) return node;
+    for (const c of [].concat(node.children || [])) {
+      const hit = findNode(c, pred);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  const range = findNode(tree, (n) => n.type === 'input' && n.props?.type === 'range');
+  assert.ok(range, '应存在时间轴滑块');
+  assert.equal(range.props.step, 'any');
+  range.props.onChange({ currentTarget: { value: '14.37' } });
+  assert.equal(latestVal, 14.37, '拖动滑块必须保留连续浮点精度，不能四舍五入吸附');
+});
+
+test('v3.24 先思考折叠题：条件外显、分级提示折叠与旧版安全兼容', async () => {
+  const { normalizeChallenge, extractLegacyGivens, ChallengeBlock, LessonCard } = await loadClient();
+  const ch = normalizeChallenge({
+    title: '动手算一算 · 抢占能让 B 提前多少？',
+    context: '单核 CPU，忽略上下文切换开销，B 优先级高于 A。',
+    givens: { columns: ['任务', '到达时间', '执行时间', '优先级'], rows: [['A', '0 ms', '8 ms', '低'], ['B', '2 ms', '2 ms', '高']] },
+    note: 'B 必须在到达后 3 ms 内完成。',
+    questions: ['非抢占下 B 何时完成？', '抢占下 B 何时完成？'],
+    hints: ['先画出两条时间轴。', '抢占在 t=2 ms 发生切换。'],
+    steps: ['非抢占：B 在 8-10 ms 运行。', '抢占：B 在 2-4 ms 运行。'],
+    answer: '提前 6 ms。',
+  });
+  const html = JSON.stringify(ChallengeBlock({ challenge: ch }));
+  // 题目条件与问题在 details 之前展示
+  const idxGivens = html.indexOf('8 ms');
+  const idxQuestion = html.indexOf('非抢占下 B 何时完成？');
+  const idxDetails = html.indexOf('"type":"details"');
+  assert.ok(idxGivens > 0 && idxGivens < idxDetails, '已知条件表格必须在折叠区外');
+  assert.ok(idxQuestion > 0 && idxQuestion < idxDetails, '问题列表必须在折叠区外');
+  assert.ok(html.includes('查看提示') && html.includes('查看详细解题过程') && html.includes('查看最终答案'));
+
+  // 旧版安全兼容：已知条件第 1 步可外显，但含答案的不能误外显
+  const safeLegacy = extractLegacyGivens([
+    { text: '算例参数（单核、忽略切换开销）：A 在 0 ms 到达需 8 ms；B 在 2 ms 到达需 2 ms。', math: '' },
+    { text: '非抢占：B 完成于 10 ms。', math: '' },
+  ]);
+  assert.ok(safeLegacy.givensStep, '纯参数条件步应安全外显');
+  assert.equal(safeLegacy.restSteps.length, 1);
+
+  const unsafeLegacy = extractLegacyGivens([
+    { text: '已知条件：A 0-8 ms，所以答案完成于 10 ms。', math: '' },
+    { text: '第二步', math: '' },
+  ]);
+  assert.equal(unsafeLegacy.givensStep, null, '含答案结论的步骤绝不外显');
+
+  const legacyTree = JSON.stringify(LessonCard({
+    data: {
+      title: '旧版讲义',
+      points: [{ title: '调度', expand: '算一遍', steps: ['算例参数：A=8ms，B=2ms。', '非抢占完成于 10 ms。', '抢占完成于 4 ms。'] }],
+    },
+  }));
+  assert.ok(legacyTree.includes('data-legacy-givens'), '旧版讲义应将纯条件步安全外显');
+});
+
+test('v3.24 一键发送答案与手写图片混合交卷：原生会话桥接、防错发与重试', async () => {
+  const { quizDraft, createHostBridge } = await loadClient();
+  const qs = [
+    { key: 'q1', type: 'single', prompt: '题1', options: ['甲', '乙'] },
+    { key: 'q2', type: 'number', prompt: '题2' },
+  ];
+  // 1. 仅文字答案
+  const textOnly = quizDraft(qs, { q1: 'A', q2: '42' }, []);
+  assert.equal(textOnly.canSend, true);
+  assert.match(textOnly.sendText, /第1题：A；第2题：42/);
+
+  // 2. 仅手写图片答案（即使数字框为空也允许交卷）
+  const imgOnly = quizDraft(qs, {}, [{ id: 'i1', name: 'paper.jpg', mediaType: 'image/jpeg', data: 'AQID', questionTarget: 'all' }]);
+  assert.equal(imgOnly.canSend, true);
+  assert.equal(imgOnly.uncoveredPending.length, 0);
+  assert.match(imgOnly.sendText, /附手写解答图片 1 张/);
+
+  // 3. 混合答案 + 补充说明
+  const hybrid = quizDraft(qs, { q1: 'B' }, [{ id: 'i2', name: 'calc.png', mediaType: 'image/png', data: 'AQID', questionTarget: '2' }], '第2题过程见图');
+  assert.equal(hybrid.canSend, true);
+  assert.equal(hybrid.uncoveredPending.length, 0);
+  assert.match(hybrid.sendText, /补充说明：第2题过程见图/);
+
+  // 4. 原生宿主桥接：直接向目标 sessionId 发送图片与文字，不碰剪贴板，不发给其它会话
+  const sentCalls = [];
+  let abandoned = false;
+  const fakeCtx = {
+    get(name) {
+      if (name === 'sessions') {
+        return {
+          binding(id) {
+            if (id !== 'sess-lesson-1') return undefined;
+            return {
+              session: {
+                beginSubmission: () => ({ requestId: 'req-1', abandon: () => { abandoned = true; } }),
+                prompt: async (content, mode, _sig, reqId) => {
+                  sentCalls.push({ id, content, mode, reqId });
+                  return { ok: true };
+                },
+              },
+            };
+          },
+        };
+      }
+      if (name === 'fileUpload') {
+        return {
+          uploadImage: async (_sid, _file, _mt, _name) => ({ ok: true, value: { receiptId: 'rcpt-img-1' } }),
+        };
+      }
+      return undefined;
+    },
+  };
+  const bridge = createHostBridge(fakeCtx);
+  const okRes = await bridge.send({
+    sessionId: 'sess-lesson-1',
+    text: hybrid.sendText,
+    images: [{ file: { size: 10 }, name: 'calc.png', mediaType: 'image/png', data: 'AQID', previewUrl: 'data:image/png;base64,AQID' }],
+  });
+  assert.equal(okRes.ok, true);
+  assert.equal(sentCalls.length, 1);
+  assert.equal(sentCalls[0].id, 'sess-lesson-1');
+  assert.equal(sentCalls[0].content[0].type, 'file');
+  assert.equal(sentCalls[0].content[0].receiptId, 'rcpt-img-1');
+  assert.equal(sentCalls[0].content[1].type, 'text');
+  assert.equal(abandoned, false);
+
+  // 找不到目标会话时报错，绝不误发到其它会话
+  await assert.rejects(bridge.send({ sessionId: 'sess-other', text: 'test', images: [] }), /尚未就绪|已关闭/);
+});
+
+test('v3.24 新设置页面 7 大分区均可无错渲染', async () => {
+  const { LessonSettingsPage } = await loadClient();
+  const initialData = {
+    values: createSettingsStore(path.join(os.tmpdir(), 'nonexistent-v324-settings.json')).get(),
+    meta: { personas: BUILTIN_PERSONAS, styleDimensions: STYLE_DIMENSIONS },
+  };
+  for (const sec of ['persona', 'teaching', 'skills', 'memory', 'ocr', 'retrieval', 'advanced']) {
+    const rendered = JSON.stringify(LessonSettingsPage({
+      initialSection: sec,
+      initialData,
+      initialSkills: { loading: false, items: [{ id: 'image-enhancement-tutor', name: 'image-enhancement-tutor', description: '内置', sourceLabel: '插件内置', builtin: true, skillFile: 'SKILL.md', preview: '# ok' }], error: '' },
+      initialProviders: { loading: false, builtinModules: [], providers: [{ id: 'memos-local-memory', name: 'MemOS', source: '@memtensor/memos-local-plugin', description: '第三方记忆', installed: true, enabled: false }], error: '' },
+      initialOcr: { loading: false, gpu: { available: true, name: 'RTX 5070', memory: '12227 MiB', driver: '621.01' }, engines: [{ id: 'windows', name: 'Windows OCR', available: true, installed: true, device: 'CPU', model: 'WinRT', version: '10', languages: ['zh-Hans-CN'], modelDir: '系统内置' }], error: '' },
+      initialPreview: { loading: false, totalTokens: 820, items: [{ id: 'base-coach', label: '导师基础提示词', enabled: true, tokens: 820, preview: 'ok' }], error: '' },
+    }));
+    assert.ok(rendered.includes(`"data-settings-panel":"${sec}"`), `设置分区 ${sec} 应正常渲染`);
+  }
 });
 
 // ---------------- runner ----------------

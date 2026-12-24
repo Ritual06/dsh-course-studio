@@ -768,6 +768,102 @@ function createPlugin(require) {
  .csl-cmp-table{min-width:350px}
 }
 @media (prefers-reduced-motion:reduce){.csl-root *{transition:none!important}}
+
+/* v3.24：时间轴连续拖动、统一标记虚线覆盖层与现代视觉优化 */
+.csl-visual-timeline{background:linear-gradient(180deg,#1e252b 0%,#181e23 100%);border-color:rgba(255,255,255,.11);box-shadow:0 12px 30px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.045)}
+.csl-tl-track{padding:11px 13px 12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.028);box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
+.csl-tl-rows-wrap{position:relative;margin-top:6px}
+.csl-tl-rows-wrap .csl-tl-row:first-child{margin-top:0}
+.csl-tl-overlay{position:absolute;top:-3px;bottom:-3px;left:62px;right:0;pointer-events:none;z-index:5}
+.csl-tl-marker-line{position:absolute;top:0;bottom:0;width:0;border-left:1.75px dashed rgba(255,116,138,.86);transform:translateX(-0.875px);pointer-events:none;z-index:1}
+.csl-tl-cursor-line{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:1px;background:linear-gradient(180deg,#ffffff 0%,rgba(240,250,255,.92) 100%);box-shadow:0 0 0 1.5px rgba(15,23,28,.55),0 0 10px rgba(255,255,255,.45);pointer-events:none;z-index:3;will-change:left}
+.csl-tl-cursor-line:before{content:"";position:absolute;top:-5px;left:-4px;width:10px;height:6px;clip-path:polygon(0 0,100% 0,50% 100%);background:#ffffff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.csl-tl-cursor-line:after{content:"";position:absolute;bottom:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:#ffffff;box-shadow:0 0 0 2px rgba(18,24,29,.7)}
+.csl-tl-lane{height:34px;border-radius:7px;background:rgba(255,255,255,.046);box-shadow:inset 0 0 0 1px rgba(255,255,255,.035)}
+.csl-tl-seg{height:34px;padding:0 5px;border-radius:6px;font-size:12px;font-weight:600;transition:filter .12s ease,box-shadow .12s ease,transform .12s ease}
+.csl-tl-seg.is-active{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.78),0 4px 14px rgba(0,0,0,.32);filter:brightness(1.18) saturate(1.1)}
+.csl-tl-seg.is-narrow{font-size:11px;padding:0 2px}
+.csl-tl-marker-label{height:22px;padding:0 8px;border-radius:7px;border:1px solid rgba(255,124,146,.46);background:rgba(128,36,54,.52);color:#ffe0e5;font-size:11.5px;transition:background .14s,border-color .14s,transform .14s}
+.csl-tl-marker-label:hover{background:rgba(164,46,68,.72);border-color:rgba(255,155,172,.75);transform:translateY(-1px)}
+.csl-tl-range{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;margin:2px 0}
+.csl-tl-range::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(90deg,#54c7d8 var(--csl-pct,0%),rgba(255,255,255,.14) var(--csl-pct,0%))}
+.csl-tl-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:#ffffff;border:2.5px solid #4ec6d8;box-shadow:0 2px 8px rgba(0,0,0,.45);transition:transform .12s ease,box-shadow .12s ease}
+.csl-tl-range:hover::-webkit-slider-thumb,.csl-tl-range:focus-visible::-webkit-slider-thumb{transform:scale(1.12);box-shadow:0 0 0 4px rgba(84,199,216,.24),0 2px 8px rgba(0,0,0,.45)}
+.csl-tl-nav{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.csl-tl-clock b{color:#f7fcfd;font-variant-numeric:tabular-nums}
+@container (max-width:600px){
+ .csl-tl-overlay{left:50px}
+}
+
+/* v3.24：先思考、再展开的完整例题卡 */
+.csl-challenge{margin:18px 0 0;padding:16px 18px 16px;border:1px solid rgba(114,199,216,.22);border-radius:14px;background:linear-gradient(180deg,rgba(47,128,150,.095) 0%,rgba(28,36,41,.68) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.csl-ch-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.csl-ch-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:rgba(82,193,214,.16);border:1px solid rgba(82,193,214,.32);color:#8ce0ee;font-size:11px;font-weight:650;letter-spacing:.05em}
+.csl-ch-title{margin:0;color:#f3f7f9;font-size:16.5px;font-weight:650;line-height:1.45}
+.csl-ch-context{margin:0 0 10px;color:#dfe7ec;font-size:14.8px;line-height:1.72;white-space:pre-wrap}
+.csl-ch-givens-list{margin:0 0 10px;padding:10px 14px 10px 28px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.075);color:#e4ecf0;font-size:14.2px;line-height:1.68}
+.csl-ch-givens-list li+li{margin-top:4px}
+.csl-ch-table-wrap{margin:0 0 10px;overflow-x:auto;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:rgba(15,20,24,.45)}
+.csl-ch-table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.58;text-align:left}
+.csl-ch-table th{padding:7px 11px;background:rgba(70,165,186,.13);color:#9ce0ec;font-weight:650;border-bottom:1px solid rgba(255,255,255,.1);white-space:nowrap}
+.csl-ch-table td{padding:7px 11px;color:#e8eef2;border-top:1px solid rgba(255,255,255,.065);font-variant-numeric:tabular-nums}
+.csl-ch-note{margin:0 0 10px;padding:7px 11px;border-left:2px solid #efa24c;border-radius:0 8px 8px 0;background:rgba(239,162,76,.08);color:#f7dfc1;font-size:13.8px;line-height:1.65}
+.csl-ch-qbox{margin:0 0 12px}
+.csl-ch-qhead{margin:0 0 6px;color:#b9cdd8;font-size:13.2px;font-weight:650}
+.csl-ch-questions{margin:0;padding:0 0 0 20px;color:#f1f5f8;font-size:15px;line-height:1.75}
+.csl-ch-questions li+li{margin-top:4px}
+.csl-ch-tiers{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.csl-ch-tier{border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(0,0,0,.18);overflow:hidden}
+.csl-ch-tier>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 13px;color:#d6e7ef;font-size:13.8px;font-weight:600;cursor:pointer;user-select:none}
+.csl-ch-tier>summary::-webkit-details-marker{display:none}
+.csl-ch-tier>summary:hover{background:rgba(255,255,255,.04);color:#ffffff}
+.csl-ch-tier-caret{display:inline-block;margin-right:7px;font-size:11px;color:var(--csl-a);transition:transform .16s ease}
+.csl-ch-tier[open]>summary .csl-ch-tier-caret{transform:rotate(90deg)}
+.csl-ch-tier-meta{color:#94a7b3;font-size:12px;font-weight:450}
+.csl-ch-tier-body{padding:4px 14px 13px;border-top:1px solid rgba(255,255,255,.07)}
+.csl-ch-hint{margin:8px 0 0;color:#dce8ee;font-size:14.4px;line-height:1.72}
+.csl-ch-subhint{margin-top:8px;border:1px dashed rgba(125,204,220,.28);border-radius:8px;background:rgba(82,193,214,.05)}
+.csl-ch-subhint>summary{padding:6px 10px;font-size:13px;color:#9edcea;cursor:pointer;font-weight:550}
+.csl-ch-subhint>p{margin:0;padding:4px 10px 9px;color:#dce8ee;font-size:14px;line-height:1.68}
+.csl-ch-answer{margin:8px 0 0;color:#eefaf5;font-size:15px;line-height:1.75;font-weight:500}
+.csl-legacy-givens{margin:12px 0 8px;padding:10px 13px;border-left:2px solid var(--csl-a);border-radius:0 9px 9px 0;background:rgba(255,255,255,.035);font-size:14.6px;line-height:1.7;color:#e5ecef}
+.csl-legacy-givens-tag{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:6px;background:rgba(82,193,214,.16);color:#8ce0ee;font-size:11.5px;font-weight:650}
+
+/* v3.24：一键发送答案与手写答案图片上传 */
+.csl-upload-box{margin-top:20px;padding:14px 16px;border:1px dashed rgba(154,195,212,.32);border-radius:12px;background:rgba(255,255,255,.022);transition:border-color .16s,background .16s}
+.csl-upload-box.is-dragover{border-color:#56c4d8;background:rgba(86,196,216,.09)}
+.csl-upload-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.csl-upload-title{font-size:14px;font-weight:650;color:#e9f1f5}
+.csl-upload-sub{margin:4px 0 0;font-size:12.5px;color:#9eb0bc;line-height:1.6}
+.csl-upload-btn{appearance:none;display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border:1px solid rgba(125,204,220,.4);border-radius:999px;background:rgba(50,168,204,.14);color:#dff6fb;font:inherit;font-size:13px;font-weight:550;cursor:pointer;transition:background .15s,border-color .15s}
+.csl-upload-btn:hover{background:rgba(50,168,204,.24);border-color:rgba(125,204,220,.7)}
+.csl-upload-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:12px}
+.csl-upload-card{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(16,21,25,.72)}
+.csl-upload-thumb-wrap{position:relative;aspect-ratio:4/3;border-radius:7px;overflow:hidden;background:#0d1114;cursor:zoom-in}
+.csl-upload-thumb{display:block;width:100%;height:100%;object-fit:cover}
+.csl-upload-del{position:absolute;top:5px;right:5px;appearance:none;width:24px;height:24px;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(18,22,26,.82);color:#f4d6d9;font-size:14px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.csl-upload-del:hover{background:#c24354;color:#fff;border-color:#ff9ba8}
+.csl-upload-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;color:#aab8c2}
+.csl-upload-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.csl-upload-select{width:100%;padding:4px 7px;border:1px solid rgba(255,255,255,.16);border-radius:6px;background:rgba(255,255,255,.05);color:#e8eff3;font:inherit;font-size:12px}
+.csl-upload-note{width:100%;margin-top:10px;padding:8px 11px;border:1px solid rgba(255,255,255,.15);border-radius:8px;background:rgba(255,255,255,.03);color:#eef3f6;font:inherit;font-size:13.5px;line-height:1.55;resize:vertical;min-height:42px;outline:none}
+.csl-upload-note:focus{border-color:var(--csl-a)}
+.csl-upload-note::placeholder{color:#84939e}
+.csl-upload-err{margin:8px 0 0;color:#ff9ca8;font-size:12.5px}
+.csl-lightbox{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,11,14,.84);backdrop-filter:blur(6px)}
+.csl-lightbox-inner{position:relative;max-width:min(92vw,960px);max-height:90vh;display:flex;flex-direction:column;gap:8px;align-items:center}
+.csl-lightbox-img{max-width:100%;max-height:80vh;border-radius:10px;box-shadow:0 20px 50px rgba(0,0,0,.6);background:#000}
+.csl-lightbox-bar{display:flex;align-items:center;gap:12px;color:#e5edf2;font-size:13px}
+.csl-lightbox-close{appearance:none;padding:5px 14px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:13px;cursor:pointer}
+.csl-quiz-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.csl-submit.is-sent{background:#216c53;border-color:#44b98d}
+.csl-submit.is-error{background:#8c3342;border-color:#e06e80}
+.csl-copy-alt{appearance:none;padding:7px 13px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:transparent;color:#c9d6de;font:inherit;font-size:12.5px;cursor:pointer}
+.csl-copy-alt:hover{border-color:rgba(255,255,255,.4);color:#fff}
+.csl-send-msg{display:block;margin-top:4px;font-size:12.5px;line-height:1.55}
+.csl-send-msg.is-ok{color:#66d9aa}
+.csl-send-msg.is-warn{color:#f5c27a}
+.csl-send-msg.is-err{color:#ff9ba8}
 `;
 
   const PALETTES = {
@@ -1161,7 +1257,7 @@ function createPlugin(require) {
           h('span', { className: 'csl-mult' }, '亮度增益 ', h('b', null, factor.toFixed(2) + '×')),
           h('button', { type: 'button', className: 'csl-reset', onClick: () => setEv(0), title: '恢复 0 EV 基准曝光' }, '复位 0 EV')),
         h('div', { className: 'csl-range-wrap' },
-          h('input', { className: 'csl-range', type: 'range', min: '-3', max: '3', step: '0.1', value: ev, 'aria-label': '曝光补偿，单位 EV', 'aria-valuetext': (ev >= 0 ? '+' : '') + ev.toFixed(1) + ' EV', onChange: event => setEv(Number(event.target.value)), style: { '--p': p } })),
+          h('input', { className: 'csl-range', type: 'range', min: '-3', max: '3', step: 'any', value: ev, 'aria-label': '曝光补偿，单位 EV', 'aria-valuetext': (ev >= 0 ? '+' : '') + ev.toFixed(1) + ' EV', onChange: event => setEv(Number(event.target.value)), style: { '--p': p } })),
         h('div', { className: 'csl-ticks' }, ['−3 欠曝', '−1.5', '0 基准', '+1.5', '+3 过曝'].map((x, i) => h('span', { key: i }, x)))),
       h('div', { className: 'csl-status-row' },
         h('div', { className: 'csl-status' + (highCount || lowCount ? ' warn' : ''), role: 'status', 'aria-live': 'polite' },
@@ -1170,27 +1266,87 @@ function createPlugin(require) {
     );
   }
 
-  function quizDraft(questions, answers) {
+  function quizDraft(questions, answers, images = [], extraNote = '') {
+    const safeImages = Array.isArray(images) ? images : [];
     const normalized = questions.map((q, index) => {
       const value = answers[q.key];
       const filled = Array.isArray(value) ? value.length > 0 : isFilled(value);
       const invalid = q.type === 'number' && filled && parseNumericAnswer(value) == null;
-      return { ...q, index, value, invalid, answered: filled && !invalid };
+      const coveredByImage = safeImages.some((img) => img && (img.questionTarget === 'all' || Number(img.questionTarget) === index + 1));
+      return { ...q, index, value, invalid, answered: filled && !invalid, coveredByImage };
     });
     const pending = normalized.filter(q => !q.answered).map(q => q.index + 1);
-    const answerText = normalized.filter(q => q.answered).map(q =>
+    const uncoveredPending = normalized.filter(q => !q.answered && !q.coveredByImage).map(q => q.index + 1);
+    const textParts = normalized.filter(q => q.answered).map(q =>
       '第' + (q.index + 1) + '题：' + (Array.isArray(q.value) ? q.value.join('') : String(q.value).trim())
-    ).join('；');
-    return { normalized, pending, answerText, canCopy: !!answerText && !normalized.some(q => q.invalid) };
+    );
+    const answerText = textParts.join('；');
+    const hasInvalid = normalized.some(q => q.invalid);
+    const hasImages = safeImages.length > 0;
+    const note = String(extraNote || '').trim();
+    const messageLines = [];
+    if (answerText) messageLines.push('我的答题卡答案：' + answerText);
+    if (hasImages) {
+      const mapping = safeImages.map((img, i) => {
+        const targetLabel = img.questionTarget === 'all' || !img.questionTarget ? '全部/综合题目' : '第 ' + img.questionTarget + ' 题';
+        return '图' + (i + 1) + '（' + targetLabel + (img.name ? ' · ' + img.name : '') + '）';
+      }).join('、');
+      messageLines.push('附手写解答图片 ' + safeImages.length + ' 张：' + mapping + '。请结合图片中的解题步骤批改并分析错因。');
+    }
+    if (note) messageLines.push('补充说明：' + note);
+    const sendText = messageLines.join('\n');
+    const canSend = !hasInvalid && (Boolean(answerText) || hasImages);
+    return {
+      normalized,
+      pending,
+      uncoveredPending,
+      answerText,
+      sendText,
+      hasImages,
+      canCopy: Boolean(answerText) && !hasInvalid,
+      canSend,
+    };
+  }
+
+  const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+  const MAX_QUIZ_IMAGES = 6;
+  const MAX_QUIZ_IMAGE_BYTES = 10 * 1024 * 1024;
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      if (typeof FileReader === 'undefined') {
+        reject(new Error('当前环境不支持读取图片'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('读取图片失败'));
+      reader.readAsDataURL(file);
+    });
   }
 
   function Quiz(props) {
     const quiz = props.quiz || {};
     const questions = Array.isArray(quiz.questions) ? quiz.questions : [];
+    const sessionId = props.sessionId || '';
+    const sendHandler = props.onSend || props.hostBridge?.send || null;
     const [answers, setAnswers] = useState({});
+    const [images, setImages] = useState([]);
+    const [extraNote, setExtraNote] = useState('');
+    const [dragOver, setDragOver] = useState(false);
+    const [uploadErr, setUploadErr] = useState('');
+    const [lightbox, setLightbox] = useState(null);
+    const [sendState, setSendState] = useState({ status: 'idle', message: '' });
     const [copyState, setCopyState] = useState('idle');
-    function choose(q, key) {
+    const fileInputRef = useRef(null);
+    const sendingRef = useRef(false);
+
+    function markDirty() {
       setCopyState('idle');
+      setSendState((prev) => (prev.status === 'sent' ? { status: 'dirty', message: '答案已修改，可点击重新发送给导师。' } : prev.status === 'error' ? { status: 'idle', message: '' } : prev));
+    }
+    function choose(q, key) {
+      markDirty();
       setAnswers(prev => {
         const current = prev[q.key];
         if (q.type === 'multiple') {
@@ -1202,24 +1358,151 @@ function createPlugin(require) {
       });
     }
     function setNumber(q, value) {
-      setCopyState('idle');
+      markDirty();
       setAnswers(prev => Object.assign({}, prev, { [q.key]: value }));
     }
-    const { normalized, pending, answerText, canCopy } = quizDraft(questions, answers);
+    async function addImageFiles(fileList) {
+      setUploadErr('');
+      const incoming = Array.from(fileList || []).filter(Boolean);
+      if (!incoming.length) return;
+      const errors = [];
+      const added = [];
+      for (const file of incoming) {
+        if (images.length + added.length >= MAX_QUIZ_IMAGES) {
+          errors.push('最多上传 ' + MAX_QUIZ_IMAGES + ' 张手写解答图片');
+          break;
+        }
+        const mediaType = ALLOWED_IMAGE_TYPES.includes(file.type) ? file.type : '';
+        if (!mediaType) {
+          errors.push((file.name || '文件') + ' 格式不支持（仅支持 PNG/JPG/WebP/GIF）');
+          continue;
+        }
+        if (file.size > MAX_QUIZ_IMAGE_BYTES) {
+          errors.push((file.name || '图片') + ' 超过 10 MB 上限');
+          continue;
+        }
+        try {
+          const dataUrl = await readFileAsDataUrl(file);
+          const comma = dataUrl.indexOf(',');
+          const base64 = comma >= 0 ? dataUrl.slice(comma + 1) : '';
+          added.push({
+            id: 'img-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+            file,
+            name: file.name || ('handwriting-' + (images.length + added.length + 1) + '.' + mediaType.split('/')[1]),
+            mediaType,
+            size: file.size,
+            previewUrl: dataUrl,
+            data: base64,
+            questionTarget: questions.length === 1 ? '1' : 'all',
+          });
+        } catch (err) {
+          errors.push((file.name || '图片') + ' 读取失败');
+        }
+      }
+      if (added.length) {
+        markDirty();
+        setImages((prev) => prev.concat(added));
+      }
+      if (errors.length) setUploadErr(errors.join('；'));
+    }
+    function removeImage(id) {
+      markDirty();
+      setImages((prev) => prev.filter((img) => img.id !== id));
+      if (lightbox && lightbox.id === id) setLightbox(null);
+    }
+    function updateImageTarget(id, target) {
+      markDirty();
+      setImages((prev) => prev.map((img) => (img.id === id ? Object.assign({}, img, { questionTarget: target }) : img)));
+    }
+    function handlePaste(event) {
+      const items = event.clipboardData && event.clipboardData.items;
+      if (!items) return;
+      const files = [];
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type && items[i].type.startsWith('image/')) {
+          const f = items[i].getAsFile();
+          if (f) files.push(f);
+        }
+      }
+      if (files.length) {
+        event.preventDefault();
+        addImageFiles(files);
+      }
+    }
+
+    const { normalized, pending, uncoveredPending, answerText, sendText, hasImages, canCopy, canSend } = quizDraft(questions, answers, images, extraNote);
     const done = normalized.length - pending.length;
     const intro = normalized.length === 1 && String(quiz.prompt || '').trim() === String(normalized[0].prompt || '').trim() ? '' : quiz.prompt;
+    const isSending = sendState.status === 'sending';
+    const hasNativeSend = typeof sendHandler === 'function';
+
+    async function submitAnswers() {
+      if (!canSend || sendingRef.current) return;
+      if (!hasNativeSend) {
+        setSendState({ status: 'error', message: '当前预览环境未连接 DSH 会话，无法直发；请使用右侧复制按钮或打开 DSH 对话框。' });
+        return;
+      }
+      sendingRef.current = true;
+      setSendState({ status: 'sending', message: hasImages ? '正在上传手写图片并发送到当前导师会话…' : '正在发送到当前导师会话…' });
+      try {
+        await sendHandler({
+          sessionId,
+          text: sendText,
+          images: images.map(({ file, name, mediaType, data, previewUrl, questionTarget }) => ({
+            file, name, mediaType, data, previewUrl, questionTarget,
+          })),
+          meta: {
+            questionCount: normalized.length,
+            answeredCount: done,
+            pending,
+            uncoveredPending,
+          },
+        });
+        setSendState({
+          status: 'sent',
+          message: hasImages
+            ? '已发送文字与 ' + images.length + ' 张手写答案图片到当前导师会话，等待导师批改。'
+            : '已发送到当前导师会话，等待导师判分。',
+        });
+      } catch (error) {
+        setSendState({
+          status: 'error',
+          message: '发送失败（已保留你的答案与图片，可重试）：' + String((error && error.message) || error),
+        });
+      } finally {
+        sendingRef.current = false;
+      }
+    }
+
     async function copyAnswers() {
       if (!canCopy) return;
       try {
         if (globalThis.navigator && globalThis.navigator.clipboard && globalThis.navigator.clipboard.writeText) {
-          await globalThis.navigator.clipboard.writeText(answerText);
+          await globalThis.navigator.clipboard.writeText(sendText || answerText);
           setCopyState('copied');
           return;
         }
-      } catch (error) { /* fall through to manual copy guidance */ }
+      } catch (error) { /* fall through */ }
       setCopyState('manual');
     }
-    return h('section', { className: 'csl-quiz', 'aria-label': quiz.title || '随堂检验' },
+
+    const buttonLabel = isSending
+      ? '正在发送…'
+      : sendState.status === 'sent'
+        ? '已发送 · 重新发送'
+        : sendState.status === 'dirty'
+          ? '修改并重新发送'
+          : sendState.status === 'error'
+            ? '重试发送答案'
+            : normalized.some(q => q.invalid)
+              ? '请先修正数值'
+              : uncoveredPending.length
+                ? (hasImages ? '发送图片与已答题目' : '发送部分答案')
+                : hasImages
+                  ? '一键发送答案与手写图'
+                  : '一键发送答案';
+
+    return h('section', { className: 'csl-quiz', 'aria-label': quiz.title || '随堂检验', onPaste: handlePaste },
       h('div', { className: 'csl-quiz-head' },
         h('div', { className: 'csl-quiz-badge' }, h(Icon, { name: 'quiz', size: 18 })),
         h('div', null,
@@ -1229,9 +1512,12 @@ function createPlugin(require) {
         const multiple = q.type === 'multiple';
         const number = q.type === 'number';
         return h('div', { key: q.key, className: 'csl-question' },
-          h('div', { className: 'csl-question-meta' }, h('span', { className: 'csl-qno' }, String(q.index + 1)), h('span', { className: 'csl-qtype' }, TYPE_LABEL[q.type] || '单选')),
+          h('div', { className: 'csl-question-meta' },
+            h('span', { className: 'csl-qno' }, String(q.index + 1)),
+            h('span', { className: 'csl-qtype' }, TYPE_LABEL[q.type] || '单选'),
+            q.coveredByImage && !q.answered ? h('span', { className: 'csl-qtype', style: { color: '#7dd4e4' } }, '· 已附手写图') : null),
           h('p', { className: 'csl-qprompt' }, renderRich(q.prompt, 'q' + q.index)),
-          number ? h('div', null, h('input', { className: 'csl-num-input', 'aria-invalid': q.invalid, type: 'text', inputMode: 'decimal', placeholder: q.placeholder || '输入你的数值', 'aria-label': '第' + (q.index + 1) + '题作答', value: q.value == null ? '' : q.value, onChange: event => setNumber(q, event.target.value) }),
+          number ? h('div', null, h('input', { className: 'csl-num-input', 'aria-invalid': q.invalid, type: 'text', inputMode: 'decimal', placeholder: q.placeholder || '输入你的数值（也可在下方直接上传手写过程图）', 'aria-label': '第' + (q.index + 1) + '题作答', value: q.value == null ? '' : q.value, onChange: event => setNumber(q, event.target.value) }),
             q.invalid ? h('div', { role: 'status', style: { color: 'var(--csl-a)', fontSize: '13px' } }, '请输入一个有效数字，例如 7.32 或 1,000。') : null) :
           h('div', { className: 'csl-options', role: multiple ? 'group' : 'radiogroup', 'aria-label': '第' + (q.index + 1) + '题选项' }, (q.options || []).map((option, oi) => {
             const key = typeof option === 'object' && option ? option.key || option.label || String.fromCharCode(65 + oi) : String.fromCharCode(65 + oi);
@@ -1242,14 +1528,93 @@ function createPlugin(require) {
               h('span', { className: 'csl-opt-key' }, key), h('span', { className: 'csl-opt-text' }, renderRich(text, 'opt' + q.index + '-' + oi)));
           })));
       })),
+      h('div', {
+        className: 'csl-upload-box' + (dragOver ? ' is-dragover' : ''),
+        onDragOver: (e) => { e.preventDefault(); setDragOver(true); },
+        onDragLeave: () => setDragOver(false),
+        onDrop: (e) => { e.preventDefault(); setDragOver(false); addImageFiles(e.dataTransfer && e.dataTransfer.files); },
+      },
+        h('div', { className: 'csl-upload-head' },
+          h('div', null,
+            h('div', { className: 'csl-upload-title' }, '手写答案图片（可选 · 支持仅图片交卷）'),
+            h('p', { className: 'csl-upload-sub' }, '拍照上传、拖拽图片到此处，或直接 Ctrl+V 粘贴截图；支持多张图片并指定对应题号。')),
+          h('div', null,
+            h('input', {
+              ref: fileInputRef,
+              type: 'file',
+              accept: 'image/png,image/jpeg,image/webp,image/gif',
+              multiple: true,
+              style: { display: 'none' },
+              onChange: (e) => { addImageFiles(e.target.files); e.target.value = ''; },
+            }),
+            h('button', {
+              type: 'button',
+              className: 'csl-upload-btn',
+              onClick: () => fileInputRef.current && fileInputRef.current.click(),
+            }, '+ 上传手写答案'))),
+        images.length ? h('div', { className: 'csl-upload-grid' }, images.map((img, idx) =>
+          h('div', { key: img.id, className: 'csl-upload-card' },
+            h('div', { className: 'csl-upload-thumb-wrap', onClick: () => setLightbox(img), title: '点击放大预览' },
+              h('img', { className: 'csl-upload-thumb', src: img.previewUrl, alt: '手写答案图 ' + (idx + 1) }),
+              h('button', {
+                type: 'button',
+                className: 'csl-upload-del',
+                'aria-label': '删除图片 ' + (idx + 1),
+                onClick: (e) => { e.stopPropagation(); removeImage(img.id); },
+              }, '×')),
+            h('div', { className: 'csl-upload-meta' },
+              h('span', { className: 'csl-upload-name', title: img.name }, '图' + (idx + 1) + ' · ' + img.name),
+              h('span', null, Math.max(1, Math.round((img.size || 0) / 1024)) + 'KB')),
+            h('select', {
+              className: 'csl-upload-select',
+              'aria-label': '图' + (idx + 1) + '对应题号',
+              value: img.questionTarget || 'all',
+              onChange: (e) => updateImageTarget(img.id, e.target.value),
+            },
+              h('option', { value: 'all' }, '对应：全部 / 多题'),
+              questions.map((_, qi) => h('option', { key: qi, value: String(qi + 1) }, '对应：第 ' + (qi + 1) + ' 题')))))) : null,
+        h('textarea', {
+          className: 'csl-upload-note',
+          rows: 2,
+          value: extraNote,
+          placeholder: '可选文字补充：例如「第 2 题推导过程写在图 1，不确定单位换算对不对」',
+          'aria-label': '交卷补充说明',
+          onChange: (e) => { markDirty(); setExtraNote(e.target.value); },
+        }),
+        uploadErr ? h('p', { className: 'csl-upload-err', role: 'alert' }, uploadErr) : null),
+      lightbox ? h('div', { className: 'csl-lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': '手写答案放大预览', onClick: () => setLightbox(null) },
+        h('div', { className: 'csl-lightbox-inner', onClick: (e) => e.stopPropagation() },
+          h('img', { className: 'csl-lightbox-img', src: lightbox.previewUrl, alt: lightbox.name || '手写答案预览' }),
+          h('div', { className: 'csl-lightbox-bar' },
+            h('span', null, lightbox.name || '手写答案图片'),
+            h('button', { type: 'button', className: 'csl-lightbox-close', onClick: () => setLightbox(null) }, '关闭预览')))) : null,
       h('div', { className: 'csl-quiz-foot' },
         h('div', { className: 'csl-draft', role: 'status', 'aria-live': 'polite' },
-          h('b', null, '草稿 ' + done + '/' + normalized.length), pending.length ? ' · 待完成第 ' + pending.join('、') + ' 题' : ' · 已答齐，发送给导师后统一判分',
-          answerText ? h('span', { className: 'csl-answer-preview' }, '我的答案：' + answerText) : h('span', { className: 'csl-answer-preview' }, '选好后复制答案，再发送给导师统一交卷。'),
-          copyState === 'copied' ? h('span', { style: { display: 'block', color: 'var(--csl-a)', marginTop: '2px' } }, '已复制。现在粘贴到下方输入框并发送。') : null,
-          copyState === 'manual' ? h('span', { style: { display: 'block', color: '#ffd0a8', marginTop: '2px' } }, '剪贴板不可用，请照上方的“我的答案”手动输入。') : null),
-        h('button', { type: 'button', className: 'csl-submit', disabled: !canCopy, onClick: copyAnswers },
-          h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } }, h(Icon, { name: copyState === 'copied' ? 'check' : 'copy', size: 14 }), copyState === 'copied' ? '已复制答案' : copyState === 'manual' ? '请手动输入' : normalized.some(q => q.invalid) ? '请先修正数值' : pending.length ? '复制部分答案' : '复制我的答案'))));
+          h('b', null, '已填 ' + done + '/' + normalized.length + (hasImages ? ' · 附 ' + images.length + ' 张手写图' : '')),
+          uncoveredPending.length
+            ? ' · 还有第 ' + uncoveredPending.join('、') + ' 题未作答（正式判分需收齐全部题目）'
+            : ' · 已就绪，点击即可直接发送给当前导师判分',
+          answerText
+            ? h('span', { className: 'csl-answer-preview' }, '我的答案：' + answerText)
+            : hasImages
+              ? h('span', { className: 'csl-answer-preview' }, '将直接发送 ' + images.length + ' 张手写解答图片给导师批改。')
+              : h('span', { className: 'csl-answer-preview' }, '选择选项、填写数值或上传手写解答图片后，点击右侧按钮直接发送给导师。'),
+          sendState.message ? h('span', {
+            className: 'csl-send-msg ' + (sendState.status === 'sent' ? 'is-ok' : sendState.status === 'error' ? 'is-err' : 'is-warn'),
+          }, sendState.message) : null,
+          copyState === 'copied' ? h('span', { className: 'csl-send-msg is-ok' }, '已复制答案文本到剪贴板。') : null,
+          copyState === 'manual' ? h('span', { className: 'csl-send-msg is-warn' }, '剪贴板不可用，请照上方「我的答案」手动输入。') : null),
+        h('div', { className: 'csl-quiz-actions' },
+          h('button', {
+            type: 'button',
+            className: 'csl-submit' + (sendState.status === 'sent' ? ' is-sent' : sendState.status === 'error' ? ' is-error' : ''),
+            disabled: !canSend || isSending,
+            'data-quiz-submit': 'true',
+            onClick: submitAnswers,
+          }, h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } },
+            h(Icon, { name: sendState.status === 'sent' ? 'check' : 'spark', size: 14 }),
+            buttonLabel)),
+          !hasNativeSend && canCopy ? h('button', { type: 'button', className: 'csl-copy-alt', onClick: copyAnswers }, '复制文本') : null)));
   }
 
   const VISUAL_TONES = ['compute', 'io', 'wait', 'system', 'done', 'idle'];
@@ -1840,60 +2205,96 @@ function createPlugin(require) {
       h('h3', { className: 'csl-visual-title' }, renderRich(visual.title || '', 'visualtitle')),
       visual.lead ? h('p', { className: 'csl-visual-lead' }, renderRich(visual.lead, 'visuallead')) : null);
   }
+  function formatTimelineClock(value) {
+    if (!Number.isFinite(value)) return '0';
+    if (Math.abs(value - Math.round(value)) < 1e-4) return String(Math.round(value));
+    return String(Number(value.toFixed(2)));
+  }
+  function shortTimelineLabel(label, widthPct) {
+    const text = String(label || '').trim();
+    if (!text || widthPct >= 11) return text;
+    if (/空闲|idle/i.test(text)) return '空闲';
+    if (/等待|wait/i.test(text)) return '等';
+    if (/等磁盘|I\/O|IO/i.test(text)) return 'I/O';
+    if (/^CPU\s*忙$/i.test(text)) return '忙';
+    if (/^CPU\s+(.+)$/i.test(text)) return text.replace(/^CPU\s+/i, '');
+    if (widthPct < 7 && text.length > 3) return text.slice(0, 2);
+    return text;
+  }
   function TimelineVisual(props) {
     const visual = props.visual;
     const [rawTime, setTime] = useState(visual.start);
     const time = Math.max(0, Math.min(visual.max, Number.isFinite(rawTime) ? rawTime : visual.start));
-    const events = new Set([0, visual.max]);
-    for (const track of visual.tracks) {
-      for (const marker of track.markers) events.add(marker.at);
-      for (const row of track.rows) for (const seg of row.segments) { events.add(seg.from); events.add(seg.to); }
-    }
-    const ordered = [...events].sort((a, b) => a - b);
-    const prev = ordered.filter(t => t < time).at(-1);
-    const next = ordered.find(t => t > time);
+    const staticModel = useMemo(() => {
+      const events = new Set([0, visual.max]);
+      const presentTones = [];
+      const toneNames = { compute: 'CPU 计算', io: '输入 / 输出', wait: '等待', system: '系统', done: '完成', idle: '空闲' };
+      let hasSeries = false;
+      for (const track of visual.tracks) {
+        for (const marker of track.markers) events.add(marker.at);
+        for (const row of track.rows) {
+          for (const seg of row.segments) {
+            events.add(seg.from);
+            events.add(seg.to);
+            if (seg.series) hasSeries = true;
+            if (toneNames[seg.tone] && !presentTones.includes(seg.tone)) presentTones.push(seg.tone);
+          }
+        }
+      }
+      return {
+        ordered: [...events].sort((a, b) => a - b),
+        ticks: [0, 0.25, 0.5, 0.75, 1].map((part) => visual.max * part),
+        toneNames,
+        presentTones,
+        hasSeries,
+        sharedMarkers: sharedTimelineMarkers(visual.tracks),
+      };
+    }, [visual]);
+    const { ordered, ticks, toneNames, presentTones, hasSeries, sharedMarkers } = staticModel;
+    const prev = ordered.filter(t => t < time - 1e-6).at(-1);
+    const next = ordered.find(t => t > time + 1e-6);
     const fmt = compactNumber;
-    const ticks = [0, .25, .5, .75, 1].map(part => visual.max * part);
-    const toneNames = { compute: 'CPU 计算', io: '输入 / 输出', wait: '等待', system: '系统', done: '完成', idle: '空闲' };
-    const presentTones = [];
-    visual.tracks.forEach(track => track.rows.forEach(row => row.segments.forEach(seg => {
-      if (toneNames[seg.tone] && !presentTones.includes(seg.tone)) presentTones.push(seg.tone);
-    })));
-    // 把图例限定在本图实际出现的状态，让颜色一眼有名字，而不是靠猜。
-    const hasSeries = visual.tracks.some(track => track.rows.some(row => row.segments.some(seg => seg.series)));
+    const pct = visual.max > 0 ? (time / visual.max * 100) : 0;
     const legend = !hasSeries && presentTones.length > 1
       ? h('div', { className: 'csl-tl-legend', 'aria-label': '时间轴颜色图例' }, presentTones.map(tone =>
           h('span', { key: tone, className: 'csl-tl-legend-item' },
             h('i', { className: 'csl-tl-legend-dot tone-' + tone, 'aria-hidden': true }), toneNames[tone])))
       : null;
-    // 多轨展示时，共用同组时间点只在最上方说明一次；竖线仍贯穿每条轨道，重复的红字不再出现。
-    const sharedMarkers = sharedTimelineMarkers(visual.tracks);
     const sharedRail = sharedMarkers.length ? h(TimelineMarkerRail, { markers: sharedMarkers, jump: setTime, max: visual.max, shared: true }) : null;
     const trackNodes = visual.tracks.map((track, ti) => {
       const rows = track.rows.map((row, ri) => {
         const segments = row.segments.map((seg, si) => {
           const active = time >= seg.from && (time < seg.to);
-          const style = { left: (seg.from / visual.max * 100) + '%', width: ((seg.to - seg.from) / visual.max * 100) + '%' };
+          const widthPct = (seg.to - seg.from) / visual.max * 100;
+          const style = { left: (seg.from / visual.max * 100) + '%', width: widthPct + '%' };
+          const displayLabel = shortTimelineLabel(seg.label, widthPct);
           return h('div', {
-            key: si, 'data-series': seg.tone === 'compute' ? seg.series : '', className: 'csl-tl-seg tone-' + seg.tone + (active ? ' is-active' : ''), style,
+            key: si,
+            'data-series': seg.tone === 'compute' ? seg.series : '',
+            className: 'csl-tl-seg tone-' + seg.tone + (active ? ' is-active' : '') + (widthPct < 10 ? ' is-narrow' : ''),
+            style,
             title: fmt(seg.from) + '–' + fmt(seg.to) + ' ' + visual.unit + ' · ' + seg.label,
-          }, h('span', null, renderRich(seg.label, 'tlseg' + ti + '-' + ri + '-' + si)));
+          }, h('span', null, renderRich(displayLabel, 'tlseg' + ti + '-' + ri + '-' + si)));
         });
-        const markers = track.markers.map((marker, mi) => h('span', {
-          key: 'marker' + mi, className: 'csl-tl-marker', style: { left: (marker.at / visual.max * 100) + '%' },
-        }));
         return h('div', { key: ri, className: 'csl-tl-row' },
           h('span', { className: 'csl-tl-rowlabel', title: row.label }, row.label),
-          h('div', { className: 'csl-tl-lane' },
-            ...segments, ...markers,
-            h('span', { className: 'csl-tl-cursor', style: { left: (time / visual.max * 100) + '%' }, 'aria-hidden': true })));
+          h('div', { className: 'csl-tl-lane' }, ...segments));
       });
+      // 统一覆盖层：红虚线事件标记与白色时间游标一次贯穿整组轨道，消除逐行断层和虚线错位。
+      const overlayMarkers = track.markers.map((marker, mi) => h('span', {
+        key: 'marker' + mi,
+        className: 'csl-tl-marker-line',
+        style: { left: (marker.at / visual.max * 100) + '%' },
+      }));
+      const overlay = h('div', { className: 'csl-tl-overlay', 'aria-hidden': true },
+        ...overlayMarkers,
+        h('span', { className: 'csl-tl-cursor-line', style: { left: pct + '%' }, 'data-timeline-cursor': 'true' }));
       return h('div', { key: ti, className: 'csl-tl-track' },
         h('div', { className: 'csl-tl-track-head' },
           h('span', { className: 'csl-tl-track-name' }, renderRich(track.name, 'tltrack' + ti)),
           track.total ? h('span', { className: 'csl-tl-total' + (/超期|逾期|错过|未满足/.test(track.total) ? ' is-late' : /满足期限|按时完成/.test(track.total) ? ' is-ontime' : '') }, renderRich(track.total, 'tltotal' + ti)) : null),
         sharedMarkers.length ? null : h(TimelineMarkerRail, { markers: track.markers, jump: setTime, max: visual.max }),
-        ...rows);
+        h('div', { className: 'csl-tl-rows-wrap' }, ...rows, overlay));
     });
     const axis = h('div', { className: 'csl-tl-axis', 'aria-hidden': true }, ticks.map((tick, ti) =>
       h('span', { key: ti, style: { left: (tick / visual.max * 100) + '%' } }, fmt(tick))));
@@ -1906,24 +2307,34 @@ function createPlugin(require) {
     return h('section', { className: 'csl-visual csl-visual-timeline', 'data-visual': 'timeline', 'aria-label': visual.title || '交互时间轴' },
       h(VisualHeader, { visual }),
       h('div', { className: 'csl-tl-tools' },
-        h('div', { className: 'csl-tl-clock' }, h('b', null, fmt(time)), h('span', null, '/ ' + fmt(visual.max) + ' ' + visual.unit)),
-        h('span', { className: 'csl-tl-clockhint' }, visual.tracks.some(track => track.markers.length) ? '点标注或逐事件观察' : '拖动或逐事件观察')),
+        h('div', { className: 'csl-tl-clock' }, h('b', { 'data-timeline-readout': 'true' }, formatTimelineClock(time)), h('span', null, '/ ' + fmt(visual.max) + ' ' + visual.unit)),
+        h('span', { className: 'csl-tl-clockhint' }, visual.tracks.some(track => track.markers.length) ? '平滑拖动时间轴，或点击标注 / 逐事件跳转' : '平滑拖动观察任意时刻，方向键按步微调')),
       legend,
       h('div', { className: 'csl-tl-tracks' }, sharedRail, ...trackNodes, axis),
       h('div', { className: 'csl-tl-scrub' },
-        h('div', { className: 'csl-tl-scrub-head' }, h('span', null, '模拟时钟'), h('span', null, '← 拖动观察 · 方向键微调 →')),
+        h('div', { className: 'csl-tl-scrub-head' }, h('span', null, '模拟时钟'), h('span', null, '← 连续拖动 · 方向键步进 →')),
         h('input', {
-          type: 'range', className: 'csl-tl-range', min: 0, max: visual.max, step: 'any', value: time,
+          type: 'range',
+          className: 'csl-tl-range',
+          style: { '--csl-pct': pct.toFixed(3) + '%' },
+          min: 0,
+          max: visual.max,
+          step: 'any',
+          value: time,
           onKeyDown: event => {
             const delta = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
-            if (delta) { event.preventDefault(); setTime(Number(fmt(Math.max(0, Math.min(visual.max, time + delta * visual.step))))); }
+            if (delta) {
+              event.preventDefault();
+              setTime(Math.max(0, Math.min(visual.max, Number(fmt(time + delta * visual.step)))));
+            }
           },
           'aria-label': '模拟时钟，拖动观察：' + visual.title,
-          'aria-valuetext': fmt(time) + ' ' + visual.unit,
+          'aria-valuetext': formatTimelineClock(time) + ' ' + visual.unit,
           'data-visual-control': 'timeline',
           onChange: event => {
+            // 连续浮点位置：拖动时实时平滑跟随鼠标，不再强行四舍五入吸附到离散节点。
             const value = Number(event.currentTarget.value);
-            setTime(value === visual.max ? value : Math.min(visual.max, Number(fmt(Math.round(value / visual.step) * visual.step))));
+            if (Number.isFinite(value)) setTime(Math.max(0, Math.min(visual.max, value)));
           },
         })),
       h('div', { className: 'csl-tl-nav' },
@@ -2148,7 +2559,8 @@ function createPlugin(require) {
           h('span', { className: 'csl-labv-cvalue' }, readout),
           h('input', {
             className: 'csl-labv-slider', type: 'range', min: String(control.min), max: String(control.max),
-            step: String(control.step), value: String(value), 'aria-label': control.label, 'aria-valuetext': readout,
+            step: Number.isInteger(control.step) && control.max - control.min <= 10 ? String(control.step) : 'any',
+            value: String(value), 'aria-label': control.label, 'aria-valuetext': readout,
             onChange: event => setValues(prev => Object.assign({}, prev, { [control.id]: Number(event.target.value) })),
           }));
       })),
@@ -2869,15 +3281,113 @@ function createPlugin(require) {
     return null;
   }
 
+  function normalizeChallenge(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const title = cleanText(raw.title, 100);
+    const context = String(raw.context || raw.background || '').trim().slice(0, 1200);
+    const note = String(raw.note || raw.constraint || '').trim().slice(0, 500);
+    let givens = null;
+    if (Array.isArray(raw.givens)) {
+      const items = raw.givens.map((g) => String(g == null ? '' : g).trim()).filter(Boolean).slice(0, 12);
+      if (items.length) givens = { kind: 'list', items };
+    } else if (raw.givens && typeof raw.givens === 'object') {
+      const columns = Array.isArray(raw.givens.columns) ? raw.givens.columns.map((c) => cleanText(c, 32)).filter(Boolean).slice(0, 6) : [];
+      const rows = Array.isArray(raw.givens.rows)
+        ? raw.givens.rows.filter(Array.isArray).slice(0, 12).map((row) => columns.map((_, ci) => cleanText(row[ci], 80)))
+        : [];
+      if (columns.length >= 2 && rows.length) givens = { kind: 'table', columns, rows };
+    }
+    const questions = Array.isArray(raw.questions)
+      ? raw.questions.map((q) => String(q == null ? '' : q).trim()).filter(Boolean).slice(0, 8)
+      : (typeof raw.question === 'string' && raw.question.trim() ? [raw.question.trim()] : []);
+    const hints = Array.isArray(raw.hints)
+      ? raw.hints.map((x) => String(x == null ? '' : x).trim()).filter(Boolean).slice(0, 4)
+      : (typeof raw.hint === 'string' && raw.hint.trim() ? [raw.hint.trim()] : []);
+    const rawSteps = Array.isArray(raw.steps) ? raw.steps : (Array.isArray(raw.solution) ? raw.solution : []);
+    const steps = rawSteps.map((step) => (typeof step === 'string'
+      ? { text: step.trim(), math: '' }
+      : { text: String((step && (step.text || step.label)) || '').trim(), math: String((step && step.math) || '').trim() })).filter((s) => s.text || s.math);
+    const answer = String(raw.answer || raw.summary || (typeof raw.solution === 'string' ? raw.solution : '') || '').trim().slice(0, 1200);
+    if (!title && !context && !givens && !questions.length && !steps.length && !answer) return null;
+    return { title: title || '动手算一算', context, givens, note, questions, hints, steps, answer };
+  }
+
+  // 兼容旧版仅使用 expand + steps 的讲义：只把明确属于「算例参数/已知条件」且不含答案结论的第 1 步安全外显。
+  function extractLegacyGivens(steps) {
+    if (!Array.isArray(steps) || steps.length < 2) return { givensStep: null, restSteps: steps || [] };
+    const first = steps[0];
+    const text = String(first && first.text || '').trim();
+    const looksLikeSetup = /^(?:算例参数|已知条件?|给定条件?|题目条件?|先固定假设|前提条件?|参数设定|条件)[：:（(]/.test(text);
+    const leaksAnswer = /(?:答案|最终结果|完成于|提前了|超期|因此|所以|结论|等于\s*-?\d)/.test(text);
+    if (looksLikeSetup && !leaksAnswer) {
+      return { givensStep: first, restSteps: steps.slice(1) };
+    }
+    return { givensStep: null, restSteps: steps };
+  }
+
+  function ChallengeBlock(props) {
+    const ch = props.challenge;
+    const prefix = props.prefix || 'ch';
+    if (!ch) return null;
+    const stepList = ch.steps.length
+      ? h('ol', { className: 'csl-steps', style: { marginTop: '8px' } }, ch.steps.map((step, si) =>
+          h('li', { key: si, className: 'csl-step' },
+            h('span', { className: 'csl-step-no', 'aria-hidden': true }, String(si + 1)),
+            h('span', { className: 'csl-step-copy' },
+              step.text ? h('span', { className: 'csl-step-text' }, renderRich(step.text, prefix + '-step-' + si)) : null,
+              step.math ? h(MathBlock, { source: step.math, className: 'csl-step-math' }) : null))))
+      : null;
+    return h('section', { className: 'csl-challenge', 'data-challenge': 'true', 'aria-label': ch.title },
+      h('div', { className: 'csl-ch-head' },
+        h('span', { className: 'csl-ch-badge' }, '先思考 · 再展开'),
+        h('h3', { className: 'csl-ch-title' }, renderRich(ch.title, prefix + '-title'))),
+      ch.context ? h('p', { className: 'csl-ch-context' }, renderRich(ch.context, prefix + '-ctx')) : null,
+      ch.givens && ch.givens.kind === 'table'
+        ? h('div', { className: 'csl-ch-table-wrap' },
+            h('table', { className: 'csl-ch-table' },
+              h('thead', null, h('tr', null, ch.givens.columns.map((col, ci) => h('th', { key: ci }, renderRich(col, prefix + '-th-' + ci))))),
+              h('tbody', null, ch.givens.rows.map((row, ri) => h('tr', { key: ri }, row.map((cell, ci) => h('td', { key: ci }, renderRich(cell, prefix + '-td-' + ri + '-' + ci))))))))
+        : null,
+      ch.givens && ch.givens.kind === 'list'
+        ? h('ul', { className: 'csl-ch-givens-list' }, ch.givens.items.map((item, idx) => h('li', { key: idx }, renderRich(item, prefix + '-gv-' + idx))))
+        : null,
+      ch.note ? h('p', { className: 'csl-ch-note' }, renderRich(ch.note, prefix + '-note')) : null,
+      ch.questions.length ? h('div', { className: 'csl-ch-qbox' },
+        h('p', { className: 'csl-ch-qhead' }, '请尝试回答：'),
+        h('ol', { className: 'csl-ch-questions' }, ch.questions.map((q, qi) => h('li', { key: qi }, renderRich(q, prefix + '-q-' + qi))))) : null,
+      h('div', { className: 'csl-ch-tiers' },
+        ch.hints.length ? h('details', { className: 'csl-ch-tier', 'data-challenge-tier': 'hints' },
+          h('summary', null,
+            h('span', null, h('span', { className: 'csl-ch-tier-caret', 'aria-hidden': true }, '▶'), '查看提示'),
+            h('span', { className: 'csl-ch-tier-meta' }, ch.hints.length > 1 ? '分级提示 · 共 ' + ch.hints.length + ' 级' : '思考方向')),
+          h('div', { className: 'csl-ch-tier-body' },
+            h('p', { className: 'csl-ch-hint' }, h('strong', null, '提示 1（思考方向）：'), renderRich(ch.hints[0], prefix + '-h0')),
+            ch.hints.slice(1).map((hint, hi) => h('details', { key: hi, className: 'csl-ch-subhint' },
+              h('summary', null, '▶ 查看提示 ' + (hi + 2) + '（关键公式 / 关键步骤）'),
+              h('p', null, renderRich(hint, prefix + '-h' + (hi + 1))))))) : null,
+        stepList ? h('details', { className: 'csl-ch-tier', 'data-challenge-tier': 'steps' },
+          h('summary', null,
+            h('span', null, h('span', { className: 'csl-ch-tier-caret', 'aria-hidden': true }, '▶'), '查看详细解题过程'),
+            h('span', { className: 'csl-ch-tier-meta' }, ch.steps.length + ' 步')),
+          h('div', { className: 'csl-ch-tier-body' }, stepList)) : null,
+        ch.answer ? h('details', { className: 'csl-ch-tier', 'data-challenge-tier': 'answer' },
+          h('summary', null,
+            h('span', null, h('span', { className: 'csl-ch-tier-caret', 'aria-hidden': true }, '▶'), '查看最终答案'),
+            h('span', { className: 'csl-ch-tier-meta' }, '结论与核对')),
+          h('div', { className: 'csl-ch-tier-body' },
+            h('p', { className: 'csl-ch-answer' }, renderRich(ch.answer, prefix + '-ans')))) : null));
+  }
+
   function normalizeLesson(data) {
     const thesis = typeof data.thesis === 'string'
       ? { label: '一句话抓本质', text: data.thesis, figure: null }
       : { label: (data.thesis && data.thesis.label) || '一句话抓本质', text: (data.thesis && data.thesis.text) || '', figure: normalizeFigure(data.thesis && data.thesis.figure) };
     const formula = data.formula && data.formula.expr ? Object.assign({}, data.formula, { figure: normalizeFigure(data.formula.figure) }) : null;
-    const points = Array.isArray(data.points) ? data.points.filter(x => x && (x.text || x.title || x.conclusion || x.figure || x.visual || (Array.isArray(x.steps) && x.steps.length))).map(point => ({
+    const points = Array.isArray(data.points) ? data.points.filter(x => x && (x.text || x.title || x.conclusion || x.figure || x.visual || x.challenge || (Array.isArray(x.steps) && x.steps.length))).map(point => ({
       title: point.title || '',
       subtitle: point.subtitle || '',
       text: point.text || '',
+      challenge: normalizeChallenge(point.challenge),
       steps: Array.isArray(point.steps) ? point.steps.map(step => typeof step === 'string' ? { text: step, math: '' } : { text: (step && (step.text || step.label)) || '', math: (step && step.math) || '' }).filter(step => step.text || step.math) : [],
       conclusion: point.conclusion || '',
       expand: point.expand || '',
@@ -2900,8 +3410,11 @@ function createPlugin(require) {
     const view = normalizeLesson(data);
     const points = view.points;
     const pointBlocks = points.map((point, i) => {
-      const steps = point.steps.length
-        ? h('ol', { className: 'csl-steps' }, point.steps.map((step, si) =>
+      const collapsible = Boolean(point.expand || point.steps.length >= 3);
+      const legacySplit = !point.challenge && collapsible ? extractLegacyGivens(point.steps) : { givensStep: null, restSteps: point.steps };
+      const stepsToRender = legacySplit.restSteps;
+      const steps = stepsToRender.length
+        ? h('ol', { className: 'csl-steps' }, stepsToRender.map((step, si) =>
             h('li', { key: si, className: 'csl-step' },
               h('span', { className: 'csl-step-no', 'aria-hidden': true }, String(si + 1)),
               h('span', { className: 'csl-step-copy' },
@@ -2918,8 +3431,13 @@ function createPlugin(require) {
         h('div', { className: 'csl-point-copy' },
           point.text ? h('p', { className: 'csl-point-text' }, renderRich(point.text, 'point' + i)) : null,
           visual,
-          steps && (point.expand || point.steps.length >= 3)
-            ? h('details', { className: 'csl-more' }, h('summary', null, point.expand || '逐步看推导', h('span', null, point.steps.length + ' 步')), steps)
+          point.challenge ? h(ChallengeBlock, { challenge: point.challenge, prefix: 'p' + i + '-ch' }) : null,
+          legacySplit.givensStep ? h('div', { className: 'csl-legacy-givens', 'data-legacy-givens': 'true' },
+            h('span', { className: 'csl-legacy-givens-tag' }, '已知条件'),
+            renderRich(legacySplit.givensStep.text, 'legacy-g-' + i),
+            legacySplit.givensStep.math ? h(MathBlock, { source: legacySplit.givensStep.math, className: 'csl-step-math' }) : null) : null,
+          steps && collapsible
+            ? h('details', { className: 'csl-more' }, h('summary', null, point.expand || '逐步看推导', h('span', null, stepsToRender.length + ' 步')), steps)
             : steps,
           point.conclusion ? h('p', { className: 'csl-point-conclusion' }, renderRich(point.conclusion, 'concl' + i)) : null),
         point.figure ? h(Figure, { figure: point.figure }) : null);
@@ -2949,7 +3467,7 @@ function createPlugin(require) {
             view.trap.text ? h('p', { className: 'csl-trap-text' }, renderRich(view.trap.text, 'trap')) : null,
             view.trap.figure ? h(Figure, { figure: view.trap.figure }) : null) : null,
           view.lab ? h(ExposureLab, { config: view.lab, palette }) : null,
-          view.quiz ? h(Quiz, { key: JSON.stringify(view.quiz.questions), quiz: view.quiz }) : null))));
+          view.quiz ? h(Quiz, { key: JSON.stringify(view.quiz.questions), quiz: view.quiz, sessionId: props.sessionId || '', hostBridge: props.hostBridge, onSend: props.onSend }) : null))));
   }
 
   function parseLesson(raw) {
@@ -2958,6 +3476,77 @@ function createPlugin(require) {
     try { return JSON.parse(source); } catch (error) { /* tolerate trailing commas from generated JSON */ }
     try { return JSON.parse(source.replace(/,\s*([}\]])/g, '$1')); } catch (error) { return null; }
   }
+
+  // 原生 DSH 会话发送桥接：直接使用 ctx.sessions 与 ctx.fileUpload 向当前讲义所属 sessionId 发消息与图片。
+  // 不碰剪贴板、不覆盖聊天输入框草稿、不发送到其它会话。
+  function createHostBridge(ctx) {
+    return {
+      async send({ sessionId, text, images = [] }) {
+        const sessions = ctx && typeof ctx.get === 'function' ? ctx.get('sessions') : (ctx && ctx.sessions);
+        const fileUpload = ctx && typeof ctx.get === 'function' ? ctx.get('fileUpload') : (ctx && ctx.fileUpload);
+        if (!sessions) throw new Error('DSH 会话服务暂不可用，请刷新页面后重试');
+        const targetId = sessionId || (sessions.list && sessions.list.getSnapshot && sessions.list.getSnapshot().currentSessionId);
+        if (!targetId) throw new Error('无法定位当前讲义所属会话');
+        const binding = typeof sessions.binding === 'function' ? sessions.binding(targetId) : null;
+        const scoped = typeof sessions.scope === 'function' ? sessions.scope(targetId) : null;
+        const session = (binding && binding.session) || (scoped && typeof sessions.sessionOf === 'function' ? sessions.sessionOf(scoped) : null);
+        if (!session || typeof session.prompt !== 'function') {
+          throw new Error('当前会话尚未就绪或已关闭，请切换回对应学习会话后重试');
+        }
+        const safeText = String(text || '').trim();
+        const safeImages = Array.isArray(images) ? images : [];
+        if (!safeText && !safeImages.length) throw new Error('没有可发送的答案或图片');
+
+        const pendingAttachments = safeImages.map((img) => ({
+          type: 'image',
+          value: Object.assign({ previewUrl: img.previewUrl || '' }, img.name ? { name: img.name } : {}),
+        }));
+        const submission = typeof session.beginSubmission === 'function'
+          ? session.beginSubmission({ mode: 'queue', text: safeText, attachments: pendingAttachments })
+          : null;
+
+        let content;
+        try {
+          const imageParts = [];
+          for (const img of safeImages) {
+            let uploaded = null;
+            if (fileUpload && typeof fileUpload.uploadImage === 'function' && img.file) {
+              try {
+                const res = await fileUpload.uploadImage(targetId, img.file, img.mediaType || 'image/png', img.name || undefined);
+                if (res && res.ok && res.value && res.value.receiptId) uploaded = res.value.receiptId;
+                else if (res && res.receiptId) uploaded = res.receiptId;
+              } catch (uploadErr) {
+                // 上传接口暂不可用时退回到 DSH 原生内联 image 载荷，模型同样可直接读取图像字节。
+              }
+            }
+            if (uploaded) {
+              imageParts.push({ type: 'file', receiptId: uploaded });
+            } else if (img.data) {
+              imageParts.push(Object.assign(
+                { type: 'image', mediaType: img.mediaType || 'image/png', data: img.data },
+                img.name ? { name: img.name } : {}
+              ));
+            } else {
+              throw new Error('图片 ' + (img.name || '') + ' 缺少有效图像数据');
+            }
+          }
+          content = safeText ? imageParts.concat([{ type: 'text', text: safeText }]) : imageParts;
+        } catch (error) {
+          if (submission && typeof submission.abandon === 'function') submission.abandon();
+          throw error;
+        }
+
+        const result = await session.prompt(content, 'queue', undefined, submission ? submission.requestId : undefined);
+        if (result && result.ok === false) {
+          if (submission && typeof submission.abandon === 'function') submission.abandon();
+          throw new Error((result.error && result.error.message) || '宿主拒绝了本次发送');
+        }
+        return { ok: true, sessionId: targetId };
+      },
+    };
+  }
+
+  let activeHostBridge = null;
 
   function LessonFence(props) {
     if (props.streaming) {
@@ -2978,47 +3567,298 @@ function createPlugin(require) {
         return next;
       }) });
     }
-    return h(LessonCard, { data: normalized });
+    return h(LessonCard, { data: normalized, sessionId: props.sessionId || '', hostBridge: props.hostBridge || activeHostBridge, onSend: props.onSend });
   }
 
-  // 设置 → 学习模式：只改导师侧参数与提示词补充；讲义渲染始终支持新记号。
+  // ==================== v3.24 重新设计的「学习模式」设置界面 ====================
+  // 适配 DSH 原生主题 / 深色 / 浅色 / 透明主题，无横向溢出，支持 125%–175% Windows 缩放。
   const CSS_SETTINGS = `
-.csl-set{display:flex;flex-direction:column;gap:16px;padding:4px 0 8px;font-size:14px;line-height:1.7;color:inherit}
-.csl-set-title{margin:0;font-size:18px;font-weight:650}
-.csl-set-lead{margin:0;opacity:.75;font-size:13.5px;line-height:1.7}
-.csl-set-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.csl-set-row>span{flex:1 1 auto;min-width:0}
-.csl-set-col{flex-direction:column;align-items:stretch;gap:6px}
-.csl-set-row small{flex:1 1 100%;opacity:.62;font-size:12.5px;line-height:1.6}
-.csl-set textarea,.csl-set input[type=number],.csl-set select{width:100%;box-sizing:border-box;font:inherit;color:inherit;background:rgba(127,127,127,.08);border:1px solid rgba(127,127,127,.34);border-radius:8px;padding:8px 10px}
-.csl-set textarea{resize:vertical;min-height:118px;line-height:1.7}
-.csl-set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px 18px}
-.csl-set-grid .csl-set-row{display:flex}
-.csl-set-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:4px}
-.csl-set-save{font:inherit;font-weight:600;padding:8px 18px;border-radius:8px;border:1px solid rgba(127,127,127,.4);background:#2f6fed;color:#fff;cursor:pointer}
-.csl-set-save:disabled{opacity:.6;cursor:default}
-.csl-set-close{font:inherit;padding:8px 16px;border-radius:8px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;cursor:pointer}
-.csl-set-ok{color:#3aa675;font-size:13px}
-.csl-set-error{color:#d9534f;font-size:13px}
-.csl-set-muted{opacity:.7}
-.csl-set-rows{margin:0;padding:10px 14px 12px;border:1px solid rgba(127,127,127,.25);border-radius:10px;display:flex;flex-direction:column;gap:8px}
-.csl-set-rows>legend{padding:0 6px;font-size:12.5px;font-weight:600;opacity:.7}
+.csl-set{
+  --cs-fg:var(--dsw-alias-label-primary,inherit);
+  --cs-muted:var(--dsw-alias-label-secondary,color-mix(in srgb,currentColor 66%,transparent));
+  --cs-border:var(--dsw-alias-border-subtle,rgba(128,136,146,.26));
+  --cs-surface:var(--dsw-alias-bg-layer-3,rgba(128,136,146,.075));
+  --cs-surface-2:var(--dsw-alias-bg-layer-2,rgba(128,136,146,.045));
+  --cs-hover:var(--dsw-alias-interactive-bg-hover,rgba(128,136,146,.13));
+  --cs-accent:#3488e8;
+  --cs-ok:#2ea67a;
+  --cs-warn:#d99438;
+  --cs-err:#dc5665;
+  display:flex;flex-direction:column;gap:0;width:100%;max-width:100%;min-width:0;
+  color:var(--cs-fg);font:14px/1.6 system-ui,"Noto Sans SC","Microsoft YaHei UI",sans-serif;
+  box-sizing:border-box;overflow-x:hidden;container-type:inline-size;
+}
+.csl-set *,.csl-set *:before,.csl-set *:after{box-sizing:border-box}
+.csl-set-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 0 14px;border-bottom:1px solid var(--cs-border)}
+.csl-set-title{margin:0;font-size:19px;font-weight:700;line-height:1.35;letter-spacing:-.01em}
+.csl-set-lead{margin:4px 0 0;color:var(--cs-muted);font-size:13px;line-height:1.58}
+.csl-set-ver{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;border:1px solid var(--cs-border);background:var(--cs-surface);color:var(--cs-muted);font-size:11.5px;font-weight:600;white-space:nowrap}
+
+.csl-set-shell{display:grid;grid-template-columns:168px minmax(0,1fr);gap:18px;padding:16px 0 12px;min-width:0;align-items:start}
+.csl-set-nav{display:flex;flex-direction:column;gap:3px;position:sticky;top:0;min-width:0}
+.csl-set-nav-btn{appearance:none;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 11px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--cs-muted);font:inherit;font-size:13.2px;font-weight:500;text-align:left;cursor:pointer;transition:background .14s,color .14s,border-color .14s;min-width:0}
+.csl-set-nav-btn:hover{background:var(--cs-hover);color:var(--cs-fg)}
+.csl-set-nav-btn.is-active{background:color-mix(in srgb,var(--cs-accent) 14%,transparent);border-color:color-mix(in srgb,var(--cs-accent) 32%,transparent);color:var(--cs-fg);font-weight:650}
+.csl-set-nav-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.csl-set-nav-badge{flex:0 0 auto;padding:0 6px;border-radius:999px;background:var(--cs-surface);color:var(--cs-muted);font-size:11px;line-height:1.6;font-variant-numeric:tabular-nums}
+
+.csl-set-main{display:flex;flex-direction:column;gap:18px;min-width:0;max-width:100%}
+.csl-set-group{display:flex;flex-direction:column;gap:0;border:1px solid var(--cs-border);border-radius:12px;background:var(--cs-surface-2);overflow:hidden;min-width:0}
+.csl-set-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--cs-border);background:var(--cs-surface)}
+.csl-set-group-title{margin:0;font-size:14.5px;font-weight:650;line-height:1.4}
+.csl-set-group-desc{margin:2px 0 0;color:var(--cs-muted);font-size:12.5px;line-height:1.5}
+.csl-set-group-body{padding:6px 16px 14px;display:flex;flex-direction:column;gap:0;min-width:0}
+
+/* ChatGPT 风格设置行：左名称+简介，右控件 */
+.csl-set-item{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--cs-border);min-width:0}
+.csl-set-item:last-child{border-bottom:0;padding-bottom:4px}
+.csl-set-item-col{flex-direction:column;align-items:stretch;gap:8px}
+.csl-set-item-text{flex:1 1 auto;min-width:0}
+.csl-set-item-label{display:block;font-size:13.8px;font-weight:600;line-height:1.45;color:var(--cs-fg);overflow-wrap:anywhere}
+.csl-set-item-desc{display:block;margin-top:2px;font-size:12.3px;line-height:1.55;color:var(--cs-muted);overflow-wrap:anywhere}
+.csl-set-item-ctrl{flex:0 0 auto;display:flex;align-items:center;gap:8px;max-width:100%}
+
+/* 胶囊下拉、开关、数字输入、文本框 */
+.csl-pill-select{appearance:auto;min-width:116px;max-width:220px;padding:6px 12px;border:1px solid var(--cs-border);border-radius:999px;background:var(--cs-surface);color:var(--cs-fg);font:inherit;font-size:13px;font-weight:500;cursor:pointer;outline:none;transition:border-color .14s,background .14s}
+.csl-pill-select:hover,.csl-pill-select:focus{border-color:var(--cs-accent);background:var(--cs-hover)}
+.csl-set-input,.csl-set-textarea,.csl-set-select{width:100%;max-width:100%;padding:7px 11px;border:1px solid var(--cs-border);border-radius:9px;background:var(--cs-surface);color:var(--cs-fg);font:inherit;font-size:13.3px;line-height:1.55;outline:none;transition:border-color .14s}
+.csl-set-input:focus,.csl-set-textarea:focus,.csl-set-select:focus{border-color:var(--cs-accent)}
+.csl-set-textarea{resize:vertical;min-height:92px}
+.csl-num-ctrl{width:96px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* 现代开关 */
+.csl-switch{position:relative;display:inline-flex;align-items:center;width:40px;height:22px;flex:0 0 auto;cursor:pointer}
+.csl-switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.csl-switch-track{width:40px;height:22px;border-radius:999px;background:rgba(128,136,146,.34);border:1px solid var(--cs-border);transition:background .16s,border-color .16s;position:relative}
+.csl-switch-track:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#ffffff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .16s}
+.csl-switch input:checked+.csl-switch-track{background:var(--cs-accent);border-color:var(--cs-accent)}
+.csl-switch input:checked+.csl-switch-track:after{transform:translateX(18px)}
+.csl-switch input:disabled+.csl-switch-track{opacity:.45;cursor:not-allowed}
+
+/* 人设卡片网格 */
+.csl-persona-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:9px;padding:10px 0 4px}
+.csl-persona-card{appearance:none;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border:1px solid var(--cs-border);border-radius:10px;background:var(--cs-surface);color:var(--cs-fg);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s;min-width:0}
+.csl-persona-card:hover{border-color:color-mix(in srgb,var(--cs-accent) 55%,transparent);background:var(--cs-hover)}
+.csl-persona-card.is-active{border-color:var(--cs-accent);background:color-mix(in srgb,var(--cs-accent) 13%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--cs-accent) 40%,transparent)}
+.csl-persona-name{font-size:13.5px;font-weight:650;line-height:1.35;display:flex;align-items:center;gap:6px;width:100%;justify-content:space-between}
+.csl-persona-tag{font-size:11.8px;color:var(--cs-muted);line-height:1.45;overflow-wrap:anywhere}
+
+/* 按钮与徽章 */
+.csl-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 13px;border:1px solid var(--cs-border);border-radius:8px;background:var(--cs-surface);color:var(--cs-fg);font:inherit;font-size:13px;font-weight:550;cursor:pointer;white-space:nowrap;transition:background .14s,border-color .14s,opacity .14s}
+.csl-btn:hover:not(:disabled){background:var(--cs-hover);border-color:color-mix(in srgb,var(--cs-fg) 35%,transparent)}
+.csl-btn:disabled{opacity:.48;cursor:not-allowed}
+.csl-btn-primary{background:var(--cs-accent);border-color:var(--cs-accent);color:#fff}
+.csl-btn-primary:hover:not(:disabled){background:#2778d6;border-color:#2778d6}
+.csl-btn-danger{color:var(--cs-err);border-color:color-mix(in srgb,var(--cs-err) 35%,transparent)}
+.csl-btn-danger:hover:not(:disabled){background:color-mix(in srgb,var(--cs-err) 12%,transparent)}
+.csl-btn-sm{padding:4px 10px;font-size:12px;border-radius:7px}
+
+.csl-badge{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;line-height:1.6;border:1px solid var(--cs-border);background:var(--cs-surface);color:var(--cs-muted);white-space:nowrap}
+.csl-badge-ok{color:var(--cs-ok);border-color:color-mix(in srgb,var(--cs-ok) 35%,transparent);background:color-mix(in srgb,var(--cs-ok) 11%,transparent)}
+.csl-badge-warn{color:var(--cs-warn);border-color:color-mix(in srgb,var(--cs-warn) 35%,transparent);background:color-mix(in srgb,var(--cs-warn) 11%,transparent)}
+.csl-badge-err{color:var(--cs-err);border-color:color-mix(in srgb,var(--cs-err) 35%,transparent);background:color-mix(in srgb,var(--cs-err) 11%,transparent)}
+.csl-badge-accent{color:var(--cs-accent);border-color:color-mix(in srgb,var(--cs-accent) 35%,transparent);background:color-mix(in srgb,var(--cs-accent) 11%,transparent)}
+
+/* 技能、记忆、偏好、OCR 列表卡片 */
+.csl-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0 8px}
+.csl-toolbar .csl-set-input{flex:1 1 160px;min-width:120px}
+.csl-card-list{display:flex;flex-direction:column;gap:8px;padding:6px 0 4px}
+.csl-list-card{display:flex;flex-direction:column;gap:7px;padding:11px 13px;border:1px solid var(--cs-border);border-radius:10px;background:var(--cs-surface);min-width:0}
+.csl-list-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
+.csl-list-card-info{flex:1 1 auto;min-width:0}
+.csl-list-card-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;font-weight:650;line-height:1.4}
+.csl-list-card-desc{margin:3px 0 0;color:var(--cs-muted);font-size:12.3px;line-height:1.52;overflow-wrap:anywhere}
+.csl-list-card-meta{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:11.8px;color:var(--cs-muted);overflow-wrap:anywhere}
+.csl-detail-pre{margin:6px 0 0;padding:10px 12px;border-radius:8px;border:1px solid var(--cs-border);background:var(--cs-surface-2);font:12px/1.55 "Cascadia Mono",Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow-y:auto}
+
+/* Token 预估条 */
+.csl-token-bar-wrap{height:6px;border-radius:999px;background:var(--cs-surface);overflow:hidden;margin-top:4px}
+.csl-token-bar-fill{height:100%;border-radius:999px;background:var(--cs-accent)}
+
+/* 底部操作栏 */
+.csl-set-footer{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 0 4px;margin-top:8px;border-top:1px solid var(--cs-border);background:var(--dsw-alias-bg-layer-2,transparent);backdrop-filter:blur(8px)}
+.csl-set-footer-left,.csl-set-footer-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.csl-set-banner{padding:10px 13px;border-radius:10px;font-size:12.6px;line-height:1.55;margin-top:10px;border:1px solid var(--cs-border);background:var(--cs-surface)}
+.csl-set-banner.is-ok{border-color:color-mix(in srgb,var(--cs-ok) 40%,transparent);background:color-mix(in srgb,var(--cs-ok) 10%,transparent)}
+.csl-set-banner.is-err{border-color:color-mix(in srgb,var(--cs-err) 40%,transparent);background:color-mix(in srgb,var(--cs-err) 10%,transparent);color:var(--cs-err)}
+.csl-set-muted{color:var(--cs-muted)}
+.csl-set-error{color:var(--cs-err)}
+
+/* 响应式：中等宽度（如 DSH 默认 560px 设置面板）用顶部紧凑选项卡，仍保留 ChatGPT 式左文右控布局；极窄窗口才纵向堆叠 */
+@container (max-width:660px){
+  .csl-set-shell{grid-template-columns:minmax(0,1fr);gap:12px}
+  .csl-set-nav{position:static;flex-direction:row;flex-wrap:wrap;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--cs-border)}
+  .csl-set-nav-btn{width:auto;padding:5px 10px;font-size:12.5px}
+}
+@container (max-width:410px){
+  .csl-set-item{flex-direction:column;align-items:stretch;gap:8px}
+  .csl-set-item-ctrl{justify-content:flex-start}
+  .csl-pill-select{max-width:100%}
+}
 `;
+
+  const FALLBACK_PERSONAS = [
+    { id: 'default', name: '默认导师', tagline: '平衡严谨性、易懂性和互动性' },
+    { id: 'friendly', name: '亲和友善', tagline: '耐心讲解，适当鼓励' },
+    { id: 'rigorous', name: '严谨教授', tagline: '强调定义、条件、推导和逻辑' },
+    { id: 'humorous', name: '幽默风趣', tagline: '使用有趣的比喻和生活实例' },
+    { id: 'concise', name: '简洁高效', tagline: '直接讲重点，减少冗余' },
+    { id: 'socratic', name: '苏格拉底式', tagline: '通过提问引导用户自行思考' },
+    { id: 'exam', name: '应试冲刺', tagline: '强调考点、解题技巧和易错点' },
+    { id: 'beginner', name: '零基础辅导', tagline: '补充前置知识，循序渐进' },
+    { id: 'strict_coach', name: '严格教练', tagline: '主动指出错误，要求独立完成练习' },
+  ];
+  const FALLBACK_STYLE_DIMS = [
+    { key: 'warmth', label: '亲切程度', description: '选择回复语气的亲和友善程度' },
+    { key: 'enthusiasm', label: '热情程度', description: '选择讲解时的投入感与活力' },
+    { key: 'emoji', label: '表情符号使用频率', description: '选择在回复中使用表情符号的频率' },
+    { key: 'detail', label: '回答详细程度', description: '选择讲解的展开深度和信息量' },
+    { key: 'terminology', label: '专业术语使用程度', description: '在通俗表达与标准学科术语之间调节' },
+    { key: 'everydayExamples', label: '生活化举例频率', description: '是否多用日常场景和类比解释抽象概念' },
+    { key: 'visuals', label: '可视化讲解频率', description: '在纯文字讲解与多图解/交互演示之间调节' },
+    { key: 'headingsLists', label: '标题和列表使用频率', description: '选择结构化小标题与要点的使用程度' },
+    { key: 'proactiveQuestions', label: '主动提问频率', description: '选择讲解中抛出检查题或反问的频率' },
+    { key: 'encouragement', label: '鼓励与反馈程度', description: '选择答对或卡壳时给予正向鼓励的程度' },
+    { key: 'derivationDetail', label: '推导过程详细程度', description: '选择公式与解题步骤的展开细致程度' },
+  ];
+  const FALLBACK_FLOWS = [
+    { id: 'auto', label: '自动安排', description: '由导师按知识点特点灵活决定顺序' },
+    { id: 'concept_first', label: '先讲概念，再讲例题', description: '先立清定义与核心机制，再用算例验证' },
+    { id: 'example_first', label: '先举例，再总结概念', description: '从直观现象或小数字算例切入，再提炼规律' },
+    { id: 'question_first', label: '先提出问题，让用户尝试', description: '先抛出问题和已知条件引导预测，再揭示解法' },
+  ];
+
+  const SETTINGS_SECTIONS = [
+    { id: 'persona', label: '导师个性化' },
+    { id: 'teaching', label: '教学与讲义偏好' },
+    { id: 'skills', label: '技能管理' },
+    { id: 'memory', label: '记忆与上下文管理' },
+    { id: 'ocr', label: 'OCR 识别配置' },
+    { id: 'retrieval', label: '知识库与检索' },
+    { id: 'advanced', label: '高级设置' },
+  ];
+
+  function ToggleSwitch({ checked, disabled, label, onChange }) {
+    return h('label', { className: 'csl-switch', 'aria-label': label },
+      h('input', { type: 'checkbox', checked: !!checked, disabled: !!disabled, onChange: (e) => onChange(e.target.checked) }),
+      h('span', { className: 'csl-switch-track', 'aria-hidden': true }));
+  }
+
+  function SettingRow({ label, desc, control, column = false }) {
+    return h('div', { className: 'csl-set-item' + (column ? ' csl-set-item-col' : '') },
+      h('div', { className: 'csl-set-item-text' },
+        h('span', { className: 'csl-set-item-label' }, label),
+        desc ? h('span', { className: 'csl-set-item-desc' }, desc) : null),
+      h('div', { className: 'csl-set-item-ctrl' }, control));
+  }
+
   function LessonSettingsPage(props) {
-    const [snap, setSnap] = useState({ state: 'loading', error: '' });
-    const [draft, setDraft] = useState(null);
-    const [save, setSave] = useState({ state: 'idle', message: '' });
+    const initialTab = props && props.initialSection ? props.initialSection : 'persona';
+    const [section, setSection] = useState(initialTab);
+    const [snap, setSnap] = useState(props && props.initialData ? { state: 'ready', error: '' } : { state: 'loading', error: '' });
+    const [savedValues, setSavedValues] = useState(props && props.initialData ? props.initialData.values : null);
+    const [draft, setDraft] = useState(props && props.initialData ? props.initialData.values : null);
+    const [meta, setMeta] = useState((props && props.initialData && props.initialData.meta) || {});
+    const [save, setSave] = useState({ state: 'idle', message: '', hints: null });
+
+    // 子面板异步数据
+    const [skillsData, setSkillsData] = useState((props && props.initialSkills) || { loading: false, items: [], error: '' });
+    const [skillQuery, setSkillQuery] = useState('');
+    const [skillFilter, setSkillFilter] = useState('all');
+    const [expandedSkill, setExpandedSkill] = useState('');
+
+    const [providersData, setProvidersData] = useState((props && props.initialProviders) || { loading: false, builtinModules: [], providers: [], canInspectLiveHost: false, error: '' });
+    const [ocrStatus, setOcrStatus] = useState((props && props.initialOcr) || { loading: false, gpu: null, engines: [], error: '' });
+    const [ocrTest, setOcrTest] = useState({ running: false, result: null });
+    const [ocrInstall, setOcrInstall] = useState({ running: false, result: null });
+    const [contextPreview, setContextPreview] = useState((props && props.initialPreview) || { loading: false, totalTokens: 0, items: [], error: '' });
+
+    // 自定义人设编辑器状态
+    const [editingPersona, setEditingPersona] = useState(null);
+    // 聊天偏好编辑/新增状态
+    const [newPrefRule, setNewPrefRule] = useState('');
+    const [newPrefScope, setNewPrefScope] = useState('global');
+    const [newPrefCourse, setNewPrefCourse] = useState('');
+
+    const loadSkills = () => {
+      if (props && props.initialSkills) return;
+      setSkillsData((prev) => Object.assign({}, prev, { loading: true, error: '' }));
+      fetch('/course-studio/api/skills', { credentials: 'same-origin', cache: 'no-store' })
+        .then(async (r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then((data) => setSkillsData({ loading: false, items: data.skills || [], error: '' }))
+        .catch((err) => setSkillsData({ loading: false, items: [], error: String((err && err.message) || err) }));
+    };
+
+    const loadProviders = () => {
+      if (props && props.initialProviders) return;
+      setProvidersData((prev) => Object.assign({}, prev, { loading: true, error: '' }));
+      fetch('/course-studio/api/context-providers', { credentials: 'same-origin', cache: 'no-store' })
+        .then(async (r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then((data) => setProvidersData({ loading: false, builtinModules: data.builtinModules || [], providers: data.providers || [], canInspectLiveHost: !!data.canInspectLiveHost, error: '' }))
+        .catch((err) => setProvidersData({ loading: false, builtinModules: [], providers: [], canInspectLiveHost: false, error: String((err && err.message) || err) }));
+    };
+
+    const loadOcrStatus = () => {
+      if (props && props.initialOcr) return;
+      setOcrStatus((prev) => Object.assign({}, prev, { loading: true, error: '' }));
+      fetch('/course-studio/api/ocr/status', { credentials: 'same-origin', cache: 'no-store' })
+        .then(async (r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then((data) => setOcrStatus({ loading: false, gpu: data.gpu || null, engines: data.engines || [], recommendedEngine: data.recommendedEngine || null, error: '' }))
+        .catch((err) => setOcrStatus({ loading: false, gpu: null, engines: [], error: String((err && err.message) || err) }));
+    };
+
+    const loadContextPreview = (overrideSettings) => {
+      if (props && props.initialPreview) return;
+      setContextPreview((prev) => Object.assign({}, prev, { loading: true, error: '' }));
+      fetch('/course-studio/api/context-preview', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(overrideSettings || draft || {}),
+      })
+        .then(async (r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then((data) => setContextPreview({ loading: false, totalTokens: data.totalTokens || 0, items: data.items || [], error: '' }))
+        .catch((err) => setContextPreview({ loading: false, totalTokens: 0, items: [], error: String((err && err.message) || err) }));
+    };
+
     useEffect(() => {
+      if (props && props.initialData) return;
       let alive = true;
       fetch('/course-studio/api/settings', { credentials: 'same-origin', cache: 'no-store' })
         .then(async (response) => { if (!response.ok) throw new Error('HTTP ' + response.status); return response.json(); })
-        .then((data) => { if (!alive) return; setDraft(data.values || {}); setSnap({ state: 'ready', error: '' }); })
+        .then((data) => {
+          if (!alive) return;
+          setSavedValues(data.values || {});
+          setDraft(data.values || {});
+          setMeta(data.meta || {});
+          setSnap({ state: 'ready', error: '' });
+        })
         .catch((error) => { if (!alive) return; setSnap({ state: 'error', error: String((error && error.message) || error) }); });
       return () => { alive = false; };
     }, []);
-    const patch = (key, value) => setDraft((current) => Object.assign({}, current, { [key]: value }));
+
+    useEffect(() => {
+      if (snap.state !== 'ready') return;
+      if (section === 'skills' && !skillsData.items.length && !skillsData.loading) loadSkills();
+      if (section === 'memory' && !providersData.providers.length && !providersData.loading) loadProviders();
+      if (section === 'ocr' && !ocrStatus.engines.length && !ocrStatus.loading) loadOcrStatus();
+      if (section === 'advanced') loadContextPreview(draft);
+    }, [section, snap.state]);
+
+    const patch = (key, value) => {
+      setSave({ state: 'idle', message: '', hints: null });
+      setDraft((cur) => Object.assign({}, cur, { [key]: value }));
+    };
+    const patchNested = (group, key, value) => {
+      setSave({ state: 'idle', message: '', hints: null });
+      setDraft((cur) => Object.assign({}, cur, { [group]: Object.assign({}, (cur && cur[group]) || {}, { [key]: value }) }));
+    };
+
+    const isDirty = useMemo(() => {
+      try { return JSON.stringify(draft) !== JSON.stringify(savedValues); } catch (e) { return false; }
+    }, [draft, savedValues]);
+
     const commit = async () => {
-      setSave({ state: 'saving', message: '' });
+      setSave({ state: 'saving', message: '', hints: null });
       try {
         const response = await fetch('/course-studio/api/settings', {
           method: 'POST', credentials: 'same-origin',
@@ -3026,72 +3866,684 @@ function createPlugin(require) {
         });
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const data = await response.json();
+        setSavedValues(data.values || {});
         setDraft(data.values || {});
-        setSave({ state: 'saved', message: '已保存，下一轮对话生效' });
+        if (data.meta) setMeta(data.meta);
+        setSave({ state: 'saved', message: '设置已保存。', hints: data.effectHints || null });
+        if (section === 'skills') loadSkills();
+        if (section === 'memory') loadProviders();
+        if (section === 'advanced') loadContextPreview(data.values || {});
       } catch (error) {
-        setSave({ state: 'error', message: '保存失败：' + String((error && error.message) || error) });
+        setSave({ state: 'error', message: '保存失败：' + String((error && error.message) || error), hints: null });
       }
     };
+
+    const resetAll = async () => {
+      if (typeof globalThis.confirm === 'function' && !globalThis.confirm('确认将学习模式全部设置恢复为默认值？')) return;
+      setSave({ state: 'saving', message: '', hints: null });
+      try {
+        const response = await fetch('/course-studio/api/settings', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reset: true }),
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        setSavedValues(data.values || {});
+        setDraft(data.values || {});
+        setSave({ state: 'saved', message: '已恢复默认设置。', hints: data.effectHints || null });
+      } catch (error) {
+        setSave({ state: 'error', message: '恢复默认失败：' + String((error && error.message) || error), hints: null });
+      }
+    };
+
+    const discardChanges = () => {
+      setDraft(savedValues);
+      setSave({ state: 'idle', message: '已取消未保存的修改。', hints: null });
+    };
+
     if (snap.state === 'loading') return h('div', { className: 'csl-set' }, h('style', null, CSS_SETTINGS), h('p', { className: 'csl-set-muted' }, '正在读取设置…'));
     if (snap.state === 'error') return h('div', { className: 'csl-set' }, h('style', null, CSS_SETTINGS),
       h('p', { className: 'csl-set-error' }, '设置读取失败：' + snap.error),
       h('p', { className: 'csl-set-muted' }, '刷新当前页面可重试；如果刚安装，请先完全重启 DSH。'));
+
     const values = draft || {};
-    return h('div', { className: 'csl-set' },
+    const builtinPersonas = Array.isArray(meta.personas) && meta.personas.length ? meta.personas : FALLBACK_PERSONAS;
+    const customPersonas = Array.isArray(values.customPersonas) ? values.customPersonas : [];
+    const allPersonas = builtinPersonas.concat(customPersonas);
+    const activePersona = allPersonas.find((p) => p.id === values.personaId) || allPersonas[0];
+    const styleDims = Array.isArray(meta.styleDimensions) && meta.styleDimensions.length ? meta.styleDimensions : FALLBACK_STYLE_DIMS;
+    const flowOrders = Array.isArray(meta.flowOrders) && meta.flowOrders.length ? meta.flowOrders : FALLBACK_FLOWS;
+    const style = values.style || {};
+    const strategy = values.strategy || {};
+    const ocrCfg = values.ocrConfig || { strategy: values.ocr || 'auto', sparseThreshold: 60, engine: 'auto', device: 'auto', allowCloudOcr: false };
+    const skillsCfg = values.skillsConfig || { enabledSkills: ['image-enhancement-tutor'], injectCatalog: true };
+    const enabledSkills = Array.isArray(skillsCfg.enabledSkills) ? skillsCfg.enabledSkills : ['image-enhancement-tutor'];
+    const learnedPrefs = Array.isArray(values.learnedPreferences) ? values.learnedPreferences : [];
+    const memCfg = values.memoryConfig || {};
+    const injections = values.injections || {};
+
+    // 1. 导师个性化分区
+    const renderPersonaSection = () => {
+      const saveCustomPersona = () => {
+        if (!editingPersona) return;
+        const name = String(editingPersona.name || '').trim();
+        const prompt = String(editingPersona.prompt || '').trim();
+        if (!name || !prompt) return;
+        const id = editingPersona.id || ('custom-' + Date.now().toString(36));
+        const nextItem = {
+          id,
+          name: name.slice(0, 32),
+          tagline: String(editingPersona.tagline || '').trim().slice(0, 60),
+          description: String(editingPersona.description || '').trim().slice(0, 200),
+          prompt: prompt.slice(0, 1200),
+          custom: true,
+        };
+        const exists = customPersonas.some((p) => p.id === id);
+        const nextList = exists ? customPersonas.map((p) => (p.id === id ? nextItem : p)) : customPersonas.concat([nextItem]);
+        patch('customPersonas', nextList);
+        patch('personaId', id);
+        setEditingPersona(null);
+      };
+      const deleteCustomPersona = (id) => {
+        const nextList = customPersonas.filter((p) => p.id !== id);
+        patch('customPersonas', nextList);
+        if (values.personaId === id) patch('personaId', 'default');
+      };
+      const addManualPref = () => {
+        const rule = String(newPrefRule || '').trim();
+        if (!rule) return;
+        const item = {
+          id: 'pref-' + Date.now().toString(36),
+          scope: newPrefScope,
+          courseId: '',
+          courseName: newPrefScope === 'course' ? String(newPrefCourse || '当前课程').trim() : '',
+          category: 'general',
+          rule,
+          source: 'settings',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        patch('learnedPreferences', learnedPrefs.concat([item]));
+        setNewPrefRule('');
+      };
+      const removePref = (id) => patch('learnedPreferences', learnedPrefs.filter((p) => p.id !== id));
+
+      return h('div', { className: 'csl-set-main', 'data-settings-panel': 'persona' },
+        h('section', { className: 'csl-set-group' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, '基础人设与教学风格'),
+              h('p', { className: 'csl-set-group-desc' }, '选择导师的整体性格基线，或创建你自己的专属自定义人设。')),
+            h('button', {
+              type: 'button', className: 'csl-btn csl-btn-sm',
+              onClick: () => setEditingPersona({ id: '', name: '', tagline: '', description: '', prompt: '' }),
+            }, '+ 新建自定义人设')),
+          h('div', { className: 'csl-set-group-body' },
+            h('div', { className: 'csl-persona-grid' }, allPersonas.map((p) =>
+              h('button', {
+                key: p.id, type: 'button',
+                className: 'csl-persona-card' + (values.personaId === p.id ? ' is-active' : ''),
+                onClick: () => patch('personaId', p.id),
+              },
+                h('span', { className: 'csl-persona-name' },
+                  h('span', null, p.name),
+                  p.custom ? h('span', { className: 'csl-badge csl-badge-accent' }, '自定义') : null),
+                h('span', { className: 'csl-persona-tag' }, p.tagline || p.description || '')))),
+            activePersona ? h('div', { className: 'csl-set-banner', style: { marginTop: '10px' } },
+              h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
+                h('strong', null, '当前人设：' + activePersona.name),
+                activePersona.custom ? h('div', { style: { display: 'flex', gap: '6px' } },
+                  h('button', { type: 'button', className: 'csl-btn csl-btn-sm', onClick: () => setEditingPersona(Object.assign({}, activePersona)) }, '编辑'),
+                  h('button', { type: 'button', className: 'csl-btn csl-btn-sm csl-btn-danger', onClick: () => deleteCustomPersona(activePersona.id) }, '删除')) : null),
+              h('p', { style: { margin: '4px 0 0', opacity: .82 } }, activePersona.description || activePersona.tagline || activePersona.prompt)) : null,
+            editingPersona ? h('div', { className: 'csl-list-card', style: { marginTop: '10px' } },
+              h('strong', null, editingPersona.id ? '编辑自定义人设' : '创建自定义人设'),
+              h('input', { className: 'csl-set-input', placeholder: '人设名称（如：竞赛教练）', value: editingPersona.name, onChange: (e) => setEditingPersona(Object.assign({}, editingPersona, { name: e.target.value })) }),
+              h('input', { className: 'csl-set-input', placeholder: '一句话教学特点（可选）', value: editingPersona.tagline, onChange: (e) => setEditingPersona(Object.assign({}, editingPersona, { tagline: e.target.value })) }),
+              h('textarea', { className: 'csl-set-textarea', rows: 3, placeholder: '描述该人设的语气、讲解原则与互动方式…', value: editingPersona.prompt, onChange: (e) => setEditingPersona(Object.assign({}, editingPersona, { prompt: e.target.value })) }),
+              h('div', { style: { display: 'flex', gap: '8px' } },
+                h('button', { type: 'button', className: 'csl-btn csl-btn-primary csl-btn-sm', onClick: saveCustomPersona }, '应用人设'),
+                h('button', { type: 'button', className: 'csl-btn csl-btn-sm', onClick: () => setEditingPersona(null) }, '取消'))) : null)),
+
+        h('section', { className: 'csl-set-group' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, '独立风格与语气微调'),
+              h('p', { className: 'csl-set-group-desc' }, '仅非「默认」项会写入导师提示词，既精确生效又避免浪费上下文 Token。'))),
+          h('div', { className: 'csl-set-group-body' }, styleDims.map((dim) =>
+            h(SettingRow, {
+              key: dim.key,
+              label: dim.label,
+              desc: dim.description,
+              control: h('select', {
+                className: 'csl-pill-select',
+                'aria-label': dim.label,
+                value: style[dim.key] || 'default',
+                onChange: (e) => patchNested('style', dim.key, e.target.value),
+              },
+                h('option', { value: 'less' }, '减少'),
+                h('option', { value: 'default' }, '默认'),
+                h('option', { value: 'more' }, '增强')),
+            })))),
+
+        h('section', { className: 'csl-set-group' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, '聊天中记住的长期偏好（' + learnedPrefs.length + '）'),
+              h('p', { className: 'csl-set-group-desc' }, '在聊天里说「记住，以后…」时会自动保存到这里；不依赖第三方长期记忆插件，也不会覆盖下方手写提示词。'))),
+          h('div', { className: 'csl-set-group-body' },
+            learnedPrefs.length ? h('div', { className: 'csl-card-list' }, learnedPrefs.map((pref) =>
+              h('div', { key: pref.id, className: 'csl-list-card' },
+                h('div', { className: 'csl-list-card-top' },
+                  h('div', { className: 'csl-list-card-info' },
+                    h('div', { className: 'csl-list-card-title' },
+                      h('span', { className: 'csl-badge ' + (pref.scope === 'course' ? 'csl-badge-warn' : 'csl-badge-accent') }, pref.scope === 'course' ? ('课程：' + (pref.courseName || pref.courseId || '当前课程')) : '全局偏好'),
+                      h('span', { className: 'csl-badge' }, pref.source === 'chat' ? '来自聊天' : '手动添加')),
+                    h('p', { className: 'csl-list-card-desc', style: { color: 'var(--cs-fg)' } }, pref.rule)),
+                  h('button', { type: 'button', className: 'csl-btn csl-btn-sm csl-btn-danger', onClick: () => removePref(pref.id) }, '删除'))))) :
+              h('p', { className: 'csl-set-muted', style: { margin: '10px 0 6px', fontSize: '13px' } }, '暂无已保存的长期偏好。你可以在聊天中直接告诉导师，或在下方手动添加。'),
+            h('div', { className: 'csl-toolbar' },
+              h('select', { className: 'csl-pill-select', style: { minWidth: '100px' }, value: newPrefScope, onChange: (e) => setNewPrefScope(e.target.value) },
+                h('option', { value: 'global' }, '全局偏好'),
+                h('option', { value: 'course' }, '指定课程')),
+              newPrefScope === 'course' ? h('input', { className: 'csl-set-input', style: { flex: '0 1 130px' }, placeholder: '课程名（如操作系统）', value: newPrefCourse, onChange: (e) => setNewPrefCourse(e.target.value) }) : null,
+              h('input', { className: 'csl-set-input', placeholder: '输入一条长期偏好，例如：讲公式前先解释每个符号的含义', value: newPrefRule, onChange: (e) => setNewPrefRule(e.target.value) }),
+              h('button', { type: 'button', className: 'csl-btn csl-btn-sm', onClick: addManualPref }, '添加')))),
+
+        h('section', { className: 'csl-set-group' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, '手写导师提示词补充'),
+              h('p', { className: 'csl-set-group-desc' }, '独立保存你的自由文本补充指令，追加在导师提示词末尾，永不被自动偏好修改覆盖。'))),
+          h('div', { className: 'csl-set-group-body' },
+            h('div', { style: { paddingTop: '10px' } },
+              h('textarea', {
+                className: 'csl-set-textarea', rows: 5,
+                value: values.coachAppend || '',
+                placeholder: '例如：多用对比表；先给反例再给定义；公式后面跟一个手算例子。',
+                onChange: (e) => patch('coachAppend', e.target.value),
+              })))));
+    };
+
+    // 2. 教学与讲义偏好分区
+    const renderTeachingSection = () => h('div', { className: 'csl-set-main', 'data-settings-panel': 'teaching' },
+      h('section', { className: 'csl-set-group' },
+        h('div', { className: 'csl-set-group-head' },
+          h('div', null,
+            h('h3', { className: 'csl-set-group-title' }, '教学策略'),
+            h('p', { className: 'csl-set-group-desc' }, '直接参与导师系统提示词组装，决定讲课顺序与演示偏好。'))),
+        h('div', { className: 'csl-set-group-body' },
+          h(SettingRow, {
+            label: '知识点讲解顺序',
+            desc: (flowOrders.find((f) => f.id === (strategy.flowOrder || 'auto')) || flowOrders[0]).description,
+            control: h('select', {
+              className: 'csl-pill-select',
+              value: strategy.flowOrder || 'auto',
+              onChange: (e) => patchNested('strategy', 'flowOrder', e.target.value),
+            }, flowOrders.map((f) => h('option', { key: f.id, value: f.id }, f.label))),
+          }),
+          h(SettingRow, {
+            label: '优先采用图形和交互演示',
+            desc: '遇到调度、时间轴、流程、函数关系时优先生成可拖动交互图解。',
+            control: h(ToggleSwitch, { label: '优先采用图形和交互演示', checked: strategy.preferInteractiveVisuals !== false, onChange: (v) => patchNested('strategy', 'preferInteractiveVisuals', v) }),
+          }),
+          h(SettingRow, {
+            label: '优先采用数学公式和推导',
+            desc: '加强定义符号化、公式代入与完整代数推导。',
+            control: h(ToggleSwitch, { label: '优先采用数学公式和推导', checked: !!strategy.preferFormalMath, onChange: (v) => patchNested('strategy', 'preferFormalMath', v) }),
+          }),
+          h(SettingRow, {
+            label: '自动根据掌握程度调整难度',
+            desc: '结合你的错题与提问反馈动态调节讲解跨度与例题难度。',
+            control: h(ToggleSwitch, { label: '自动根据掌握程度调整难度', checked: strategy.adaptiveDifficulty !== false, onChange: (v) => patchNested('strategy', 'adaptiveDifficulty', v) }),
+          }),
+          h(SettingRow, {
+            label: '先思考、再展开例题模式',
+            desc: '将例题背景、已知条件、表格与问题展示在折叠区外，分级提示和答案默认折叠。',
+            control: h(ToggleSwitch, { label: '先思考再展开例题模式', checked: strategy.stepByStepThinkFirst !== false, onChange: (v) => patchNested('strategy', 'stepByStepThinkFirst', v) }),
+          }))),
+
+      h('section', { className: 'csl-set-group' },
+        h('div', { className: 'csl-set-group-head' },
+          h('div', null,
+            h('h3', { className: 'csl-set-group-title' }, '讲义排版记号'),
+            h('p', { className: 'csl-set-group-desc' }, '控制导师编写交互式讲义时的术语标记与副标题格式。'))),
+        h('div', { className: 'csl-set-group-body' },
+          h(SettingRow, {
+            label: '讲义用红蓝标记关键术语',
+            desc: '每小节用 <red>关键术语</red> 与 <blue>定义</blue> 标出 1–3 个核心词语，避免整句着色。',
+            control: h(ToggleSwitch, { label: '讲义用红蓝标记关键术语', checked: !!values.highlightKeys, onChange: (v) => patch('highlightKeys', v) }),
+          }),
+          h(SettingRow, {
+            label: '小节显示「追问句」副标题',
+            desc: '主标题写概念全称，副标题写读者会追问的一句话，显示在标题下方。',
+            control: h(ToggleSwitch, { label: '小节显示追问句副标题', checked: !!values.pointSubtitle, onChange: (v) => patch('pointSubtitle', v) }),
+          }))));
+
+    // 3. 技能管理分区
+    const renderSkillsSection = () => {
+      const enabledSet = new Set(enabledSkills);
+      const q = skillQuery.trim().toLowerCase();
+      const visibleSkills = (skillsData.items || []).filter((sk) => {
+        if (skillFilter === 'enabled' && !enabledSet.has(sk.id)) return false;
+        if (skillFilter === 'builtin' && !sk.builtin) return false;
+        if (skillFilter === 'local' && sk.builtin) return false;
+        if (q && !String(sk.name || '').toLowerCase().includes(q) && !String(sk.description || '').toLowerCase().includes(q) && !String(sk.id || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const toggleSkill = (id, on) => {
+        const next = new Set(enabledSkills);
+        if (on) next.add(id); else next.delete(id);
+        patchNested('skillsConfig', 'enabledSkills', Array.from(next));
+      };
+      const batchSet = (on) => {
+        const next = new Set(enabledSkills);
+        for (const sk of visibleSkills) {
+          if (on) next.add(sk.id); else next.delete(sk.id);
+        }
+        patchNested('skillsConfig', 'enabledSkills', Array.from(next));
+      };
+
+      return h('div', { className: 'csl-set-main', 'data-settings-panel': 'skills' },
+        h('section', { className: 'csl-set-group' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, '技能加载与目录注入'),
+              h('p', { className: 'csl-set-group-desc' }, '技能加载决定导师可使用哪些技能；目录注入决定是否自动把已启用技能的名称和简介写进上下文。关闭某个技能后，其内容与简介都不会再进入学习模式。'))),
+          h('div', { className: 'csl-set-group-body' },
+            h(SettingRow, {
+              label: '主动向导师注入已启用技能目录（skill-catalog）',
+              desc: '开启后导师每轮能看到已启用技能的简介摘要；关闭后仍可在对话中直接点名调用已启用技能，节省上下文。',
+              control: h(ToggleSwitch, {
+                label: '主动注入已启用技能目录',
+                checked: skillsCfg.injectCatalog !== false && injections['skill-catalog'] !== false,
+                onChange: (v) => {
+                  patchNested('skillsConfig', 'injectCatalog', v);
+                  patchNested('injections', 'skill-catalog', v);
+                },
+              }),
+            }))),
+
+        h('section', { className: 'csl-set-group' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, '精确技能列表（已启用 ' + enabledSkills.length + ' / 共 ' + (skillsData.items || []).length + '）'),
+              h('p', { className: 'csl-set-group-desc' }, '自动发现插件内置、~/.dsh/skills 与 ~/.agents/skills 中的可用技能。默认仅启用学习模式内置技能，保持轻量化。')),
+            h('button', { type: 'button', className: 'csl-btn csl-btn-sm', onClick: loadSkills }, skillsData.loading ? '刷新中…' : '刷新列表')),
+          h('div', { className: 'csl-set-group-body' },
+            h('div', { className: 'csl-toolbar' },
+              h('input', { className: 'csl-set-input', placeholder: '搜索技能名称或简介…', value: skillQuery, onChange: (e) => setSkillQuery(e.target.value) }),
+              h('select', { className: 'csl-pill-select', value: skillFilter, onChange: (e) => setSkillFilter(e.target.value) },
+                h('option', { value: 'all' }, '全部来源'),
+                h('option', { value: 'enabled' }, '仅看已启用'),
+                h('option', { value: 'builtin' }, '插件内置'),
+                h('option', { value: 'local' }, '本机技能')),
+              h('button', { type: 'button', className: 'csl-btn csl-btn-sm', onClick: () => batchSet(true) }, '批量启用'),
+              h('button', { type: 'button', className: 'csl-btn csl-btn-sm', onClick: () => batchSet(false) }, '批量禁用')),
+            skillsData.error ? h('p', { className: 'csl-set-error' }, '技能扫描失败：' + skillsData.error) : null,
+            visibleSkills.length ? h('div', { className: 'csl-card-list' }, visibleSkills.map((sk) => {
+              const on = enabledSet.has(sk.id);
+              const open = expandedSkill === sk.id;
+              return h('div', { key: sk.id, className: 'csl-list-card' },
+                h('div', { className: 'csl-list-card-top' },
+                  h('div', { className: 'csl-list-card-info' },
+                    h('div', { className: 'csl-list-card-title' },
+                      h('span', null, sk.name),
+                      sk.builtin ? h('span', { className: 'csl-badge csl-badge-accent' }, '内置技能') : h('span', { className: 'csl-badge' }, sk.sourceLabel),
+                      h('span', { className: 'csl-badge ' + (on ? 'csl-badge-ok' : '') }, on ? '已启用' : '未启用')),
+                    h('p', { className: 'csl-list-card-desc' }, sk.description || '（无简介）')),
+                  h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+                    h('button', { type: 'button', className: 'csl-btn csl-btn-sm', onClick: () => setExpandedSkill(open ? '' : sk.id) }, open ? '收起' : '详情'),
+                    h(ToggleSwitch, { label: '启用技能 ' + sk.name, checked: on, onChange: (v) => toggleSkill(sk.id, v) }))),
+                open ? h('div', null,
+                  h('div', { className: 'csl-list-card-meta' }, h('span', null, '路径：' + sk.skillFile)),
+                  h('pre', { className: 'csl-detail-pre' }, sk.preview || '（空）')) : null);
+            })) : h('p', { className: 'csl-set-muted', style: { padding: '10px 0' } }, skillsData.loading ? '正在扫描本机可用技能…' : '当前筛选条件下没有技能。'))));
+    };
+
+    // 4. 记忆与上下文管理分区
+    const renderMemorySection = () => {
+      const builtinMods = providersData.builtinModules && providersData.builtinModules.length ? providersData.builtinModules : [
+        { id: 'courseProgress', name: '课程进度记录', source: '学习模式内置', description: '记录章节进度与交卷时间线。' },
+        { id: 'mistakeBook', name: '错题本与错因诊断', source: '学习模式内置', description: '保存错题、错因分析与复习记录。' },
+        { id: 'knowledgeMastery', name: '知识点掌握度', source: '学习模式内置', description: '按章节与知识点统计掌握状态。' },
+        { id: 'teachingPreferences', name: '学员教学偏好', source: '学习模式内置', description: '保存聊天中记住的长期教学偏好。' },
+      ];
+      const externalProviders = (providersData.providers || []).filter((p) => p.id !== 'skill-catalog');
+
+      return h('div', { className: 'csl-set-main', 'data-settings-panel': 'memory' },
+        h('section', { className: 'csl-set-group' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, '学习模式自身记忆（独立运行，不受第三方插件开关影响）'),
+              h('p', { className: 'csl-set-group-desc' }, '即使完全关闭第三方长期记忆插件，学习模式自身的课程进度、错题本、掌握度与教学偏好仍完整可用。'))),
+          h('div', { className: 'csl-set-group-body' }, builtinMods.map((mod) =>
+            h(SettingRow, {
+              key: mod.id,
+              label: mod.name,
+              desc: mod.description + '（来源：' + mod.source + '）',
+              control: h(ToggleSwitch, {
+                label: mod.name,
+                checked: memCfg[mod.id] !== false,
+                onChange: (v) => patchNested('memoryConfig', mod.id, v),
+              }),
+            })))),
+
+        h('section', { className: 'csl-set-group' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, '第三方记忆插件与宿主动态上下文'),
+              h('p', { className: 'csl-set-group-desc' }, '按真实检测到的宿主插件分别控制，默认禁止无关的其它会话记忆干扰学习。')),
+            h('button', { type: 'button', className: 'csl-btn csl-btn-sm', onClick: loadProviders }, providersData.loading ? '检测中…' : '重新检测')),
+          h('div', { className: 'csl-set-group-body' },
+            h(SettingRow, {
+              label: '禁止其它会话记忆干扰学习',
+              desc: '默认开启：阻止非本课程的闲聊和跨会话记忆自动注入学习上下文。',
+              control: h(ToggleSwitch, {
+                label: '禁止其它会话记忆干扰学习',
+                checked: !memCfg.otherSessionMemory,
+                onChange: (v) => patchNested('memoryConfig', 'otherSessionMemory', !v),
+              }),
+            }),
+            providersData.error ? h('p', { className: 'csl-set-error' }, '宿主上下文检测失败：' + providersData.error) : null,
+            externalProviders.length ? h('div', { className: 'csl-card-list', style: { marginTop: '8px' } }, externalProviders.map((prov) => {
+              const checked = typeof injections[prov.id] === 'boolean' ? injections[prov.id] : prov.enabled;
+              const badgeCls = !prov.installed ? '' : checked ? 'csl-badge-ok' : 'csl-badge-warn';
+              const badgeText = !prov.installed ? '未安装' : checked ? '允许注入' : '已在学习模式隔离';
+              return h('div', { key: prov.id, className: 'csl-list-card' },
+                h('div', { className: 'csl-list-card-top' },
+                  h('div', { className: 'csl-list-card-info' },
+                    h('div', { className: 'csl-list-card-title' },
+                      h('span', null, prov.name),
+                      h('span', { className: 'csl-badge' }, prov.source),
+                      h('span', { className: 'csl-badge ' + badgeCls }, badgeText)),
+                    h('p', { className: 'csl-list-card-desc' }, prov.description)),
+                  h(ToggleSwitch, {
+                    label: prov.name,
+                    checked: prov.installed && checked,
+                    disabled: !prov.installed,
+                    onChange: (v) => {
+                      patchNested('injections', prov.id, v);
+                      if (prov.id === 'memos-local-memory') patchNested('memoryConfig', 'thirdPartyMemory', v);
+                    },
+                  })));
+            })) : h('p', { className: 'csl-set-muted', style: { padding: '8px 0' } }, providersData.loading ? '正在检测宿主已注册的插件与上下文提供者…' : '未检测到额外的第三方上下文注入插件。'))));
+    };
+
+    // 5. OCR 识别配置分区
+    const renderOcrSection = () => {
+      const runTest = async () => {
+        setOcrTest({ running: true, result: null });
+        try {
+          const r = await fetch('/course-studio/api/ocr/test', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ engine: ocrCfg.engine || 'auto', device: ocrCfg.device || 'auto' }),
+          });
+          const data = await r.json();
+          setOcrTest({ running: false, result: data });
+        } catch (err) {
+          setOcrTest({ running: false, result: { ok: false, error: String((err && err.message) || err) } });
+        }
+      };
+      const runInstall = async () => {
+        setOcrInstall({ running: true, result: null });
+        try {
+          const r = await fetch('/course-studio/api/ocr/install', { method: 'POST', credentials: 'same-origin' });
+          const data = await r.json();
+          setOcrInstall({ running: false, result: data });
+          if (data.status) setOcrStatus({ loading: false, gpu: data.status.gpu || null, engines: data.status.engines || [], recommendedEngine: data.status.recommendedEngine || null, error: '' });
+          else loadOcrStatus();
+        } catch (err) {
+          setOcrInstall({ running: false, result: { ok: false, error: String((err && err.message) || err) } });
+        }
+      };
+      const engines = ocrStatus.engines || [];
+
+      return h('div', { className: 'csl-set-main', 'data-settings-panel': 'ocr' },
+        h('section', { className: 'csl-set-group' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, 'OCR 触发策略与引擎选择'),
+              h('p', { className: 'csl-set-group-desc' }, '触发策略与底层引擎独立配置。自动模式支持失败回退并提示实际引擎；显式指定某个引擎时绝不静默切换。'))),
+          h('div', { className: 'csl-set-group-body' },
+            h(SettingRow, {
+              label: '触发策略',
+              desc: '决定导入 PPTX 课件时对哪些页面执行本地 OCR 补识别。',
+              control: h('select', {
+                className: 'csl-pill-select',
+                value: ocrCfg.strategy || values.ocr || 'auto',
+                onChange: (e) => { patchNested('ocrConfig', 'strategy', e.target.value); patch('ocr', e.target.value); },
+              },
+                h('option', { value: 'auto' }, '自动识别少字页'),
+                h('option', { value: 'all' }, '全部页面识别'),
+                h('option', { value: 'off' }, '关闭 OCR')),
+            }),
+            h(SettingRow, {
+              label: '少字页判定阈值（字符数）',
+              desc: '当某页 PPT 提取的原生文字少于该阈值且含嵌入图片时触发自动 OCR（默认 60）。',
+              control: h('input', {
+                type: 'number', min: 10, max: 500, step: 10,
+                className: 'csl-set-input csl-num-ctrl',
+                value: ocrCfg.sparseThreshold ?? 60,
+                onChange: (e) => patchNested('ocrConfig', 'sparseThreshold', Number(e.target.value)),
+              }),
+            }),
+            h(SettingRow, {
+              label: 'OCR 引擎选择',
+              desc: '仅真正安装并验证可运行的引擎可用；显式指定不可用引擎时会明确报错而不静默替换。',
+              control: h('select', {
+                className: 'csl-pill-select',
+                value: ocrCfg.engine || 'auto',
+                onChange: (e) => patchNested('ocrConfig', 'engine', e.target.value),
+              },
+                h('option', { value: 'auto' }, '自动选择（优先可用/GPU）'),
+                h('option', { value: 'rapidocr' }, 'RapidOCR (ONNX)'),
+                h('option', { value: 'windows' }, 'Windows 系统 OCR'),
+                h('option', { value: 'paddleocr' }, 'PaddleOCR（需本机安装）')),
+            }),
+            h(SettingRow, {
+              label: '执行设备偏好',
+              desc: '支持 GPU 加速的引擎在自动/GPU 模式下优先使用本机显卡并验证实际运行设备。',
+              control: h('select', {
+                className: 'csl-pill-select',
+                value: ocrCfg.device || 'auto',
+                onChange: (e) => patchNested('ocrConfig', 'device', e.target.value),
+              },
+                h('option', { value: 'auto' }, '自动（GPU 优先）'),
+                h('option', { value: 'gpu' }, '优先 GPU'),
+                h('option', { value: 'cpu' }, '仅使用 CPU')),
+            }),
+            h(SettingRow, {
+              label: '严格本地识别（隐私保护）',
+              desc: '默认强制仅在本机执行 OCR，未经同意绝不将课件或手写答案上传至任何第三方 OCR 服务。',
+              control: h('span', { className: 'csl-badge csl-badge-ok' }, '纯本地离线'),
+            }))),
+
+        h('section', { className: 'csl-set-group' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, '本机环境与引擎状态'),
+              h('p', { className: 'csl-set-group-desc' }, ocrStatus.gpu && ocrStatus.gpu.available
+                ? ('检测到显卡：' + ocrStatus.gpu.name + '（显存 ' + ocrStatus.gpu.memory + '，驱动 ' + ocrStatus.gpu.driver + '）')
+                : '未检测到 NVIDIA 独立显卡或尚未探测')),
+            h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
+              h('button', { type: 'button', className: 'csl-btn csl-btn-sm', onClick: loadOcrStatus }, ocrStatus.loading ? '检测中…' : '检测环境'),
+              h('button', { type: 'button', className: 'csl-btn csl-btn-sm', disabled: ocrTest.running, onClick: runTest }, ocrTest.running ? '测试中…' : '测试识别'),
+              h('button', { type: 'button', className: 'csl-btn csl-btn-sm', disabled: ocrInstall.running, onClick: runInstall }, ocrInstall.running ? '安装中…' : '安装 RapidOCR'))),
+          h('div', { className: 'csl-set-group-body' },
+            ocrTest.result ? h('div', { className: 'csl-set-banner ' + (ocrTest.result.ok ? 'is-ok' : 'is-err') },
+              ocrTest.result.ok
+                ? ('测试通过 · 引擎：' + (ocrTest.result.engineName || ocrTest.result.engine) + ' · 设备：' + (ocrTest.result.device || '—') + ' · 耗时 ' + ocrTest.result.elapsedMs + ' ms · 识别：' + (ocrTest.result.lines || []).join(' / '))
+                : ('测试未通过：' + (ocrTest.result.error || '未知错误'))) : null,
+            ocrInstall.result ? h('div', { className: 'csl-set-banner ' + (ocrInstall.result.ok ? 'is-ok' : 'is-err') },
+              ocrInstall.result.ok ? 'RapidOCR 托管环境安装并自检完成。' : ('安装未完成：' + (ocrInstall.result.error || '请查看日志')),
+              ocrInstall.result.log ? h('pre', { className: 'csl-detail-pre' }, ocrInstall.result.log) : null) : null,
+            engines.length ? h('div', { className: 'csl-card-list', style: { marginTop: '8px' } }, engines.map((eng) =>
+              h('div', { key: eng.id, className: 'csl-list-card' },
+                h('div', { className: 'csl-list-card-top' },
+                  h('div', { className: 'csl-list-card-info' },
+                    h('div', { className: 'csl-list-card-title' },
+                      h('span', null, eng.name),
+                      h('span', { className: 'csl-badge ' + (eng.available ? 'csl-badge-ok' : 'csl-badge-err') }, eng.available ? '可用' : '不可用'),
+                      h('span', { className: 'csl-badge' }, eng.installed ? '已安装' : '未安装'),
+                      h('span', { className: 'csl-badge' }, eng.device || '—')),
+                    h('div', { className: 'csl-list-card-meta', style: { marginTop: '4px' } },
+                      h('span', null, '模型：' + (eng.model || '—')),
+                      h('span', null, '版本：' + (eng.version || '—')),
+                      h('span', null, '语言：' + ((eng.languages && eng.languages.join(', ')) || '—'))),
+                    h('div', { className: 'csl-list-card-meta' }, h('span', null, '位置：' + (eng.modelDir || '—'))),
+                    eng.unavailableReason ? h('p', { className: 'csl-list-card-desc', style: { color: 'var(--cs-err)' } }, '不可用原因：' + eng.unavailableReason) :
+                      eng.notes ? h('p', { className: 'csl-list-card-desc' }, eng.notes) : null))))) :
+              h('p', { className: 'csl-set-muted', style: { padding: '8px 0' } }, ocrStatus.loading ? '正在探测本机 GPU 与 OCR 引擎…' : '点击「检测环境」查看详细引擎状态。'))));
+    };
+
+    // 6. 知识库与检索分区
+    const renderRetrievalSection = () => h('div', { className: 'csl-set-main', 'data-settings-panel': 'retrieval' },
+      h('section', { className: 'csl-set-group' },
+        h('div', { className: 'csl-set-group-head' },
+          h('div', null,
+            h('h3', { className: 'csl-set-group-title' }, '知识库与课件检索默认值'),
+            h('p', { className: 'csl-set-group-desc' }, '配置 course_tutor 检索课件原文片段时的默认条数、Token 软预算与证据过滤策略。'))),
+        h('div', { className: 'csl-set-group-body' },
+          h(SettingRow, {
+            label: '默认检索条数',
+            desc: '单次 search 默认返回的最相关课件片段数（1–6）。',
+            control: h('input', {
+              type: 'number', min: 1, max: 6,
+              className: 'csl-set-input csl-num-ctrl',
+              value: values.searchLimit ?? 3,
+              onChange: (e) => patch('searchLimit', Number(e.target.value)),
+            }),
+          }),
+          h(SettingRow, {
+            label: '片段估算上限（Token）',
+            desc: '0 表示按查询长度自动调节（短词 370、长提问 900）；非零值范围 128–4096。',
+            control: h('input', {
+              type: 'number', min: 0, max: 4096, step: 32,
+              className: 'csl-set-input csl-num-ctrl',
+              value: values.budget ?? 0,
+              onChange: (e) => patch('budget', Number(e.target.value)),
+            }),
+          }),
+          h(SettingRow, {
+            label: '默认严格过滤弱证据',
+            desc: '开启后过滤匹配度较低的候选片段（含仅靠 OCR 弱命中的条目），减少无关上下文干扰。',
+            control: h(ToggleSwitch, { label: '默认严格过滤弱证据', checked: !!values.strict, onChange: (v) => patch('strict', v) }),
+          }))));
+
+    // 7. 高级设置分区（上下文注入预览 + Token 预估）
+    const renderAdvancedSection = () => {
+      const total = contextPreview.totalTokens || 0;
+      return h('div', { className: 'csl-set-main', 'data-settings-panel': 'advanced' },
+        h('section', { className: 'csl-set-group' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, '上下文注入预览与预估 Token 消耗'),
+              h('p', { className: 'csl-set-group-desc' }, '实时估算当前草稿配置下，每轮对话进入导师上下文的各部分大小。')),
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+              h('span', { className: 'csl-badge csl-badge-accent' }, '合计约 ' + total + ' tokens'),
+              h('button', { type: 'button', className: 'csl-btn csl-btn-sm', onClick: () => loadContextPreview(draft) }, contextPreview.loading ? '计算中…' : '刷新预览'))),
+          h('div', { className: 'csl-set-group-body' },
+            contextPreview.error ? h('p', { className: 'csl-set-error' }, contextPreview.error) : null,
+            (contextPreview.items || []).length ? h('div', { className: 'csl-card-list' }, contextPreview.items.map((item) => {
+              const pct = total > 0 ? Math.min(100, Math.round((item.tokens / total) * 100)) : 0;
+              return h('div', { key: item.id, className: 'csl-list-card' },
+                h('div', { className: 'csl-list-card-top' },
+                  h('div', { className: 'csl-list-card-info' },
+                    h('div', { className: 'csl-list-card-title' },
+                      h('span', null, item.label),
+                      h('span', { className: 'csl-badge ' + (item.enabled ? 'csl-badge-ok' : '') }, item.enabled ? ('约 ' + item.tokens + ' tokens') : '未注入')),
+                    h('div', { className: 'csl-token-bar-wrap' }, h('div', { className: 'csl-token-bar-fill', style: { width: pct + '%' } })),
+                    item.preview ? h('pre', { className: 'csl-detail-pre' }, item.preview) : null)));
+            })) : h('p', { className: 'csl-set-muted', style: { padding: '8px 0' } }, '正在计算上下文注入预览…'))),
+
+        h('section', { className: 'csl-set-group' },
+          h('div', { className: 'csl-set-group-head' },
+            h('div', null,
+              h('h3', { className: 'csl-set-group-title' }, '配置文件与诊断信息'),
+              h('p', { className: 'csl-set-group-desc' }, '旧版配置已自动迁移，保存局部设置不会丢失其它选项。'))),
+          h('div', { className: 'csl-set-group-body' },
+            h(SettingRow, {
+              label: '设置文件路径',
+              desc: meta.settingsFile || '~/.dsh-course-studio/settings.json',
+              control: h('span', { className: 'csl-badge' }, 'Schema v' + (values.version || 2)),
+            }),
+            h(SettingRow, {
+              label: '恢复所有学习模式设置',
+              desc: '将人设、风格、技能开关、记忆隔离、OCR 与检索参数全部重置为默认配置（不影响已导入课件和错题记录）。',
+              control: h('button', { type: 'button', className: 'csl-btn csl-btn-danger csl-btn-sm', onClick: resetAll }, '恢复默认设置'),
+            }))));
+    };
+
+    const panelContent = section === 'persona' ? renderPersonaSection()
+      : section === 'teaching' ? renderTeachingSection()
+      : section === 'skills' ? renderSkillsSection()
+      : section === 'memory' ? renderMemorySection()
+      : section === 'ocr' ? renderOcrSection()
+      : section === 'retrieval' ? renderRetrievalSection()
+      : renderAdvancedSection();
+
+    const hints = save.hints;
+    const hintParts = [];
+    if (hints) {
+      if (hints.immediate && hints.immediate.length) hintParts.push('立即生效：' + hints.immediate.join('、'));
+      if (hints.nextTurn && hints.nextTurn.length) hintParts.push('下一轮对话生效：' + hints.nextTurn.join('、'));
+      if (hints.newSession && hints.newSession.length) hintParts.push('新建会话生效：' + hints.newSession.join('、'));
+    }
+
+    return h('div', { className: 'csl-set', 'data-settings-root': 'v3.24' },
       h('style', null, CSS_SETTINGS),
-      h('h2', { className: 'csl-set-title' }, '学习模式'),
-      h('p', { className: 'csl-set-lead' }, '这里改导师的讲授习惯与检索默认值，保存后下一轮对话生效。讲义里的红蓝术语标记由导师按下面的规则写。'),
-      h('label', { className: 'csl-set-row csl-set-col' },
-        h('span', null, '导师提示词补充'),
-        h('textarea', { rows: 7, value: values.coachAppend || '', placeholder: '例如：多用对比表；先给反例再给定义；公式后面跟一个手算例子。', onChange: (event) => patch('coachAppend', event.target.value) }),
-        h('small', null, '追加在导师系统提示词末尾，留空表示不追加。')),
-      h('label', { className: 'csl-set-row' },
-        h('input', { type: 'checkbox', checked: !!values.highlightKeys, onChange: (event) => patch('highlightKeys', event.target.checked) }),
-        h('span', null, '讲义用红蓝标记关键术语'),
-        h('small', null, '<red>关键术语</red> / <blue>定义</blue>，每小节 1–3 处，只标词语。')),
-      h('label', { className: 'csl-set-row' },
-        h('input', { type: 'checkbox', checked: !!values.pointSubtitle, onChange: (event) => patch('pointSubtitle', event.target.checked) }),
-        h('span', null, '小节显示「追问句」副标题'),
-        h('small', null, '主标题写概念全称，副标题写读者会追问的一句话。')),
-      h('label', { className: 'csl-set-row' },
-        h('input', { type: 'checkbox', checked: !!values.skills, onChange: (event) => patch('skills', event.target.checked) }),
-        h('span', null, '加载本机其它技能'),
-        h('small', null, '默认关闭：学习模式只带讲义规范技能。打开后，~/.dsh/skills 与 ~/.agents/skills 里的技能会出现在技能目录，保存即刻生效。')),
-      h('fieldset', { className: 'csl-set-rows' },
-        h('legend', null, '上下文注入'),
-        h('p', { className: 'csl-set-lead' }, '默认只保留技能目录。长期记忆、PTC 说明这类其它插件的动态注入对学习模式没有帮助，还会把别处的记忆带进讲解；需要时在这里单独打开。'),
-        h('label', { className: 'csl-set-row' },
-          h('input', { type: 'checkbox', checked: !!(values.injections && values.injections['skill-catalog']), onChange: (event) => patch('injections', Object.assign({}, values.injections, { 'skill-catalog': event.target.checked })) }),
-          h('span', null, '技能目录'),
-          h('small', null, '告诉导师当前有哪些技能可用；关掉后仍可在提示词里直接点名技能。')),
-        h('label', { className: 'csl-set-row' },
-          h('input', { type: 'checkbox', checked: !!(values.injections && values.injections['memos-local-memory']), onChange: (event) => patch('injections', Object.assign({}, values.injections, { 'memos-local-memory': event.target.checked })) }),
-          h('span', null, '长期记忆插件注入'),
-          h('small', null, '把其它会话的记忆带进学习上下文；默认关闭，避免无关旧事干扰讲解。')),
-        h('label', { className: 'csl-set-row' },
-          h('input', { type: 'checkbox', checked: !!(values.injections && values.injections['ptc-mode']), onChange: (event) => patch('injections', Object.assign({}, values.injections, { 'ptc-mode': event.target.checked })) }),
-          h('span', null, 'PTC 代码执行说明'),
-          h('small', null, '学习模式的工具白名单里没有代码执行，这段说明用不上；默认关闭。'))),
-      h('div', { className: 'csl-set-grid' },
-        h('label', { className: 'csl-set-row csl-set-col' }, h('span', null, '默认检索条数'), h('input', { type: 'number', min: 1, max: 6, value: values.searchLimit, onChange: (event) => patch('searchLimit', Number(event.target.value)) })),
-        h('label', { className: 'csl-set-row csl-set-col' }, h('span', null, '片段估算上限（token）'), h('input', { type: 'number', min: 0, max: 4096, step: 32, value: values.budget, onChange: (event) => patch('budget', Number(event.target.value)) }), h('small', null, '0 表示按查询长度自动：短词 370、长提问 900。')),
-        h('label', { className: 'csl-set-row csl-set-col' }, h('span', null, '导入课件默认 OCR'), h('select', { value: values.ocr || 'auto', onChange: (event) => patch('ocr', event.target.value) },
-          h('option', { value: 'auto' }, '自动（仅少字页）'),
-          h('option', { value: 'all' }, '全部页'),
-          h('option', { value: 'off' }, '关闭'))),
-        h('label', { className: 'csl-set-row csl-set-col' }, h('span', null, '默认严格过滤弱证据'), h('input', { type: 'checkbox', checked: !!values.strict, onChange: (event) => patch('strict', event.target.checked) }))),
-      h('div', { className: 'csl-set-actions' },
-        h('button', { type: 'button', className: 'csl-set-save', disabled: save.state === 'saving', onClick: commit }, save.state === 'saving' ? '保存中…' : '保存'),
-        save.message ? h('span', { className: save.state === 'error' ? 'csl-set-error' : 'csl-set-ok' }, save.message) : null,
-        props && typeof props.close === 'function' ? h('button', { type: 'button', className: 'csl-set-close', onClick: () => props.close() }, '完成') : null));
+      h('header', { className: 'csl-set-header' },
+        h('div', null,
+          h('h2', { className: 'csl-set-title' }, '学习模式设置'),
+          h('p', { className: 'csl-set-lead' }, '按分区管理导师人设、讲义偏好、技能挂载、记忆隔离与本机 OCR 引擎。')),
+        h('span', { className: 'csl-set-ver' }, 'Course Studio v3.24.0')),
+      h('div', { className: 'csl-set-shell' },
+        h('nav', { className: 'csl-set-nav', role: 'tablist', 'aria-label': '学习模式设置分区' }, SETTINGS_SECTIONS.map((sec) => {
+          const badge = sec.id === 'skills' ? String(enabledSkills.length)
+            : sec.id === 'persona' && learnedPrefs.length ? String(learnedPrefs.length)
+            : null;
+          return h('button', {
+            key: sec.id,
+            type: 'button',
+            role: 'tab',
+            'aria-selected': section === sec.id ? 'true' : 'false',
+            'data-settings-tab': sec.id,
+            className: 'csl-set-nav-btn' + (section === sec.id ? ' is-active' : ''),
+            onClick: () => setSection(sec.id),
+          }, h('span', null, sec.label), badge ? h('span', { className: 'csl-set-nav-badge' }, badge) : null);
+        })),
+        panelContent),
+      save.message ? h('div', { className: 'csl-set-banner ' + (save.state === 'error' ? 'is-err' : save.state === 'saved' ? 'is-ok' : ''), role: 'status' },
+        h('strong', null, save.message),
+        hintParts.length ? h('div', { style: { marginTop: '4px' } }, hintParts.join(' ｜ ')) : null) : null,
+      h('footer', { className: 'csl-set-footer' },
+        h('div', { className: 'csl-set-footer-left' },
+          h('button', { type: 'button', className: 'csl-btn', onClick: resetAll }, '恢复默认设置'),
+          isDirty ? h('span', { className: 'csl-badge csl-badge-warn' }, '有未保存的修改') : null),
+        h('div', { className: 'csl-set-footer-right' },
+          h('button', { type: 'button', className: 'csl-btn', disabled: !isDirty || save.state === 'saving', onClick: discardChanges }, '取消修改'),
+          h('button', { type: 'button', className: 'csl-btn csl-btn-primary', disabled: save.state === 'saving', onClick: commit }, save.state === 'saving' ? '保存中…' : '保存设置'),
+          props && typeof props.close === 'function' ? h('button', { type: 'button', className: 'csl-btn', onClick: () => props.close() }, '完成') : null)));
   }
 
   return {
     name: 'dsh-course-studio-rich-chat',
     inject: ['slots'],
     // Exposed for focused renderer tests; not a DSH slot or global API.
-    testApi: { samplePolyline, quizDraft, LessonCard, LessonSettingsPage, normalizeLesson, parseLesson, normalizeFigure, figureSrc, renderRich, renderSymbol, renderKatexHtml, MathView, MathBlock, cleanMathSource, normalizeMathSource, auditMathStyle, normalizeVisual, timelineActiveRows, layoutTimelineMarkers, sharedTimelineMarkers, TimelineMarkerRail, VisualBlock, TimelineVisual, FlowVisual, CompareVisual, LanesVisual, LabVisual, labScene, labApply, compilePlotExpr },
+    testApi: {
+      samplePolyline, quizDraft, Quiz, LessonCard, LessonFence, LessonSettingsPage,
+      normalizeLesson, normalizeChallenge, extractLegacyGivens, ChallengeBlock,
+      parseLesson, normalizeFigure, figureSrc, renderRich, renderSymbol, renderKatexHtml,
+      MathView, MathBlock, cleanMathSource, normalizeMathSource, auditMathStyle,
+      normalizeVisual, timelineActiveRows, layoutTimelineMarkers, sharedTimelineMarkers,
+      TimelineMarkerRail, formatTimelineClock, shortTimelineLabel, VisualBlock, TimelineVisual,
+      FlowVisual, CompareVisual, LanesVisual, LabVisual, labScene, labApply, compilePlotExpr,
+      createHostBridge,
+    },
     apply(ctx) {
+      activeHostBridge = createHostBridge(ctx);
       ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
         name: 'conversation.chat.markdown.fence',
         key: 'enhance-lesson',
