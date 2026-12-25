@@ -27,14 +27,14 @@ add(
   /参数函数|函数图像|函数图象|函数曲线|分段函数/i,
   [...abc, ['横轴半宽', 1, 20, 6, 0.5], ['纵轴半高', 1, 30, 5, 0.5]],
   ({ graph, text, t, f, expr, dot }, [a, b, c, r, h]) => {
-    const { curve, X, Y } = graph(-r, r, -h, h),
+    const { curve, X, Y, active } = graph(-r, r, -h, h),
       x = r * (2 * t - 1);
     return (
       (expr.length ? expr : ['a sin(bx+c)'])
         .map((s, i) => {
           const fn = expr.length ? (x) => f(i, x) : (x) => a * sin(b * x + c);
           curve(fn, i);
-          if (abs(fn(x)) <= h) dot(X(x), Y(fn(x)), 5, i);
+          if (abs(fn(x)) <= h) active(X(x), Y(fn(x)), 5, i);
           return s + ' = ' + fmt(fn(x));
         })
         .join('  ·  ') +
@@ -77,7 +77,7 @@ add(
     ['椭圆 1 / 双曲线 −1', -1, 1, 1, 2],
   ],
   ({ graph, box, expr, f, t, dot }, [a, b, k]) => {
-    const { X, Y } = graph(-6, 6, -6, 6, [165, 26, 310, 310]);
+    const { X, Y, active } = graph(-6, 6, -6, 6, [165, 26, 310, 310]);
     const F = expr.length ? (x, y) => f(0, x, y) : (x, y) => (x * x) / a / a + (k * y * y) / b / b - 1;
     for (let i = 0; i < 160; i++)
       for (let j = 0; j < 160; j++) {
@@ -86,7 +86,7 @@ add(
           z = F(x, y);
         if (z * F(x + 0.075, y) <= 0 || z * F(x, y + 0.075) <= 0) box(X(x), Y(y), 2.4, 2.4, 0);
       }
-    if (!expr.length && k === 1) dot(X(a * cos(tau * t)), Y(b * sin(tau * t)), 5, 1);
+    if (!expr.length && k === 1) active(X(a * cos(tau * t)), Y(b * sin(tau * t)), 5, 1);
     return (expr[0] || 'x²/a² + (' + k + ') y²/b² − 1') + ' = 0 · 网格近似';
   },
 );
@@ -104,29 +104,38 @@ add(
   '三维曲面',
   /曲面|二元函数|多重积分|二重积分|三重积分|偏导数/,
   [...abc, ['截面 y', -3, 3, 0, 0.1]],
-  ({ path, rot, f, expr, arrow, t }, [a, b, c, y]) => {
+  ({ path, rot, f, expr, arrow, t, badge }, [a, b, c, y]) => {
     const P = project(rot, 33),
       F = expr.length ? (x, y) => f(0, x, y) : (x, y) => a * sin(b * x) * cos(y) + c;
-    for (const axis of [
-      [4, 0, 0],
-      [0, 4, 0],
-      [0, 0, 4],
-    ])
-      arrow(...P(0, 0, 0).slice(0, 2), ...P(...axis).slice(0, 2));
+    const points = Array.from({ length: 31 }, (_, i) =>
+      Array.from({ length: 31 }, (_, j) => {
+        const x = i / 5 - 3,
+          y = j / 5 - 3,
+          z = F(x, y);
+        return [...P(x, y, z), z];
+      }),
+    );
     let sum = 0;
-    for (let i = 0; i <= 30; i++) {
-      const x = i / 5 - 3;
-      for (const flip of [0, 1])
-        path(
-          Array.from({ length: 61 }, (_, j) => {
-            const u = flip ? x : j / 10 - 3,
-              v = flip ? j / 10 - 3 : x;
-            return P(u, v, F(u, v));
-          }),
-          flip ? 0 : 2,
-          1,
-        );
-      if (i < 30) for (let j = 0; j < 30; j++) sum += F(x + 0.1, j / 5 - 2.9) * 0.04;
+    const faces = [];
+    for (let i = 0; i < 30; i++)
+      for (let j = 0; j < 30; j++) {
+        sum += F(i / 5 - 2.9, j / 5 - 2.9) * 0.04;
+        const face = [points[i][j], points[i + 1][j], points[i + 1][j + 1], points[i][j + 1]];
+        const mean = (k) => face.reduce((s, p) => s + p[k] / 4, 0);
+        if (Number.isFinite(mean(2))) faces.push({ face, depth: mean(2), z: mean(3) });
+      }
+    for (const { face, z } of faces.sort((a, b) => a.depth - b.depth)) {
+      path(face, 'hsla(' + (201 - 43 * Math.tanh(z)) + ',58%,' + (50 + 9 * Math.tanh(z)) + '%,.94)', 1, true);
+      path([...face, face[0]], '#10385768', 0.85);
+    }
+    for (const [j, axis] of [
+      [5, 0, 0],
+      [0, 5, 0],
+      [0, 0, 4.6],
+    ].entries()) {
+      const [x, y] = P(...axis);
+      arrow(320, 180, x, y, null, 1.6);
+      badge('xyz'[j], x + (x - 320) * 0.11, y + (y - 180) * 0.11);
     }
     path(
       Array.from({ length: 81 }, (_, i) => P(i * 0.075 - 3, y, F(i * 0.075 - 3, y))),
@@ -149,11 +158,11 @@ add(
       h1 = h * (1 - t),
       d = (F(a + 0.00001) - F(a - 0.00001)) / 0.00002,
       k = h1 ? (F(a + h1) - F(a)) / h1 : d;
-    const { curve, X, Y } = graph(-4, 4, -4, 16);
+    const { curve, X, Y, active } = graph(-4, 4, -4, 16);
     curve(F);
     curve((x) => F(a) + d * (x - a), 2);
     curve((x) => F(a) + k * (x - a), 1);
-    for (const x of [a, a + h1]) dot(X(x), Y(F(x)), 5, 1);
+    for (const x of [a, a + h1]) active(X(x), Y(F(x)), 5, 1);
     return (
       'h = ' + fmt(h1) + ' · 橙色斜率 ' + fmt(k) + ' · 紫色中心差分 ' + fmt(d) + '（仅在可导处近似导数）'
     );
@@ -177,7 +186,7 @@ add(
       s += (z * b) / n;
       box(X((i * b) / n), base, 562 / n - 1, clamp(Y(z), 30, 315) - base, z > 0 ? '#119f9766' : '#dd577766');
     }
-    curve(F);
+    curve(F, 0, 0, b, true);
     return n + ' 个中点矩形 · 带符号面积 ≈ ' + fmt(s);
   },
 );

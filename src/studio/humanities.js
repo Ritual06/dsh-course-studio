@@ -21,28 +21,32 @@ import {
 } from './core.js';
 
 import coast from './coast.js';
+// Unwrap before filling: closing an open subpath alone would restore the seam.
+export function unwrap(points) {
+  let shift = 0;
+  return points.map(([x, y], i) => {
+    if (i) {
+      const delta = x - points[i - 1][0];
+      if (abs(delta) > 180) shift -= 360 * Math.sign(delta);
+    }
+    return [x + shift, y];
+  });
+}
+const land = coast.map((ring) => {
+  const p = unwrap(ring),
+    first = p[0],
+    last = p.at(-1);
+  if (abs(last[0] - first[0]) > 180) p.push([last[0], -90], [first[0], -90]);
+  return p;
+});
 import { project } from './math.js';
 add(
   'read',
   '原文精读与句法标注',
   /文言文|诗词|平仄|韵脚|意象|修辞|逐句|长难句|语法分析|从句|句子成分|词根|词缀|精读|论据|材料分析/,
   [],
-  ({ rows, box, text, sel }) => {
-    if (!rows.length) return '请提供 rows，每项为 [原文片段, 成分或批注类别, 解释或译文, 可选音标或平仄]。';
-    const start = floor(sel / 6) * 6,
-      types = [...new Set(rows.map((r) => r[1]))];
-    rows.slice(start, start + 6).forEach(([s, k, , tone], i) => {
-      const y = 14 + 56 * i,
-        j = types.indexOf(k) % 6;
-      box(13, y, 612, 50, colors[j] + (i + start === sel ? '44' : '12'));
-      box(13, y, 5, 50, j);
-      text(s, 29, y + 29, null, 18, 'left', 375);
-      text(k || '', 610, y + 20, j, 14, 'right', 190);
-      text(tone || '', 610, y + 41, null, 13, 'right', 190);
-    });
-    return rows[sel].filter(Boolean).join(' · ');
-  },
-  '点选下方片段，查看对应解释、译文或语法。',
+  ({ rows, sel }) => rows[sel]?.join(' · ') || '请提供原文片段、成分类别与解释。',
+  '点选句中片段，查看对应解释、译文或语法。',
 );
 add(
   'listen',
@@ -125,16 +129,32 @@ add(
     ['放大倍数', 1, 24, 1, 0.5],
     ['点 1 / 路线 2 / 区域 3', 1, 3, 1],
   ],
-  ({ rows, sel, path, arrow, dot, text, t, line }, [a, b, k, mode]) => {
+  ({ rows, sel, path, arrow, dot, text, t, line, box, linear, badge, c, cache = {} }, [a, b, k, mode]) => {
     const P = (x, y) => [320 + (x - a) * 1.7 * k, 180 - (y - b) * 1.7 * k];
-    for (const p of coast)
-      path(
-        p.map(([x, y]) => P(x, y)),
-        '#60a39a60',
-        1,
-        true,
-      );
-    for (let i = -180; i <= 180; i += 30) line(...P(i, -90), ...P(i, 90), '#8295aa25');
+    box(0, 0, 640, 360, linear(0, 0, 0, 360, '#2876ae22', '#43bece0d'));
+    const earth = linear(0, 40, 0, 335, '#65ae9e88', '#6abba069', '#a5b69488');
+    c.save();
+    c.beginPath();
+    c.rect(...P(-180, 90), 612 * k, 306 * k);
+    c.clip();
+    cache.land ??= land.flatMap((p) => {
+      const shift = p.some(([x]) => x > 180) ? -360 : p.some(([x]) => x < -180) ? 360 : 0;
+      return (shift ? [0, shift] : [0]).map((d) => p.map(([x, y]) => P(x + d, y)));
+    });
+    for (const pts of cache.land) {
+      path(pts, earth, 1, true);
+      path(pts, '#5eaa9b99', 0.75);
+    }
+    c.restore();
+    for (let i = -180; i <= 180; i += 30) {
+      const [x, y] = P(i, i);
+      line(x, 27, x, 333, '#7897b338', 1);
+      if (!(i % 60) && x > 14 && x < 626) text(i + '°', x, 350, null, 11);
+      if (abs(i) <= 60 && y > 24 && y < 330) {
+        line(14, y, 626, y, '#7897b338', 1);
+        text(i + '°', 24, y - 4, null, 11);
+      }
+    }
     const valid = rows.filter((r) => abs(+r[1]) <= 180 && abs(+r[2]) <= 90),
       years = valid
         .map((r) => +r[3])
@@ -143,12 +163,53 @@ add(
     const year = years.length ? years[floor(t * (years.length - 1))] : null,
       points = valid.filter((r) => !Number.isFinite(+r[3]) || (mode === 3 ? +r[3] === year : +r[3] <= year));
     const coords = points.map((r) => P(+r[1], +r[2]));
-    if (mode === 3 && coords.length > 2) path(coords, '#da8a4477', 2, true);
+    if (mode === 3 && coords.length > 2) {
+      const polygon = unwrap(points.map((r) => [+r[1], +r[2]]));
+      c.save();
+      c.beginPath();
+      c.rect(...P(-180, 90), 612 * k, 306 * k);
+      c.clip();
+      for (const d of [-360, 0, 360])
+        path(
+          polygon.map(([x, y]) => P(x + d, y)),
+          '#da8a4477',
+          2,
+          true,
+        );
+      c.restore();
+    }
+    const labels = [];
     points.forEach((r, i) => {
       const [x, y] = coords[i];
-      if (mode === 2 && i) arrow(...coords[i - 1], x, y, 2);
+      if (mode === 2 && i) {
+        const [u, v] = coords[i - 1],
+          dx = x - u;
+        const route = (a, b) => arrow(a, v, b, y, linear(a, v, b, y, '#21afa8', '#e6804f'), 3);
+        if (abs(dx) > 306 * k) {
+          const shift = Math.sign(dx) * 612 * k;
+          route(u, x - shift);
+          route(u + shift, x);
+        } else route(u, x);
+      }
       dot(x, y, r === rows[sel] ? 6 : 3, 1);
-      text(r[0], x, y - 10, null, 13, 'center', 115);
+      if (x >= 0 && x <= 640 && y >= 0 && y <= 360) {
+        const X = clamp(x, 63, 577),
+          Y = [-22, 22, -50, 50, -78, 78]
+            .map((d) => y + d)
+            .find(
+              (v) =>
+                v >= 14 &&
+                v < 346 &&
+                !labels.some(
+                  ([u, w]) => abs(X - u) < min(128, 20 + 13 * String(r[0]).length) && abs(v - w) < 25,
+                ),
+            );
+        if (Y != null) {
+          labels.push([X, Y]);
+          if (abs(Y - y) > 24 || X !== x) line(x, y, X, Y, 1, 1);
+          badge(r[0], X, Y, null, 13, 110);
+        }
+      }
     });
     return (
       'Natural Earth 等距圆柱投影 · 仅示海岸线' +
@@ -364,11 +425,21 @@ add(
   '细胞结构与生理过程',
   /细胞结构|细胞膜|细胞器|细胞呼吸|生物学|细胞核|细胞质/,
   [['细胞膜 / 细胞核 / 线粒体 / 物质转运', 1, 4, 1]],
-  ({ dot, arrow, text, path, t }, [k]) => {
-    dot(300, 180, 208, '#119f9722', false, 139);
+  ({ dot, arrow, text, path, t, linear, sphere, badge }, [k]) => {
+    dot(300, 180, 215, '#3bc6ad29', false, 146);
+    dot(300, 180, 208, linear(100, 80, 500, 280, '#55d1be4d', '#35b6c81f'), false, 139);
+    for (let j = 0; j < 65; j++)
+      dot(300 + 177 * cos(j * 43) * sin(j), 180 + 113 * sin(j * 43) * sin(j), 2, '#479aba72');
+    for (let j = 0; j < 5; j++)
+      path(
+        Array.from({ length: 30 }, (_, i) => [303 + j * 7 + 13 * sin(i * 0.12), 117 + i * 3]),
+        '#927adc83',
+        3,
+      );
+
     dot(300, 180, 208, k === 1 ? 1 : 0, true, 139);
-    dot(245, 160, 62, k === 2 ? 1 : 2);
-    dot(258, 168, 17, 3);
+    sphere(245, 160, 62, k === 2 ? 1 : 2);
+    sphere(258, 168, 17, 3);
     for (const [x, y] of [
       [385, 121],
       [347, 250],
@@ -380,6 +451,21 @@ add(
         'white',
         2,
       );
+    }
+    for (const [label, x, y, u, v] of [
+      ['细胞膜', 151, 83, 83, 48],
+      ['细胞核', 209, 146, 70, 142],
+      ['线粒体', 410, 112, 541, 82],
+    ]) {
+      path(
+        [
+          [x, y],
+          [u, v],
+        ],
+        '#83a6be',
+        1.4,
+      );
+      badge(label, u, v);
     }
     if (k === 4) {
       arrow(585, 180, 395, 180, 1);
@@ -398,27 +484,89 @@ add(
   '循环系统与解剖分层',
   /解剖|医学|循环系统|心脏|血液循环|生理过程/,
   [['轮廓 / 器官 / 循环', 1, 3, 3]],
-  ({ dot, path, t, text, rows, sel }, [k]) => {
-    dot(320, 42, 30, '#8497a866');
-    path(
-      [
-        [210, 324],
-        [185, 115],
-        [290, 82],
-        [350, 82],
-        [455, 115],
-        [430, 324],
-      ],
-      '#8497a833',
-      1,
-      true,
+  ({ dot, path, t, rows, sel, c, linear, badge }, [k]) => {
+    function organ(d, fill, edge) {
+      c.beginPath();
+      d();
+      c.closePath();
+      c.fillStyle = fill;
+      c.fill();
+      c.strokeStyle = edge;
+      c.lineWidth = 1.6;
+      c.stroke();
+    }
+    dot(320, 43, 29, '#8bb1c54a', false, 35);
+    organ(
+      () => {
+        c.moveTo(297, 66);
+        c.bezierCurveTo(306, 105, 179, 64, 199, 160);
+        c.quadraticCurveTo(207, 222, 220, 320);
+        c.lineTo(420, 320);
+        c.bezierCurveTo(447, 119, 483, 112, 364, 89);
+        c.quadraticCurveTo(338, 84, 343, 66);
+      },
+      linear(200, 90, 430, 300, '#86b6c644', '#8799b41c'),
+      '#86a6b466',
     );
     if (k > 1) {
-      for (const x of [259, 381]) dot(x, 146, 43, '#de758788', false, 51);
-      dot(320, 206, 25, 3);
-      text('肺', 259, 145);
-      text('肺', 381, 145);
-      text('心', 320, 211, 'white');
+      for (const side of [-1, 1]) {
+        c.save();
+        c.translate(320, 0);
+        c.scale(side, 1);
+        organ(
+          () => {
+            c.moveTo(16, 146);
+            c.bezierCurveTo(42, 57, 91, 129, 87, 191);
+            c.bezierCurveTo(78, 227, 4, 201, 16, 146);
+          },
+          linear(10, 127, 87, 205, '#f6a294ba', '#d6577666'),
+          '#cb6876',
+        );
+        path(
+          [
+            [0, 85],
+            [0, 130],
+            [39, 153],
+            [52, 180],
+          ],
+          '#94b8c9',
+          5,
+        );
+        path(
+          [
+            [39, 153],
+            [64, 145],
+          ],
+          '#94b8c9',
+          3,
+        );
+        c.restore();
+      }
+      organ(
+        () => {
+          c.moveTo(320, 185);
+          c.bezierCurveTo(278, 151, 279, 221, 330, 238);
+          c.bezierCurveTo(372, 188, 342, 158, 320, 185);
+        },
+        linear(290, 170, 345, 239, '#ee9391', '#b42e53'),
+        '#e87276',
+      );
+      path(
+        [
+          [248, 152],
+          [143, 131],
+        ],
+        '#90a5bb',
+      );
+      badge('肺', 129, 131);
+      path(
+        [
+          [343, 214],
+          [477, 240],
+        ],
+        '#90a5bb',
+      );
+      badge('心脏', 497, 240);
     }
     if (k === 3)
       for (const i of [-1, 1]) {

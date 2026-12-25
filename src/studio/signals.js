@@ -48,7 +48,7 @@ add(
       dot(h.X(x), h.Y(G(x)), 3, 1);
       if (x <= t) j = i;
     }
-    dot(h.X(j / n), h.Y(G(j / n)), 6, 3);
+    h.active(h.X(j / n), h.Y(G(j / n)), 6, 3);
     return (
       'x(k(t−d)) · 样值 ' +
       fmt(G(j / n)) +
@@ -84,21 +84,18 @@ add(
     const H = (x) => (expr.length ? convolution(F, G, x) : max(0, min(a, x) - max(0, x - b)));
     const fs = [F, (x) => G(z - x), (x) => F(x) * G(z - x), H];
     fs.forEach((fn, i) => {
-      const { curve, X, Y, base } = graph(
+      const { curve, X, Y, base, active } = graph(
         -2,
         6,
         expr.length ? -2 : 0,
         i === 3 ? 3.2 : 1.2,
-        [50, 23 + i * 88, 552, 49],
+        [54, 24 + i * 89, 555, 45],
         '',
         ['x(τ)', 'h(t−τ)', '乘积', 'y(t)'][i],
       );
-      if (i === 2) curve(fn, 1, -2, 6, true);
-      curve(fn, i, -2, i === 3 ? z : 6, false, 150);
-      if (i === 3) {
-        line(X(z), base, X(z), Y(H(z)), 3);
-        dot(X(z), Y(H(z)), 4, 3);
-      }
+      const jumps = expr.length ? [] : [[0, a], [z - b, z], [0, a, z - b, z], []][i];
+      curve(fn, i === 2 ? 1 : i, -2, i === 3 ? z : 6, i === 2, expr.length ? 250 : 800, jumps);
+      if (i === 3) active(X(z), Y(H(z)), 4, 3);
     });
     return (
       't = ' +
@@ -120,7 +117,7 @@ add(
   ({ graph, t }, [n, k]) => {
     n += floor(20 * t);
     const g = graph(-pi, pi, -1.5, 1.5);
-    g.curve((x) => (k === 1 ? Math.sign(sin(x)) : x / pi), 1);
+    g.curve((x) => (k === 1 ? Math.sign(sin(x)) : x / pi), 1, -pi, pi, false, 901, k === 1 ? [0] : []);
     g.curve((x) => {
       let s = 0;
       for (let i = 1; i <= n; i++) {
@@ -194,7 +191,7 @@ add(
         i ? '相位 °' : '增益 dB',
       );
       g.curve(fn, i);
-      dot(g.X(4 * t), g.Y(fn(4 * t)), 5, 2);
+      g.active(g.X(4 * t), g.Y(fn(4 * t)), 5, 2);
     });
     return (
       '相同一阶节级联 · 每节截止 ' +
@@ -272,7 +269,7 @@ add(
     }
     const F = (x) => stepResponse(x, sqrt(K), a / (2 * sqrt(K)));
     h.curve(F);
-    dot(h.X(12 * t), h.Y(F(12 * t)), 5, 1);
+    h.active(h.X(12 * t), h.Y(F(12 * t)), 5, 1);
     return '单位负反馈 · 开环 K/[s(s+a)] · y = ' + fmt(F(12 * t));
   },
 );
@@ -305,7 +302,7 @@ add(
     C /= 1e6;
     L /= 1000;
     path([
-      [40, 110],
+      [40, 91],
       [40, 50],
       [110, 50],
     ]);
@@ -322,10 +319,12 @@ add(
     resistor(d, 110, 50, 155, 'R');
     line(265, 50, 275, 50);
     if (k !== 1) {
-      path(
-        Array.from({ length: 91 }, (_, i) => [275 + i * 1.5, 50 - 18 * abs(sin((i * pi) / 18))]),
-        2,
-      );
+      d.c.beginPath();
+      d.c.moveTo(275, 50);
+      for (let j = 0; j < 5; j++) d.c.arc(288.5 + 27 * j, 50, 13.5, pi, 2 * pi);
+      d.c.strokeStyle = d.col(2);
+      d.c.lineWidth = 2.5;
+      d.c.stroke();
       text('L', 345, 23, 2);
     } else line(275, 50, 410, 50);
     if (k !== 2) {
@@ -343,9 +342,9 @@ add(
       I = k === 2 ? (v * V) / R : (C * V * (F(t + 1e-6) - v)) / (T * 1e-6);
     const g = graph(0, T * 1000, 0, V * 2, [50, 202, 555, 110], 'ms', k === 2 ? '电阻电压 V' : '电容电压 V');
     g.curve((x) => V * F(x / (T * 1000)));
-    dot(g.X(T * t * 1000), g.Y(V * v), 5, 1);
+    g.active(g.X(T * t * 1000), g.Y(V * v), 5, 1);
     if (abs(I) > 1e-12) arrow(250, 103, 250 + Math.sign(I) * 100, 103, 3);
-    text('i = ' + fmt(I) + ' A', 440, 109, 3);
+    d.badge('i = ' + fmt(I) + ' A', 440, 103, 3);
     return (
       '零初始串联阶跃 · t = ' +
       fmt(t * T * 1000) +
@@ -391,7 +390,9 @@ add(
       [65, 200],
     ]);
     dot(65, 170, 30, 1, true);
-    text(fmt(k ? U : V) + 'V', 65, 175, 1, 14);
+    text('+', 65, 164);
+    text('−', 65, 187);
+    d.badge(fmt(k ? U : V) + ' V', 141, 170, 1);
     for (const [x, label] of k
       ? [[540, 'RL']]
       : [
@@ -416,6 +417,7 @@ add(
     dot(320, 80);
     text(fmt(u) + ' V', 365, 56);
     arrow(410, 112, 490, 112, 3);
+    d.badge(fmt(i) + ' A', 450, 139, 3);
     return (
       'Uth = ' +
       fmt(U) +
@@ -486,7 +488,7 @@ add(
             : clamp(x * (1 + a), -12, 12),
       x = k === 3 ? 2 * t - 1 : r * t;
     g.curve(F);
-    dot(g.X(x), g.Y(F(x)), 5, 1);
+    g.active(g.X(x), g.Y(F(x)), 5, 1);
     return '简化静态模型 · ' + fmt(x) + ' V → ' + fmt(F(x)) + (k === 3 ? ' V' : ' mA');
   },
 );
@@ -499,15 +501,36 @@ add(
     ['A', 0, 1, 1],
     ['B', 0, 1, 0],
   ],
-  ({ box, text, line, dot }, [k, a, b]) => {
+  ({ c, col, box, text, line, dot }, [k, a, b]) => {
     const f = (x, y) => [x & y, x | y, x ^ y, 1 - (x & y)][k - 1];
-    box(130, 125, 100, 100, 0, true);
-    text(['AND', 'OR', 'XOR', 'NAND'][k - 1], 180, 185);
-    line(230, 175, 310, 175);
+    const curved = k === 2 || k === 3;
+    c.beginPath();
+    c.moveTo(130, 125);
+    if (curved) {
+      c.quadraticCurveTo(205, 121, 245, 175);
+      c.quadraticCurveTo(205, 229, 130, 225);
+      c.quadraticCurveTo(165, 175, 130, 125);
+    } else {
+      c.lineTo(190, 125);
+      c.arc(190, 175, 50, -pi / 2, pi / 2);
+      c.lineTo(130, 225);
+    }
+    c.closePath();
+    c.fillStyle = col(0) + '1c';
+    c.fill();
+    if (k === 3) {
+      c.moveTo(118, 125);
+      c.quadraticCurveTo(153, 175, 118, 225);
+    }
+    c.strokeStyle = col(0);
+    c.lineWidth = 3;
+    c.stroke();
+    if (k === 4) dot(248, 175, 8, 0, true);
+    line(k === 4 ? 256 : curved ? 245 : 240, 175, 310, 175);
     dot(310, 175, 10, f(a, b) ? 0 : 3);
     for (const [i, v] of [a, b].entries()) {
       text(v, 42, 155 + i * 50);
-      line(55, 150 + i * 50, 130, 150 + i * 50, v ? 0 : 3);
+      line(55, 150 + i * 50, curved ? 143 : 130, 150 + i * 50, v ? 0 : 3);
     }
     text('A     B     Y', 466, 75);
     for (let i = 0; i < 4; i++)

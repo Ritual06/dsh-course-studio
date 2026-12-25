@@ -38,7 +38,7 @@ add(
       T = (w + sqrt(w * w + 2 * g * h)) / g,
       x = t * T * u,
       y = h + w * t * T - (g * (t * T) ** 2) / 2;
-    const { X, Y, curve } = graph(
+    const { X, Y, curve, active } = graph(
       0,
       max(1, u * T * 1.1),
       0,
@@ -48,7 +48,7 @@ add(
       '高度 m',
     );
     if (u > 0.0001) curve((x) => h + (w * x) / u - (g * (x / u) ** 2) / 2, 0, 0, u * T);
-    dot(X(x), Y(y), 7, 1);
+    active(X(x), Y(y), 7, 1);
     arrow(X(x), Y(y), X(x) + u, Y(y) - w + g * t * T, 2);
     arrow(X(x), Y(y), X(x), Y(y) + g * 2, 3);
     return (
@@ -71,29 +71,63 @@ add(
     ['质量 kg', 1, 10, 3],
     ['摩擦系数', 0, 1, 0.2, 0.01],
   ],
-  ({ c, line, box, arrow, t }, [a, m, k]) => {
+  ({ c, line, box, arrow, t, linear, path, dot, badge, col }, [a, m, k]) => {
     a *= deg;
     const N = m * 9.8 * cos(a),
       F = min(N * k, m * 9.8 * sin(a)),
       acc = 9.8 * sin(a) - F / m;
+    const L = min(259, 138 / max(0.001, sin(a))),
+      x0 = 320 - L * cos(a),
+      y0 = 190 + L * sin(a);
+    dot(320, y0, 290, '#0d23362b', false, 7);
+    const plane = [
+      [x0, y0],
+      [640 - x0, 380 - y0],
+      [640 - x0, y0],
+      [x0, y0],
+    ];
+    path(plane, linear(310, 70, 310, 330, '#78a7be80', '#78a7be19'), 1, true);
+    path(plane, '#84a6ba');
+    if (a) {
+      c.beginPath();
+      c.arc(x0, y0, 56, -a, 0);
+      c.strokeStyle = col(1);
+      c.stroke();
+      badge('θ', x0 + 78, y0 - 78 * tan(a / 2), 1);
+    }
+    const u = acc > 1e-5 ? 87 - 162 * t * t : 87,
+      x = 320 + u * cos(a) - 20 * sin(a),
+      y = 190 - u * sin(a) - 20 * cos(a);
     c.save();
-    c.translate(320, 180);
+    c.translate(x, y);
     c.rotate(-a);
-    line(-260, 21, 260, 21);
-    c.translate(acc > 0.00001 ? 100 - 200 * t * t : 100, 0);
-    box(-25, -20, 50, 40, 2);
-    arrow(0, 0, F * 1.6, 0, 1);
-    arrow(0, 0, 0, -N * 1.6, 0);
-    arrow(0, 0, -sin(a) * m * 15.68, cos(a) * m * 15.68, 3);
+    box(-30, -20, 60, 40, linear(-28, -20, 20, 23, '#efbf85', '#ab6935'));
+    box(-30, -20, 60, 40, '#86522d', true);
+    for (let j = 0; j < 3; j++) line(-24, 4 + j * 5, 25, j * 5, '#85481b55', 1);
     c.restore();
+    const g = 78 + 2 * m,
+      n = g * cos(a),
+      f = (F * g) / (9.8 * m);
+    arrow(x, y, x, y + g, 3, 3);
+    badge('G', x, y + g + 15, 3);
+    arrow(x, y, x - n * sin(a), y - n * cos(a), 0, 3);
+    badge('N', x - (n + 16) * sin(a), y - (n + 16) * cos(a), 0);
+    if (f) {
+      arrow(x, y, x + f * cos(a), y - f * sin(a), 1, 3);
+      badge('f', x + (f + 30) * cos(a), y - (f + 30) * sin(a), 1);
+    }
+    dot(x, y, 5, '#fdf6e9');
+    dot(x, y, 3, '#27313d');
     return (
-      '静、动摩擦系数取相同值。红 G，青 N = ' +
+      'G = ' +
+      fmt(m * 9.8) +
+      ' N · N = ' +
       fmt(N) +
-      ' N，橙摩擦 ' +
+      ' N · f = ' +
       fmt(F) +
       ' N · 加速度 ' +
       fmt(acc) +
-      ' m/s² · 位移按全程归一化'
+      ' m/s² · 静、动摩擦系数取相同值，位移按全程归一化'
     );
   },
 );
@@ -107,14 +141,25 @@ add(
     ['驱动角频率', 0, 8, 3, 0.1],
     ['阻尼系数', 0.2, 3, 1, 0.1],
   ],
-  ({ path, t, box, graph, dot }, [m, k, w, b]) => {
+  ({ path, t, box, graph, dot, line, dash, linear }, [m, k, w, b]) => {
     const A = (x) => 1 / Math.hypot(k - m * x * x, b * x),
       x = 320 + (120 * A(w) * cos(12 * w * t - atan2(b * w, k - m * w * w))) / (1 + A(w));
+    line(41, 22, 41, 124, 0, 4);
+    for (let i = 0; i < 9; i++) line(25, 35 + 11 * i, 41, 22 + 11 * i, 0, 1);
+    dash(343, 14, 343, 137, 2, 1.5);
     path(
-      Array.from({ length: 35 }, (_, i) => [40 + ((x - 40) * i) / 34, 78 + sin((pi * i) / 2) * 18]),
-      0,
+      Array.from({ length: 451 }, (_, i) => [
+        41 + ((x - 41) * i) / 450 + 6 * sin((i * tau) / 30),
+        57 + 15 * sin((i * tau) / 30 + pi / 2),
+      ]),
+      linear(0, 41, 0, 74, 0, '#a7cbd2', 0),
+      2.6,
     );
-    box(x, 55, 46, 46, 1);
+    line(41, 99, 131, 99);
+    box(131, 88, 60, 22, 2, true);
+    line(158, 90, 158, 108, 2, 4);
+    line(158, 99, x, 99, 2);
+    box(x, 38, 46, 79, linear(x, 38, x + 46, 117, 1, '#b67132'));
     const g = graph(
       0,
       8,
@@ -125,7 +170,7 @@ add(
       '稳态振幅',
     );
     g.curve(A);
-    dot(g.X(w), g.Y(A(w)), 5, 1);
+    g.active(g.X(w), g.Y(A(w)), 5, 1);
     return (
       '单位驱动力 · 固有角频率 ' + fmt(sqrt(k / m)) + ' rad/s · 振幅 ' + fmt(A(w)) + ' m（上图压缩显示）'
     );
@@ -233,9 +278,19 @@ add(
     ['n₁', 1, 2.5, 1, 0.01],
     ['n₂', 1, 2.5, 1.5, 0.01],
   ],
-  ({ box, line, arrow }, [a, n, m]) => {
+  ({ box, line, arrow, dash, badge, c, col }, [a, n, m]) => {
     box(0, 180, 640, 180, '#448fec22');
-    line(320, 10, 320, 350);
+    dash(320, 10, 320, 350);
+    badge('n₁ = ' + n, 81, 50);
+    badge('n₂ = ' + m, 81, 310);
+    function arc(angle, start, i) {
+      c.beginPath();
+      c.arc(320, 180, 48, start - angle, start);
+      c.strokeStyle = col(i);
+      c.lineWidth = 2;
+      c.stroke();
+    }
+    arc(a * deg, -pi / 2, 1);
     line(0, 180, 640, 180);
     const x = 155 * sin(a * deg),
       y = 155 * cos(a * deg),
@@ -243,6 +298,7 @@ add(
     arrow(320 - x, 180 - y, 320, 180, 1);
     arrow(320, 180, 320 + x, 180 - y, 2);
     if (q <= 1) arrow(320, 180, 320 + 155 * q, 180 + 155 * sqrt(1 - q * q), 0);
+    if (q <= 1) arc(Math.asin(q), pi / 2, 0);
     return q > 1 ? '全反射' : '折射角 ' + fmt(Math.asin(q) / deg) + '°';
   },
 );
@@ -254,19 +310,51 @@ add(
     ['焦距', -8, 8, 4, 0.5],
     ['物距', 1, 12, 9, 0.5],
   ],
-  ({ line, arrow, dot }, [f, u]) => {
+  ({ line, arrow, dot, dash, badge, c, col }, [f, u]) => {
     if (!f) return '焦距不能为零';
     const v = (f * u) / (u - f),
       s = 290 / max(12, Number.isFinite(v) ? abs(v) : 0);
     line(10, 180, 630, 180);
-    line(320, 20, 320, 340, 2, 5);
-    dot(320 + s * f, 180);
-    dot(320 - s * f, 180);
-    arrow(320 - u * s, 180, 320 - u * s, 135, 1);
-    line(320 - u * s, 135, 320, 135, 1);
-    line(320, 135, 620, 135 + (45 * 300) / (s * f), 0);
-    line(320 - u * s, 135, 620, 180 + (45 * 300) / (s * u), 0);
-    if (Number.isFinite(v)) arrow(320 + v * s, 180, 320 + v * s, 180 + (45 * v) / u, 3);
+    c.beginPath();
+    if (f > 0) {
+      c.moveTo(320, 17);
+      c.quadraticCurveTo(360, 180, 320, 343);
+      c.quadraticCurveTo(280, 180, 320, 17);
+    } else {
+      c.moveTo(297, 17);
+      c.lineTo(343, 17);
+      c.quadraticCurveTo(310, 180, 343, 343);
+      c.lineTo(297, 343);
+      c.quadraticCurveTo(330, 180, 297, 17);
+    }
+    c.fillStyle = col(4) + '42';
+    c.strokeStyle = col(4);
+    c.fill();
+    c.stroke();
+    const H = Number.isFinite(v) ? min(45, (136 * u) / abs(v)) : 45,
+      ox = 320 - u * s,
+      oy = 180 - H;
+    function ray(h, slope, i) {
+      const y = 180 + h;
+      line(ox, oy, 320, y, i);
+      arrow(ox, oy, (ox + 320) / 2, (oy + y) / 2, i);
+      line(320, y, 630, y + 310 * slope, i);
+      const w = min(158, 125 / max(0.1, abs(slope)));
+      arrow(320, y, 320 + w, y + w * slope, i);
+      if (v < 0) dash(320, y, 320 + s * v, 180 + (H * v) / u, i);
+    }
+    ray(-H, H / (s * f), 0);
+    ray(0, H / (s * u), 2);
+    if (Number.isFinite(v)) {
+      ray((H * v) / u, 0, 4);
+      arrow(320 + v * s, 180, 320 + v * s, 180 + (H * v) / u, 3, 3);
+    }
+    arrow(ox, 180, ox, oy, 1, 3);
+    for (const sign of [-1, 1]) {
+      const x = 320 + sign * s * f;
+      dot(x, 180, 4);
+      badge(sign === 1 ? 'F′' : 'F', x, 204);
+    }
     return (
       '像距 ' +
       fmt(v) +
@@ -338,7 +426,7 @@ add(
         0,
       );
     else g.curve((x) => (8.314 * T) / x);
-    dot(g.X(v), g.Y(p), 5, 1);
+    g.active(g.X(v), g.Y(p), 5, 1);
     box(20, 40, v * 12, 260, 0, true);
     for (let i = 0; i < 50; i++) {
       const r = t * sqrt((p * v) / 8.314) * 0.4;
@@ -371,8 +459,12 @@ add(
     ['倾角 °', 0, 90, 15],
     ['太阳系 0/1', 0, 1, 0],
   ],
-  ({ path, dot, t, rot, arrow }, [e, a, m, i, k]) => {
-    const P = project(rot, 138),
+  ({ path, dot, t, rot, arrow, sphere, linear, badge, dash, line }, [e, a, m, i, k]) => {
+    for (let j = 0; j < 640; j += 40) {
+      line(j, 0, j, 360, '#7facc41a', 1);
+      if (j < 360) line(0, j, 640, j, '#7facc41a', 1);
+    }
+    const P = project([rot[0] - 0.36, rot[1] + 0.69], k ? 150 : min(167, 164 / (1 + e * 0.33))),
       point = (E, s) =>
         P(
           s * (cos(E) - e),
@@ -382,7 +474,7 @@ add(
     const T = sqrt(a ** 3 / (1 + m)),
       E = kepler(tau * t, e);
     if (k) {
-      dot(320, 180, 9, 1);
+      sphere(320, 180, 10, 1, true);
       [0.387, 0.723, 1, 1.524, 5.203, 9.54, 19.19, 30.06].forEach((r, j) => {
         const R = 0.2 + 0.11 * j,
           q = (20 * t * tau) / r ** 1.5,
@@ -392,30 +484,61 @@ add(
           '#8694a688',
           1,
         );
-        dot(...pt(q), 4, j);
+        sphere(...pt(q), 5, j);
       });
       return '太阳系八行星 · 简化共面圆轨道，半径与大小不按比例 · ' + fmt(20 * t) + ' 年';
     }
+    const bodies = [];
     for (const [j, s] of [-m / (1 + m), 1 / (1 + m)].entries()) {
+      const q = point(E, s);
+      bodies.push([q, j]);
+      if (!s) continue;
+      const near = point(0, s),
+        far = point(pi, s);
+      dash(...near, ...far, '#7ba4b866', 1);
       path(
-        Array.from({ length: 181 }, (_, l) => point((tau * l) / 180, s)),
-        j,
-        1,
+        Array.from({ length: 241 }, (_, l) => point((tau * l) / 240, s)),
+        j ? 0 : 2,
+        1.7,
       );
       path(
         [
           [320, 180],
-          ...Array.from({ length: 26 }, (_, l) => point(kepler(tau * max(0, t - 0.1 + l * 0.004), e), s)),
+          ...Array.from({ length: 61 }, (_, l) => point(kepler((tau * (1 + t - 0.1 + l / 600)) % tau, e), s)),
         ],
-        '#119f9744',
+        linear(320, 180, ...q, '#60dbd553', '#29bfaec4'),
         1,
         true,
       );
-      const q = point(E, s),
-        r = point(E + 0.12, s);
-      dot(...q, j ? 6 : 10, j);
-      if (s) arrow(...q, q[0] + 3 * (r[0] - q[0]), q[1] + 3 * (r[1] - q[1]), 2);
+      line(320, 180, ...q, 1, 2);
+      const [X, Y] = point(E + 0.001, s),
+        [u, v] = point(E - 0.001, s),
+        scale = 59 / max(0.00001, Math.hypot(X - u, Y - v));
+      const x = q[0] + (X - u) * scale,
+        y = q[1] + (Y - v) * scale;
+      arrow(...q, x, y, 2, 3);
+      if (j) {
+        const vx = clamp(x + 16, 17, 620),
+          vy = clamp(y - 14, 14, 346);
+        badge('v', vx, vy, 2);
+        if (Math.hypot(q[0] - 320, q[1] - 180) > 45) badge('r', (320 + q[0]) / 2, (180 + q[1]) / 2, 1);
+        if (!m) {
+          dot(...near, 3, 0);
+          dot(...far, 3, 0);
+          for (const [label, pos, sign] of [
+            ['近日点', near, 1],
+            ['远日点', far, -1],
+          ]) {
+            const bx = clamp(pos[0] + sign * 52, 38, 602),
+              by = clamp(pos[1] + sign * 21, 16, 344);
+            badge(label, bx, abs(bx - vx) < 51 && abs(by - vy) < 29 ? by + (by < 180 ? 46 : -46) : by);
+          }
+
+          dot(near[0] + far[0] - 320, near[1] + far[1] - 180, 3, 2, true);
+        }
+      }
     }
+    for (const [q, j] of bodies) sphere(...q, j ? 8 : 12, j ? 4 : 1, !j);
     return (
       '拖动旋转 · 周期 ' +
       fmt(T) +
@@ -434,9 +557,9 @@ add(
     ['目标半径比', 1, 5, 2, 0.1],
     ['霍曼 0/1', 0, 1, 0],
   ],
-  ({ dot, path, t }, [v, r, k]) => {
+  ({ dot, path, t, sphere }, [v, r, k]) => {
     const s = 145 / (k ? r : 3);
-    dot(320, 180, 10, 1);
+    sphere(320, 180, 10, 1, true);
     dot(320, 180, s, 0, true);
     let x = 1,
       y = 0,
@@ -454,7 +577,7 @@ add(
       y += dt * w;
     }
     path(pts, 3);
-    dot(...pts[pts.length - 1], 5, 3);
+    sphere(...pts[pts.length - 1], 6, 4);
     return k
       ? '两次变速 Δv / v₁ = ' +
           fmt(sqrt((2 * r) / (1 + r)) - 1) +
@@ -473,7 +596,7 @@ add(
     ['次星质量占比', 0.01, 0.5, 0.1, 0.01],
     ['L₄ 附近扰动', -0.1, 0.1, 0, 0.01],
   ],
-  ({ dot, text, path, t }, [m, h]) => {
+  ({ dot, text, path, t, sphere }, [m, h]) => {
     const P = (x, y) => [300 + 128 * x, 180 - 128 * y],
       r = (x) => x - ((1 - m) * (x + m)) / abs(x + m) ** 3 - (m * (x - 1 + m)) / abs(x - 1 + m) ** 3;
     for (const [i, p] of [
@@ -491,8 +614,8 @@ add(
       text('L' + (i + 1), P(a, 0)[0], 160);
     }
     for (const j of [1, -1]) text(j > 0 ? 'L4' : 'L5', ...P(0.5 - m, j * 0.866), 0);
-    dot(...P(-m, 0), 10, 1);
-    dot(...P(1 - m, 0), 6, 2);
+    sphere(...P(-m, 0), 10, 1, true);
+    sphere(...P(1 - m, 0), 7, 2);
     let x = 0.5 - m + h,
       y = sqrt(3) / 2,
       u = 0,

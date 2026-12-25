@@ -1,5 +1,6 @@
 import {
   add,
+  drawAtoms,
   pi,
   tau,
   sin,
@@ -60,7 +61,7 @@ add(
     ['年', 0.1, 5, 1, 0.1],
     ['视野半径 AU', 1, 12, 2, 0.1],
   ],
-  ({ path, dot, text, rows, t }, [years, r]) => {
+  ({ path, sphere, badge, rows, t, cache = {} }, [years, r]) => {
     const bodies = rows.length
       ? rows.slice(0, 8).map((row) => row.slice(1, 6).map(Number))
       : [
@@ -73,14 +74,15 @@ add(
       bodies.some((a) => a.length !== 5 || a[0] <= 0 || a.some((v) => !Number.isFinite(v) || abs(v) > 100))
     )
       return '提供 2–8 行 [名称, 质量, x, y, vx, vy]，质量为正，各量绝对值 ≤100。';
-    const { traces } = integrate(bodies, years, 1400),
+    const { traces } = (cache.orbits ??= integrate(bodies, years, 1400)),
       P = ([x, y]) => [320 + (159 * x) / r, 180 - (159 * y) / r];
     traces.forEach((tr, i) => {
       const n = round(1400 * t),
         p = P(tr[n]);
       path(tr.slice(0, n + 1).map(P), i, 1.5);
-      dot(...p, i ? 5 : 9, i);
-      text(rows[i]?.[0] || ['太阳', '地球', '火星'][i], p[0], p[1] - 11, i);
+      sphere(...p, i ? 6 : 10, i ? i + 2 : 1, !i);
+      if (p[0] > 0 && p[0] < 640 && p[1] > 0 && p[1] < 360)
+        badge(rows[i]?.[0] || ['太阳', '地球', '火星'][i], p[0], p[1] - 23);
     });
     return fmt(t * years) + ' 年 · 二维牛顿引力，蛙跳积分，默认近圆初值。近距离相遇误差大，未模拟碰撞。';
   },
@@ -95,11 +97,13 @@ add(
     ['半轴 c', 0.5, 2, 1, 0.1],
     ['切片数', 2, 50, 10],
   ],
-  ({ rot, t, path }, [a, b, c, n]) => {
+  ({ rot, t, path, linear, arrow, badge }, [a, b, c, n]) => {
     const P = project(rot, 76),
+      fill = linear(210, 90, 430, 270, '#119f973a', '#648bec46'),
       dz = (2 * c) / n;
     let s = 0;
-    for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const i = P(0, 0, 1)[2] < 0 ? n - 1 - j : j;
       const z = -c + (i + 0.5) * dz,
         r = sqrt(max(0, 1 - (z / c) ** 2)),
         points = Array.from({ length: 81 }, (_, j) =>
@@ -107,9 +111,18 @@ add(
         );
       if (i <= floor(t * (n - 1))) {
         s += pi * a * b * r * r * dz;
-        path(points, '#119f971a', 1, true);
+        path(points, fill, 1, true);
       }
-      path(points, i === floor(t * (n - 1)) ? 1 : 0, 1.4);
+      path(points, i === floor(t * (n - 1)) ? 1 : '#30b6ab88', i === floor(t * (n - 1)) ? 3 : 1);
+    }
+    for (const [i, a] of [
+      [2, 0, 0],
+      [0, 2, 0],
+      [0, 0, 2],
+    ].entries()) {
+      const [x, y] = P(...a);
+      arrow(320, 180, x, y);
+      badge('xyz'[i], x + (x - 320) * 0.11, y + (y - 180) * 0.11);
     }
     return (
       '椭球 ∭ 1 dV · 当前中点切片和 ' + fmt(s) + ' · 完整体积 4πabc/3 = ' + fmt((4 * pi * a * b * c) / 3)
@@ -198,54 +211,11 @@ add(
     );
   },
 );
-add('customLab', '自定义实验记录', /自定义实验记录/, [], ({ rows, t, box, text, dot, path, line }) => {
+add('customLab', '自定义实验记录', /自定义实验记录/, [], ({ rows, t }) => {
   const i = min(rows.length - 1, floor(t * rows.length)),
     r = rows[i];
   if (!r) return '请给出 [器具, 操作, 现象, 颜色, 效果, 液面百分比]。';
-  const [v, action, obs, color, effect, fill] = r;
-  const hue = { 蓝: 4, 红: 3, 黄: 1, 绿: 5, 紫: 2, 白: 6 }[color] ?? 0,
-    liquid = hue === 6 ? '#bdc5cd' : colors[hue];
-  const w = v === '试管' ? 35 : 88,
-    y = 300 - 170 * clamp(Number.isFinite(+fill) ? +fill / 100 : 0.5);
-  path(
-    [
-      [180 - w, 94],
-      [180 - w, 300],
-      [180 + w, 300],
-      [180 + w, 94],
-    ],
-    '#6897a9',
-    4,
-  );
-  box(180 - w, y, w * 2, 300 - y, liquid + '99');
-  if (v === '量筒' || v === '烧杯')
-    for (let j = 0; j < 9; j++) line(180 - w, 120 + j * 20, 196 - w, 120 + j * 20);
-  if (effect === '滴加') {
-    path(
-      [
-        [170, 8],
-        [170, 66],
-        [180, 83],
-        [190, 66],
-        [190, 8],
-      ],
-      0,
-    );
-    dot(180, 87 + (y - 87) * ((t * 18) % 1), 5, liquid);
-  }
-  if (effect === '气泡' || effect === '沉淀')
-    for (let j = 0; j < 35; j++)
-      dot(
-        180 + (w - 6) * sin(j * 314),
-        effect === '气泡' ? 296 - (290 - y) * ((t * 10 + j * 0.11) % 1) : 292 - (j % 14),
-        4,
-        effect === '沉淀' ? liquid : 0,
-        effect === '气泡',
-      );
-  text(v, 180, 332);
-  text('步骤 ' + (i + 1) + ' / ' + rows.length, 338, 95, 0, 20, 'left');
-  text(action, 338, 151, null, 16, 'left', 270);
-  text(obs, 338, 221, 1, 16, 'left', 270);
+  const [v, action = '', obs = ''] = r;
   return v + ' · ' + action + ' → ' + obs + '。按课件记录演示，未计算反应。';
 });
 add(
@@ -256,20 +226,21 @@ add(
     ['球半径', 6, 36, 18],
     ['缩放', 10, 100, 46],
   ],
-  ({ rows, rot, t, line, text, dot }, [r, s]) => {
+  (d, [r, s]) => {
+    const { rows, rot, t } = d;
     if (!rows.length) return '提供 [元素,x,y,z,连接的原子序号（从 1 起，以空格分隔）]。';
     const P = project([rot[0] + tau * t, rot[1]], s),
       q = rows.map(([e, x, y, z = 0, links = '']) => [...P(+x, +y, +z), e, links]);
     if (q.some((p) => !Number.isFinite(p[0] + p[1]))) return '请检查原子坐标。';
-    for (const [x, y, , , links] of q)
-      for (const i of String(links).split(/\s+/).slice(0, 8)) {
-        const b = q[Number(i) - 1];
-        if (b) line(x, y, b[0], b[1], '#8397aa', 5);
-      }
-    q.sort((a, b) => a[2] - b[2]).forEach(([x, y, z, e]) => {
-      dot(x, y, r, { C: '#45536b', N: '#387aca', O: '#c54b5f', H: '#798797' }[e] || 0);
-      text(e, x, y + 5, 'white', 14);
+    const bonds = [];
+    q.forEach(([, , , , links], i) => {
+      for (const j of String(links).split(/\s+/).slice(0, 8)) if (q[+j - 1]) bonds.push([i, +j - 1]);
     });
+    drawAtoms(
+      d,
+      q.map(([x, y, z, e]) => [x, y, z, e, r]),
+      bonds,
+    );
     return '课件坐标投影，键由连接表给出 · ' + rows.length + ' 个原子';
   },
 );
@@ -322,7 +293,7 @@ add(
     ['电压 V', 0, 50, 10, 0.1],
     ['首支路倍率', 0.1, 5, 1, 0.1],
   ],
-  ({ rows, text, line, dot, arrow, box }, [v, k]) => {
+  ({ rows, text, line, dot, arrow, box, badge, c, paper }, [v, k]) => {
     const edges = (
       rows.length
         ? rows
@@ -354,14 +325,19 @@ add(
       const X = (x + u) / 2,
         Y = (y + w) / 2;
       if (I) arrow(X, Y, X + 0.31 * (u - x) * Math.sign(I), Y + 0.31 * (w - y) * Math.sign(I), 1);
-      box(X - 31, Y - 11, 62, 22, '#405465');
-      text(fmt(r) + 'Ω', X, Y + 5, 'white', 13, 'center', 58);
+      c.save();
+      c.translate(X, Y);
+      c.rotate(atan2(w - y, u - x));
+      box(-34, -12, 68, 24, paper);
+      box(-34, -12, 68, 24, 0, true);
+      c.restore();
+      badge(fmt(r) + 'Ω', X, Y, null, 13, 53);
       return a + '→' + b + ' ' + fmt(I * 1000) + ' mA';
     });
     for (const id of ids) {
       const [x, y] = P(id);
       dot(x, y, 6, 1);
-      text(id + ' ' + fmt(U.get(id)) + ' V', x, y - 15, null, 15, 'center', 135);
+      badge(id + ' ' + fmt(U.get(id)) + ' V', x, y - 20);
     }
     return '理想直流网络 · ' + currents.join(' · ');
   },

@@ -3,7 +3,8 @@ import './math.js';
 import './stats.js';
 import './physics.js';
 import './signals.js';
-import './chem.js';
+import { labs } from './chem.js';
+import { labKit } from './glass.js';
 import './humanities.js';
 import './extended.js';
 import { artKit } from './art.js';
@@ -117,8 +118,116 @@ export function normalizeStudio(raw, context = '') {
 export function studioKit(R, { header, compile }) {
   const { createElement: h, useState, useEffect, useRef, useMemo } = R;
   const Art = artKit(R);
+
+  const Lab = labKit(R);
+  function Read({ rows }) {
+    const [i, pick] = useState(0);
+    if (!rows.length) return h('p', null, models.get('read').draw({ rows, sel: 0 }));
+    const types = [...new Set(rows.map((r) => r[1]))];
+    function tone(k) {
+      const j = [/状语/, /主语/, /谓语/, /宾语/, /定语|补语/, /表语|同位/].findIndex((re) => re.test(k));
+      return j < 0 ? types.indexOf(k) % 6 : j;
+    }
+    const [s, k, note, ipa] = rows[i];
+    return h(
+      'div',
+      { className: 'csl-studio-stack' },
+      h(
+        'div',
+        { className: 'csl-studio-sentence' },
+        rows.map(([part, type], j) => {
+          const gap = j && /[a-z0-9.,!?;:")”’\]]$/i.test(rows[j - 1][0]) && /^[a-z0-9“"(\[]/i.test(part);
+          return h(
+            R.Fragment,
+            { key: j },
+            gap ? ' ' : null,
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'csl-studio-word',
+                'data-tone': tone(type),
+                'aria-pressed': i === j,
+                onFocus: () => pick(j),
+                onClick: () => pick(j),
+              },
+              h('span', null, part),
+              h('small', null, type || '批注'),
+            ),
+          );
+        }),
+      ),
+      h(
+        'div',
+        { className: 'csl-studio-detail', 'data-tone': tone(k), 'aria-live': 'polite' },
+        h(
+          'div',
+          { className: 'csl-studio-row' },
+          h('b', null, k || '批注'),
+          h('strong', null, s),
+          ipa ? h('em', null, ipa) : null,
+        ),
+        h('p', null, note || '暂无批注'),
+        h(
+          'div',
+          { className: 'csl-studio-row' },
+          [
+            ['上一个', i - 1],
+            ['下一个', i + 1],
+            ['重置', 0],
+          ].map(([name, j]) =>
+            h(
+              'button',
+              { key: name, type: 'button', disabled: j < 0 || j >= rows.length, onClick: () => pick(j) },
+              name,
+            ),
+          ),
+          i + 1 + ' / ' + rows.length,
+        ),
+      ),
+    );
+  }
+  function Readouts({ info, stage }) {
+    const values = [],
+      notes = [];
+    for (const piece of info.split(/\s*·\s*|\n/)) {
+      if (!piece) continue;
+      const metric =
+        piece.length <= 38 &&
+        !/[。？]|阴影为|示意|注意|近似显示|观察|原理/.test(piece) &&
+        /[0-9=≈°%]|全反射|虚像|实像/.test(piece);
+      (metric ? values : notes).push(piece);
+    }
+    if (stage) {
+      notes.unshift(...values.splice(0));
+      values.unshift(stage);
+    }
+    return h(
+      'div',
+      { className: 'csl-studio-info' },
+      values.length
+        ? h(
+            'div',
+            { className: 'csl-studio-values' },
+            values.map((v, i) => h('span', { key: i }, v)),
+          )
+        : null,
+      notes.length ? h('div', null, notes.join(' · ')) : null,
+    );
+  }
+  function Range(props) {
+    const { value, min, max } = props;
+    const ref = useRef(null);
+    R.useLayoutEffect(() => {
+      ref.current.style.setProperty('--fill', (100 * (value - min)) / (max - min) + '%');
+    }, [value, min, max]);
+    return h('input', { ...props, type: 'range', ref });
+  }
   function Listen({ rows }) {
     const player = useRef(null),
+      [playing, playingNow] = useState(false),
+      [duration, length] = useState(0),
+      [position, move] = useState(0),
       [url, set] = useState(''),
       [loop, repeat] = useState(false),
       [i, pick] = useState(0),
@@ -131,25 +240,33 @@ export function studioKit(R, { header, compile }) {
     );
     return h(
       'div',
-      null,
+      { className: 'csl-studio-stack' },
       '选择本地学习录音（仅在本机播放）',
       h('input', {
         type: 'file',
         accept: 'audio/*',
         onChange: (e) => {
           const f = e.target.files[0];
-          if (f) set(URL.createObjectURL(f));
+          if (f) {
+            move(0);
+            length(0);
+            playingNow(false);
+            set(URL.createObjectURL(f));
+          }
         },
       }),
       h('audio', {
-        style: { width: '100%' },
-        controls: true,
+        hidden: true,
+        onPlay: () => playingNow(true),
+        onPause: () => playingNow(false),
+        onLoadedMetadata: (e) => length(Number.isFinite(e.target.duration) ? e.target.duration : 0),
         ref: player,
         src: url || undefined,
         onTimeUpdate: (e) => {
           const a = e.currentTarget,
             t = a.currentTime,
             r = rows[i];
+          move(t);
           if (loop && r && +r[1] > +r[0] && t >= +r[1]) a.currentTime = Math.max(0, +r[0]);
           else {
             const k = rows.findIndex(([a, b]) => t >= +a && t < +b);
@@ -157,7 +274,33 @@ export function studioKit(R, { header, compile }) {
           }
         },
       }),
-      h('button', { onClick: () => repeat(!loop) }, loop ? '停止循环' : '单句循环'),
+      h(
+        'div',
+        { className: 'csl-studio-row' },
+        h(
+          'button',
+          {
+            type: 'button',
+            disabled: !url,
+            onClick: () => (playing ? player.current.pause() : player.current.play().catch(() => {})),
+          },
+          playing ? '暂停' : '播放',
+        ),
+        h(Range, {
+          'aria-label': '录音进度',
+          min: 0,
+          max: duration || 1,
+          disabled: !duration,
+          step: 0.01,
+          value: position,
+          onChange: (e) => {
+            player.current.currentTime = +e.target.value;
+            move(+e.target.value);
+          },
+        }),
+        h('span', null, position.toFixed(1) + ' s'),
+      ),
+      h('button', { 'aria-pressed': loop, onClick: () => repeat(!loop) }, loop ? '停止循环' : '单句循环'),
       h('button', { onClick: () => toggle(!hide) }, hide ? '显示原文' : '隐藏原文'),
       ...rows.map(([a, b, t], k) =>
         h(
@@ -179,7 +322,7 @@ export function studioKit(R, { header, compile }) {
           hide ? '' : t,
         ),
       ),
-      h('textarea', { placeholder: '听写后展开原文自行核对', style: { width: '100%' } }),
+      h('textarea', { placeholder: '听写后展开原文自行核对' }),
     );
   }
   function Panel({ v }) {
@@ -220,10 +363,19 @@ export function studioKit(R, { header, compile }) {
     useEffect(() => {
       const root = canvas.current?.closest('.csl-root');
       if (!root) return;
-      const observer = new MutationObserver(() => repaint((i) => i + 1));
+      const resize = () => repaint((i) => i + 1);
+      window.addEventListener('resize', resize);
+      const observer = new MutationObserver(resize);
+      const size = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+      size?.observe(canvas.current);
       observer.observe(root, { attributes: true, attributeFilter: ['data-csl-theme', 'data-csl-surface'] });
-      return () => observer.disconnect();
+      return () => {
+        observer.disconnect();
+        size?.disconnect();
+        window.removeEventListener('resize', resize);
+      };
     }, []);
+    const cache = useMemo(() => ({}), [v, p, rot, theme]);
     const fns = useMemo(() => v.expr.map((s) => compile(s, ['x', 'y', 'a', 'b', 'c', 't'])), [v]);
     const coords = useMemo(
       () =>
@@ -238,7 +390,7 @@ export function studioKit(R, { header, compile }) {
         last = 0;
       function tick(now) {
         if (!last) last = now;
-        if (now - last >= 40) {
+        if (now > last) {
           const dt = (Math.min(now - last, 150) * speed) / 12000;
           seek((t) => Math.min(1, t + dt));
           last = now;
@@ -251,7 +403,7 @@ export function studioKit(R, { header, compile }) {
     useEffect(() => {
       if (time >= 1) run(false);
     }, [time]);
-    useEffect(() => {
+    R.useLayoutEffect(() => {
       const el = canvas.current;
       if (!el) return;
       const c = el.getContext('2d');
@@ -259,13 +411,23 @@ export function studioKit(R, { header, compile }) {
         report('当前环境没有 Canvas 支持');
         return;
       }
-      c.setTransform(2, 0, 0, 2, 0, 0);
-      c.clearRect(0, 0, 640, 360);
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const tall = (cache.tall ??=
+        ['convolution', 'fft', 'signal', 'filter', 'normal', 'sample'].includes(m.id) &&
+        el.clientWidth < 480);
+      const height = tall ? 648 : 360;
+      if (el.width !== round(640 * ratio) || el.height !== round(height * ratio)) {
+        el.width = round(640 * ratio);
+        el.height = round(height * ratio);
+      }
+      c.setTransform(ratio, 0, 0, ratio, 0, 0);
+      c.clearRect(0, 0, 640, height);
       c.lineJoin = c.lineCap = 'round';
       c.save();
       try {
         const api = {
-          ...pen(c, getComputedStyle(el).color),
+          ...(cache.pen ??= pen(c, getComputedStyle(el).color, !!el.closest('[data-csl-theme=light]'), tall)),
+          cache,
           t: time,
           sel,
           rot,
@@ -281,205 +443,220 @@ export function studioKit(R, { header, compile }) {
         c.restore();
       }
     }, [time, p, rot, sel, v, theme]);
-    const button = (label, action, key = label, active = false) =>
+    const button = (label, action, key = label, active) =>
       h(
         'button',
         {
           key,
           type: 'button',
           onClick: action,
+          className: ['播放', '暂停'].includes(label) ? 'csl-studio-play' : undefined,
           'aria-pressed': active,
-          style: {
-            color: 'inherit',
-            border: '1px solid #8899a566',
-            background: active ? '#119f9733' : 'transparent',
-            borderRadius: 8,
-            padding: '5px 10px',
-            cursor: 'pointer',
-          },
         },
         label,
       );
-    const row = { display: 'flex', flexWrap: 'wrap', gap: 7, alignItems: 'center' };
+    const row = { className: 'csl-studio-row' };
     const change = (i, n) =>
       set((old) => old.map((x, k) => (i === k ? clamp(n, m.params[i].min, m.params[i].max) : x)));
     const lab = /^lab\d+$|^chem$/.test(m.id);
-    const data = ['read', 'network', 'map', 'history', 'stats', 'anatomy'].includes(m.id);
+    const glass = lab || m.id === 'customLab';
+    const stage = lab ? labs[m.id === 'chem' ? p[0] - 1 : +m.id.slice(3) - 1] : null;
+    const data = ['network', 'map', 'history', 'stats', 'anatomy'].includes(m.id);
     return h(
       'section',
-      { className: 'csl-visual', 'data-visual': 'studio', 'data-mode': m.id, style: { minWidth: 0 } },
+      { className: 'csl-visual', 'data-visual': 'studio', 'data-mode': m.id },
       h(header, { visual: v }),
-      m.id === 'art'
-        ? h(Art)
-        : m.id === 'listen'
-          ? h(Listen, { rows: v.rows })
-          : h(
-              'div',
-              { style: { display: 'grid', gap: 10, minWidth: 0 } },
-              h('canvas', {
-                ref: canvas,
-                width: 1280,
-                height: 720,
-                role: 'img',
-                'aria-label': m.name + ' ' + info,
-                style: {
-                  width: '100%',
-                  display: 'block',
-                  background: '#8192a50b',
-                  borderRadius: 12,
-                  touchAction: 'pan-y',
-                  cursor: 'grab',
-                  color: 'inherit',
-                },
-                onPointerDown: (e) => {
-                  drag.current = [e.clientX, e.clientY, ...rot];
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                },
-                onPointerUp: () => (drag.current = null),
-                onPointerCancel: () => (drag.current = null),
-                onPointerMove: (e) => {
-                  if (!drag.current) return;
-                  const [x, y, a, b] = drag.current;
-                  if (
-                    [
-                      'surface',
-                      'molecule',
-                      'orbit',
-                      'bloch',
-                      'cloud',
-                      'solid',
-                      'volume',
-                      'molecular',
-                    ].includes(m.id)
-                  )
-                    rotate([a + (e.clientX - x) / 85, b + (e.clientY - y) / 85]);
-                  else if (p.length) {
-                    const r = e.currentTarget.getBoundingClientRect(),
-                      { min, max, step } = m.params[0];
-                    change(
-                      0,
-                      +(min + round((((e.clientX - r.left) / r.width) * (max - min)) / step) * step).toFixed(
-                        8,
-                      ),
-                    );
-                  }
-                },
-              }),
-              h(
+      m.id === 'read'
+        ? h(Read, { rows: v.rows })
+        : m.id === 'art'
+          ? h(Art)
+          : m.id === 'listen'
+            ? h(Listen, { rows: v.rows })
+            : h(
                 'div',
-                {
-                  style: {
-                    borderLeft: '3px solid ' + colors[0],
-                    paddingLeft: 10,
-                    whiteSpace: 'pre-line',
-                    overflowWrap: 'anywhere',
-                    fontSize: '0.94em',
-                  },
-                },
-                info,
-              ),
-              m.id === 'customLab'
-                ? h(
-                    'div',
-                    { style: row },
-                    ...v.rows.map((r, i) =>
-                      button(
-                        '步骤 ' + (i + 1),
-                        () => {
-                          run(false);
-                          seek((i + 0.5) / v.rows.length);
-                        },
-                        i,
-                        Math.min(v.rows.length - 1, Math.floor(time * v.rows.length)) === i,
+                { className: 'csl-studio-stack' },
+                glass
+                  ? h(Lab, { stage, rows: v.rows, t: time })
+                  : h('canvas', {
+                      ref: canvas,
+                      width: 640,
+                      height: 360,
+                      role: 'img',
+                      'aria-label': m.name + ' ' + info,
+                      className: 'csl-studio-stage',
+                      onPointerDown: (e) => {
+                        drag.current = [e.clientX, e.clientY, ...rot];
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                      },
+                      onPointerUp: () => (drag.current = null),
+                      onPointerCancel: () => (drag.current = null),
+                      onPointerMove: (e) => {
+                        if (!drag.current) return;
+                        const [x, y, a, b] = drag.current;
+                        if (
+                          [
+                            'surface',
+                            'molecule',
+                            'orbit',
+                            'bloch',
+                            'cloud',
+                            'solid',
+                            'volume',
+                            'molecular',
+                          ].includes(m.id)
+                        )
+                          rotate([a + (e.clientX - x) / 85, b + (e.clientY - y) / 85]);
+                        else if (p.length && !m.params[0].choices) {
+                          const r = e.currentTarget.getBoundingClientRect(),
+                            { min, max, step } = m.params[0];
+                          change(
+                            0,
+                            +(
+                              min +
+                              round((((e.clientX - r.left) / r.width) * (max - min)) / step) * step
+                            ).toFixed(8),
+                          );
+                        }
+                      },
+                    }),
+                h(Readouts, {
+                  info: glass ? m.draw({ t: time, rows: v.rows }, p) : info,
+                  stage: stage ? stage[0] + ' · ' + stage[2] : null,
+                }),
+                m.id === 'customLab'
+                  ? h(
+                      'div',
+                      row,
+                      ...v.rows.map((r, i) =>
+                        button(
+                          '步骤 ' + (i + 1),
+                          () => {
+                            run(false);
+                            seek((i + 0.5) / v.rows.length);
+                          },
+                          i,
+                          Math.min(v.rows.length - 1, Math.floor(time * v.rows.length)) === i,
+                        ),
                       ),
-                    ),
-                  )
-                : null,
-              lab
-                ? h(
-                    'div',
-                    { style: row },
-                    ...['准备', '操作', '观察', '结论'].map((s, i) =>
-                      button(
-                        i + 1 + ' ' + s,
-                        () => {
-                          run(false);
-                          seek(i === 3 ? 1 : (i + 0.5) / 4);
-                        },
-                        i,
-                        Math.min(3, Math.floor(time * 4)) === i,
+                    )
+                  : null,
+                lab
+                  ? h(
+                      'div',
+                      row,
+                      ...['准备', '操作', '观察', '结论'].map((s, i) =>
+                        button(
+                          i + 1 + ' ' + s,
+                          () => {
+                            run(false);
+                            seek(i === 3 ? 1 : (i + 0.5) / 4);
+                          },
+                          i,
+                          Math.min(3, Math.floor(time * 4)) === i,
+                        ),
                       ),
-                    ),
-                  )
-                : null,
-              data && v.rows.length > 0
-                ? h(
-                    'div',
-                    { style: { ...row, maxHeight: 125, overflow: 'auto' } },
-                    ...v.rows.map((r, i) => button(String(r[0]).slice(0, 28), () => pick(i), i, i === sel)),
-                  )
-                : null,
-              ...m.params.map(({ label, min, max, step }, i) =>
+                    )
+                  : null,
+                data && v.rows.length > 0
+                  ? h(
+                      'div',
+                      { className: 'csl-studio-row csl-studio-items' },
+                      ...v.rows.map((r, i) => button(String(r[0]).slice(0, 28), () => pick(i), i, i === sel)),
+                    )
+                  : null,
+                m.params.length
+                  ? h(
+                      'div',
+                      { className: 'csl-studio-params' },
+                      m.params.map(({ title, min, max, step, choices }, i) => {
+                        const attrs = {
+                          'aria-label': title,
+                          value: p[i],
+                          onChange: (e) => change(i, +e.target.value),
+                        };
+                        if (m.id === 'chem')
+                          return h(
+                            'label',
+                            { key: i, ...row },
+                            title,
+                            h(
+                              'select',
+                              attrs,
+                              labs.map(([name], j) => h('option', { key: j, value: j + 1 }, name)),
+                            ),
+                          );
+                        if (choices)
+                          return h(
+                            'div',
+                            { key: i, ...row, role: 'group', 'aria-label': title },
+                            h('span', null, title),
+                            h(
+                              'div',
+                              { className: 'csl-studio-segments' },
+                              choices.map((name, j) =>
+                                button(name, () => change(i, min + j * step), j, p[i] === min + j * step),
+                              ),
+                            ),
+                          );
+                        return h(
+                          'label',
+                          { key: i, className: 'csl-studio-param' },
+                          h('span', null, title),
+                          h('output', null, fmt(p[i])),
+                          h(Range, { ...attrs, min, max, step }),
+                        );
+                      }),
+                    )
+                  : null,
                 h(
-                  'label',
-                  { key: i, style: { ...row, fontSize: 14 } },
-                  h('span', { style: { flex: '1 0 130px' } }, label + '  ' + fmt(p[i])),
-                  h('input', {
-                    style: { flex: '2 1 135px', minWidth: 80, accentColor: colors[i % 6] },
-                    type: 'range',
-                    min,
-                    max,
-                    step,
-                    value: p[i],
-                    onChange: (e) => change(i, +e.target.value),
+                  'div',
+                  row,
+                  animated
+                    ? h(
+                        R.Fragment,
+                        null,
+                        button(
+                          play ? '暂停' : '播放',
+                          () => {
+                            if (time >= 1) seek(0);
+                            run(!play);
+                          },
+                          'play',
+                          play,
+                        ),
+                        button('−', () => {
+                          run(false);
+                          seek(clamp(time - 0.05));
+                        }),
+                        h(Range, {
+                          'aria-label': '演示进度',
+                          min: 0,
+                          max: 1,
+                          step: 0.0001,
+                          value: time,
+                          onChange: (e) => {
+                            run(false);
+                            seek(+e.target.value);
+                          },
+                        }),
+                        h('output', null, round(time * 100) + '%'),
+                        button('+', () => {
+                          run(false);
+                          seek(clamp(time + 0.05));
+                        }),
+                        button(speed + '×', () => pace(speed === 2 ? 0.5 : speed * 2)),
+                      )
+                    : null,
+                  button('重置', () => {
+                    run(false);
+                    seek(0);
+                    rotate([0, 0]);
+                    set(v.params);
+                    pick(0);
+                    pace(1);
                   }),
                 ),
               ),
-              h(
-                'div',
-                { style: row },
-                animated
-                  ? h(
-                      R.Fragment,
-                      null,
-                      button(play ? '暂停' : '播放', () => {
-                        if (time >= 1) seek(0);
-                        run(!play);
-                      }),
-                      button('−', () => {
-                        run(false);
-                        seek(clamp(time - 0.05));
-                      }),
-                      h('input', {
-                        type: 'range',
-                        'aria-label': '演示进度',
-                        style: { flex: 1, minWidth: 60, width: 100 },
-                        min: 0,
-                        max: 1,
-                        step: 0.001,
-                        value: time,
-                        onChange: (e) => {
-                          run(false);
-                          seek(+e.target.value);
-                        },
-                      }),
-                      button('+', () => {
-                        run(false);
-                        seek(clamp(time + 0.05));
-                      }),
-                      button(speed + '×', () => pace(speed === 2 ? 0.5 : speed * 2)),
-                    )
-                  : null,
-                button('重置', () => {
-                  run(false);
-                  seek(0);
-                  rotate([0, 0]);
-                  set(v.params);
-                  pick(0);
-                  pace(1);
-                }),
-              ),
-            ),
     );
   }
   return function Studio({ visual }) {
@@ -490,11 +667,11 @@ export function studioKit(R, { header, compile }) {
     );
     return h(
       'div',
-      null,
+      { className: 'csl-studio' },
       h(Panel, { key: JSON.stringify(v), v }),
       h(
         'label',
-        { style: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, paddingTop: 8 } },
+        { className: 'csl-studio-row csl-studio-switch' },
         '切换演示',
         h(
           'select',
@@ -502,21 +679,9 @@ export function studioKit(R, { header, compile }) {
             'aria-label': '切换演示',
             value: v.mode,
             onChange: (e) => select(e.target.value),
-            style: {
-              maxWidth: '70%',
-              background: 'transparent',
-              color: 'inherit',
-              border: '1px solid #8292a677',
-              padding: 4,
-              borderRadius: 6,
-            },
           },
           ...Array.from(models.values(), (m) =>
-            h(
-              'option',
-              { key: m.id, value: m.id, style: { color: '#22303c', background: '#fff' } },
-              m.name + (m.id === visual.mode ? ' · 本课' : ''),
-            ),
+            h('option', { key: m.id, value: m.id }, m.name + (m.id === visual.mode ? ' · 本课' : '')),
           ),
         ),
       ),
