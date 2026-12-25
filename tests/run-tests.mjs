@@ -2106,8 +2106,15 @@ test('v3.27 旧设置默认开启动态思考，局部修改持久化，自定�
   const {LessonSettingsPage}=await loadClient();
   const panel=JSON.stringify(LessonSettingsPage({initialSection:'memory',initialData:{values:saved}}));
   assert.match(panel,/触发阈值/);
-  assert.match(panel,/动态思考强度/);
-  assert.doesNotMatch(panel,/按任务设置思考强度/);
+  assert.doesNotMatch(panel,/按学习任务自动调整/);
+  const depth=JSON.stringify(LessonSettingsPage({initialSection:'depth',initialData:{values:saved}}));
+  assert.match(depth,/自动思考深度/);
+  assert.match(depth,/按学习任务自动调整/);
+  assert.doesNotMatch(depth,/各类任务的思考深度/);
+  const auto=JSON.stringify(LessonSettingsPage({initialSection:'depth',initialData:{values:{...saved,study:p}}}));
+  assert.match(auto,/各类任务的思考深度/);
+  assert.match(auto,/复杂出题/);
+  assert.doesNotMatch(auto,/触发阈值/);
 });
 
 const modelInfo={context:{contextWindow:1000000},reasoning:{efforts:['high','low','medium'].map(id=>({id}))}};
@@ -2218,6 +2225,27 @@ test('v3.27 相同版本静态工具定义不随学习记录改变',async()=>{
   assert.equal(JSON.stringify(register()),schema);
 });
 
+
+test('v3.28 模型菜单开关和输入栏只挂载在学习主会话',async()=>{
+  const source=await read(ROOT,'src/client-body.js');
+  const factory=vm.runInNewContext(source+'\n;createPlugin',{console,KATEX:katex,parseNumericAnswer,createExperimentKit,normalizeExperiment,experimentTypes});
+  const slots=new Map();
+  const react={
+    createElement:(type,props,...children)=>typeof type==='function'?type({...props,children}):{type,props,children},
+    useState:v=>[v,()=>{}],useRef:v=>({current:v}),useEffect(){},useLayoutEffect(){},useId:()=>'depth',
+  };
+  const plugin=factory(name=>name==='react'?react:{Switch:props=>({nativeSwitch:props.label})});
+  plugin.apply({slots:{inject:(_,fn)=>fn(),register:(spec,fn)=>slots.set(spec.name,fn)}});
+  const props=(preset,origin)=>({sessionId:'s',useProjection:()=>preset,useSessions:f=>f({byId:{s:{origin}}})});
+  for (const key of ['conversation.input.overlay','conversation.input.model.options']) {
+    const render=slots.get(key);
+    assert.equal(render(props('standard')),null);
+    assert.equal(render(props('image-enhancement','subagent')),null);
+    const control=render(props('image-enhancement'));
+    if (key.endsWith('options')) assert.match(JSON.stringify(control),/"nativeSwitch":"自动思考深度"/);
+    else assert.equal(control.props.hidden,true);
+  }
+});
 
 // ---------------- runner ----------------
 let passed = 0;

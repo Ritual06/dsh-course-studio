@@ -1608,6 +1608,7 @@ function createPlugin(require) {
       .then((r) => (r && r.ok ? r.json() : null))
       .then((data) => {
         APPEARANCE_STATE.promise = null;
+        if (depthState.auto == null && !depthState.pending) acceptDepth(data?.values);
         if (data && data.values && data.values.appearanceConfig) {
           return setAppearanceConfig(data.values.appearanceConfig);
         }
@@ -4194,7 +4195,7 @@ function createPlugin(require) {
 
   const UPDATE_STATE = { loaded: false, promise: null, data: null };
   function getClientVersion() {
-    return typeof PKG_VERSION === 'string' && PKG_VERSION ? PKG_VERSION : '3.27.0';
+    return typeof PKG_VERSION === 'string' && PKG_VERSION ? PKG_VERSION : '3.28.0';
   }
   function fetchUpdateStatus(force = false) {
     if (typeof fetch !== 'function') return Promise.resolve(null);
@@ -5278,8 +5279,160 @@ function createPlugin(require) {
     { id: 'question_first', label: '先提出问题，让用户尝试', description: '先抛出问题和已知条件引导预测，再揭示解法' },
   ];
 
+  // One saved study.dynamic flag for all learning composers and the settings page.
+  let HostSwitch;
+  try { HostSwitch = require('@deepseek-ai/dsh-client-ui-primitives/client').Switch; } catch { /* older desktop */ }
+  const depthSubscribers = new Set();
+  let depthState = { auto:null, pending:false, error:'' };
+  let depthRead, depthRevision = 0;
+  function updateDepth(patch) {
+    depthState = { ...depthState, ...patch };
+    for (const notify of depthSubscribers) notify(depthState);
+  }
+  function acceptDepth(values) {
+    if (typeof values?.study?.dynamic !== 'boolean') return;
+    ++depthRevision;
+    updateDepth({ auto:values.study.dynamic, pending:false, error:'' });
+  }
+  async function readDepth() {
+    if (depthRead || depthState.pending) return;
+    if (depthState.auto == null && APPEARANCE_STATE.promise) {
+      await APPEARANCE_STATE.promise;
+      if (depthRead || depthState.pending || depthState.auto != null) return;
+    }
+    const rev = depthRevision;
+    depthRead = true;
+    try {
+      const res = await fetch('/course-studio/api/settings',{ credentials:'same-origin',cache:'no-store' });
+      if (!res.ok) throw Error();
+      const data = await res.json();
+      if (typeof data.values?.study?.dynamic !== 'boolean') throw Error();
+      if (rev === depthRevision) acceptDepth(data.values);
+    } catch {
+      if (rev === depthRevision) updateDepth({error:'读取失败，请重新打开菜单。'});
+    } finally { depthRead = false; }
+  }
+  async function saveDepth(auto) {
+    if (depthState.pending || depthState.auto == null) return;
+    ++depthRevision;
+    updateDepth({pending:true,error:''});
+    try {
+      const res = await fetch('/course-studio/api/settings',{method:'POST',credentials:'same-origin',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({study:{dynamic:auto}})});
+      if (!res.ok) throw Error();
+      const data = await res.json();
+      if (data.values?.study?.dynamic !== auto) throw Error();
+      acceptDepth(data.values);
+    } catch { updateDepth({pending:false,error:'保存失败，已保留原设置。请重试。'}); }
+  }
+  function useDepth(menu) {
+    const [state,setState] = useState(depthState);
+    useEffect(()=>{
+      depthSubscribers.add(setState);
+      setState(depthState);
+      if (menu || depthState.auto == null) readDepth();
+      return ()=>depthSubscribers.delete(setState);
+    },[]);
+    return state;
+  }
+  // DSH exposes an options slot, but owns the two preceding buttons and the
+  // closed trigger. Change only the effort presentation within this composer.
+  // Keep native listeners, provider selection and the last manual effort intact.
+  function bindEffort(container, menu) {
+    if (!container) return;
+    let undo = ()=>{};
+    let current;
+    const observer = new MutationObserver(refresh);
+    function refresh() {
+      observer.disconnect();
+      const button = menu
+        ? container.querySelector('button[role="menuitem"] [data-model-id]')?.closest('button')?.nextElementSibling
+        : container.querySelector('button[aria-haspopup="menu"] [data-model-id]')?.closest('button');
+      const value = button?.querySelector(menu ? '[class*="_cellValue"]' : '[class*="_triggerEffort"]');
+      if (value !== current || value?.textContent !== '自动' || (menu && !button?.disabled)) {
+        undo();
+        current = value;
+        undo = ()=>{};
+        if (value && value.childNodes.length===1 && value.firstChild.nodeType===3 &&
+            (!menu || (button.matches('button[role="menuitem"]') && !button.hasAttribute('data-model-menu-pane')))) {
+          const node = value.firstChild, original = node.data;
+          const arrow = menu && button.querySelector('[class*="_cellChevron"]');
+          const previous = new Map();
+          function mark(name,text) {
+            previous.set(name,[button.getAttribute(name),text]);
+            button.setAttribute(name,text);
+          }
+          if (menu) {
+            mark('disabled','');
+            mark('aria-label','推理等级，自动');
+            if (arrow) arrow.style.display='none';
+          } else {
+            for (const name of ['title','aria-label']) {
+              const label = button.getAttribute(name);
+              if (label?.endsWith(original)) mark(name,label.slice(0,-original.length)+'自动');
+            }
+          }
+          node.data='自动';
+          undo=()=>{
+            if (node.data==='自动') node.data=original;
+            if (arrow) arrow.style.removeProperty('display');
+            for (const [name,[old,label]] of previous) {
+              if (button.getAttribute(name)===label) {
+                if (old==null) button.removeAttribute(name);
+                else button.setAttribute(name,old);
+              }
+            }
+          };
+        }
+      }
+      observer.observe(container,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['disabled']});
+    }
+    refresh();
+    return ()=>{observer.disconnect();undo();};
+  }
+  const depthCss = `
+    .csl-depth-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;
+      min-height:34px;padding:0 8px;font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary);border-radius:var(--dsw-radius-md,8px)}
+    .csl-depth-row .csl-depth-control{position:static;flex:none}
+    .csl-depth-control:after{content:"";position:absolute;inset:0;border-radius:var(--dsw-radius-md,8px)}
+    .csl-depth-row:has(button:enabled:hover){background:var(--dsw-alias-interactive-bg-hover)}
+    .csl-depth-hint{color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px;margin:0;padding:0 8px 5px;overflow-wrap:anywhere}
+    .csl-depth-fallback{width:30px;height:18px;border:none;padding:2px;background:#878e9b;border-radius:10px;cursor:pointer}
+    .csl-depth-fallback:before{content:"";display:block;width:14px;height:14px;background:white;border-radius:50%}
+    .csl-depth-fallback[aria-checked=true]{background:var(--dsw-alias-primary-default,#3488e8)}
+    .csl-depth-fallback[aria-checked=true]:before{transform:translateX(12px)}
+  `;
+  function DepthControl({menu,locked}) {
+    const {auto,pending,error}=useDepth(menu);
+    const ref=useRef(null);
+    const hintId=React.useId();
+    React.useLayoutEffect(()=>{
+      if (auto === true || (menu && auto == null && !error)) return bindEffort(ref.current?.closest(menu?'[data-model-menu]':'[data-composer-card]'),menu);
+    },[auto,menu,error]);
+    if (!menu) return h('span',{ref,hidden:true});
+    const disabled=locked || pending || auto==null;
+    const label='自动思考深度';
+    return h('div',{ref,'data-course-depth':''},h('style',null,depthCss),
+      h('div',{className:'csl-depth-row'},h('span',null,label),
+        HostSwitch ? h(HostSwitch,{label,className:'csl-depth-control',checked:!!auto,disabled,onChange:saveDepth,describedBy:hintId})
+          : h('button',{type:'button',role:'switch',className:'csl-depth-control csl-depth-fallback','aria-label':label,
+            'aria-checked':!!auto,'aria-describedby':hintId,disabled,onClick:()=>saveDepth(!auto)})),
+      h('p',{className:'csl-depth-hint',id:hintId,'aria-live':'polite'},
+        error || (auto==null?'正在读取学习设置…':auto?'按任务自动调整，关闭后可手选。':'可在上方手动选择推理等级。')));
+  }
+  function DepthSlot(props) {
+    const preset=props.useProjection('agentPreset');
+    const listed=props.useSessions(s=>s.byId[props.sessionId]);
+    if ((preset ?? listed?.projectionValues?.agentPreset)!=='image-enhancement' || listed?.origin==='subagent') return null;
+    return h(DepthControl,{menu:props.menu,locked:props.locked});
+  }
+  function DepthOption(props) { return h(DepthSlot,{...props,menu:true}); }
+  function DepthTrigger(props) { return h(DepthSlot,{...props,menu:false}); }
+
+
   const SETTINGS_SECTIONS = [
     { id: 'persona', label: '导师个性化' },
+    { id: 'depth', label: '自动思考深度' },
     { id: 'appearance', label: '外观与主题' },
     { id: 'teaching', label: '教学与讲义偏好' },
     { id: 'skills', label: '技能管理' },
@@ -5309,6 +5462,19 @@ function createPlugin(require) {
     const [snap, setSnap] = useState(props && props.initialData ? { state: 'ready', error: '' } : { state: 'loading', error: '' });
     const [savedValues, setSavedValues] = useState(props && props.initialData ? props.initialData.values : null);
     const [draft, setDraft] = useState(props && props.initialData ? props.initialData.values : null);
+    useEffect(()=>{
+      let last=depthState.auto;
+      const sync=({auto,pending,error})=>{
+        if (auto==null || pending || error || auto===last) return;
+        last=auto;
+        const merge=values=>values?.study && values.study.dynamic!==auto
+          ? {...values,study:{...values.study,dynamic:auto}} : values;
+        setSavedValues(merge);
+        setDraft(merge);
+      };
+      depthSubscribers.add(sync);
+      return ()=>depthSubscribers.delete(sync);
+    },[]);
     const [meta, setMeta] = useState((props && props.initialData && props.initialData.meta) || {});
     const [save, setSave] = useState({ state: 'idle', message: '', hints: null });
 
@@ -5393,6 +5559,7 @@ function createPlugin(require) {
         .then(async (response) => { if (!response.ok) throw new Error('HTTP ' + response.status); return response.json(); })
         .then((data) => {
           if (!alive) return;
+          acceptDepth(data.values);
           setSavedValues(data.values || {});
           setDraft(data.values || {});
           if (data && data.values && data.values.appearanceConfig) setAppearanceConfig(data.values.appearanceConfig);
@@ -5434,6 +5601,7 @@ function createPlugin(require) {
         });
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const data = await response.json();
+        acceptDepth(data.values);
         setSavedValues(data.values || {});
         setDraft(data.values || {});
         if (data && data.values && data.values.appearanceConfig) setAppearanceConfig(data.values.appearanceConfig);
@@ -5457,6 +5625,7 @@ function createPlugin(require) {
         });
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const data = await response.json();
+        acceptDepth(data.values);
         setSavedValues(data.values || {});
         setDraft(data.values || {});
         if (data && data.values && data.values.appearanceConfig) setAppearanceConfig(data.values.appearanceConfig);
@@ -5858,7 +6027,7 @@ function createPlugin(require) {
         'aria-label':label,value:study[key] ?? '',onChange:e=>patchNested('study',key,e.target.value===''?null:Number(e.target.value))})});
     const renderStudy = () => h('section',{className:'csl-set-group','data-study-policy':'true'},
       h('div',{className:'csl-set-group-head'},h('div',null,
-        h('h3',{className:'csl-set-group-title'},'上下文压缩与动态思考'),
+        h('h3',{className:'csl-set-group-title'},'上下文压缩与章节归档'),
         h('p',{className:'csl-set-group-desc'},'保存后下一轮生效。压缩保留近期完整对话，遇到未完成测验可延后。小窗口会自动缩减预算。'))),
       h('div',{className:'csl-set-group-body'},
         studySelect('mode','压缩策略',{economy:'省钱 · 32K',balanced:'均衡 · 64K',fidelity:'高保真 · 128K',host:'跟随宿主',custom:'自定义'},
@@ -5870,17 +6039,30 @@ function createPlugin(require) {
           studyNumber('summaryK','摘要目标（K）',1,Math.max(1,Math.min(32,(study.threshold||64)-(study.retain||16)-2)))),
         study.mode!=='host' && studySwitch('cards','历史讲义卡精简','提前压缩时保留要点与原卡编号，原始聊天卡片不改动。'),
         studySwitch('archive','章节归档','确认进入下一章时，在课程记录中保存已通过章节的复习索引。'),
-        studySwitch('dynamic','动态思考强度','按教学任务选择模型支持的档位。关闭、未识别任务或不支持时沿用当前模型设置。'),
-        study.dynamic!==false && h('details',null,
-          h('summary',{style:{cursor:'pointer',padding:'12px 0'}},'按任务设置思考强度'),
+        h('button',{type:'button',className:'csl-btn',onClick:()=>patch('study',{
+          ...study,mode:'balanced',threshold:64,retain:16,summaryK:4,cards:true,archive:true,
+        })},'恢复压缩与归档默认值')));
+
+    const renderDepthSection = () => h('div',{className:'csl-set-main','data-settings-panel':'depth'},
+      h('section',{className:'csl-set-group'},
+        h('div',{className:'csl-set-group-head'},h('div',null,
+          h('h3',{className:'csl-set-group-title'},'自动思考深度'),
+          h('p',{className:'csl-set-group-desc'},'适用于所有学习会话。也可以在对话框的模型菜单中直接切换。'))),
+        h('div',{className:'csl-set-group-body'},
+          studySwitch('dynamic','按学习任务自动调整',study.dynamic!==false
+            ? '推理等级锁定为「自动」。关闭并保存后，可在模型菜单手动选择。'
+            : '使用模型菜单中手动选择的推理等级。已设定的任务档位会保留。'))),
+      study.dynamic!==false && h('section',{className:'csl-set-group'},
+        h('div',{className:'csl-set-group-head'},h('div',null,
+          h('h3',{className:'csl-set-group-title'},'各类任务的思考深度'),
+          h('p',{className:'csl-set-group-desc'},'未识别任务或模型不支持所选档位时，沿用当前模型设置。'))),
+        h('div',{className:'csl-set-group-body'},
           Object.entries({simple:'简单确认与继续学习',lesson:'普通知识点讲解',summary:'讲义整理与总结',quiz:'常规出题',
             challenge:'复杂出题',proof:'数学推导与计算',code:'算法与代码分析',grading:'判分与错因诊断',synthesis:'跨章节综合分析'})
-            .map(([key,label])=>studySelect(key,label,{follow:'跟随当前模型',low:'低 · Low',medium:'中 · Medium',high:'高 · High'}))),
-        h('button',{type:'button',className:'csl-btn',onClick:()=>patch('study',{
-          mode:'balanced',threshold:64,retain:16,summaryK:4,dynamic:true,cards:true,archive:true,
-          simple:'low',lesson:'medium',summary:'medium',quiz:'medium',challenge:'high',proof:'high',code:'high',grading:'high',synthesis:'high',
-        })},'恢复本组默认值')));
-
+            .map(([key,label])=>studySelect(key,label,{follow:'跟随当前模型',low:'低 · Low',medium:'中 · Medium',high:'高 · High'})),
+          h('button',{type:'button',className:'csl-btn',onClick:()=>patch('study',{
+            ...study,simple:'low',lesson:'medium',summary:'medium',quiz:'medium',challenge:'high',proof:'high',code:'high',grading:'high',synthesis:'high',
+          })},'恢复任务默认档位'))));
 
     const renderMemorySection = () => {
       const builtinMods = providersData.builtinModules && providersData.builtinModules.length ? providersData.builtinModules : [
@@ -6196,6 +6378,7 @@ function createPlugin(require) {
       : section === 'appearance' ? renderAppearanceSection()
       : section === 'teaching' ? renderTeachingSection()
       : section === 'skills' ? renderSkillsSection()
+      : section === 'depth' ? renderDepthSection()
       : section === 'memory' ? renderMemorySection()
       : section === 'ocr' ? renderOcrSection()
       : section === 'retrieval' ? renderRetrievalSection()
@@ -6235,7 +6418,8 @@ function createPlugin(require) {
         }, '查看新版本 ↗')) : null,
       h('div', { className: 'csl-set-shell' },
         h('nav', { className: 'csl-set-nav', role: 'tablist', 'aria-label': '学习模式设置分区' }, SETTINGS_SECTIONS.map((sec) => {
-          const badge = sec.id === 'skills' ? String(enabledSkills.length)
+          const badge = sec.id === 'depth' ? (study.dynamic!==false?'自动':'手动')
+            : sec.id === 'skills' ? String(enabledSkills.length)
             : sec.id === 'persona' && learnedPrefs.length ? String(learnedPrefs.length)
             : null;
           return h('button', {
@@ -6300,6 +6484,9 @@ function createPlugin(require) {
         key: 'enhance-lesson',
         id: 'dsh-course-studio/enhance-lesson',
       }, LessonFence));
+      for (const [name,component] of [['conversation.input.overlay',DepthTrigger],['conversation.input.model.options',DepthOption]]) {
+        ctx.slots.inject(name,()=>ctx.slots.register({ name,id:'course-studio/depth',order:-100 },component));
+      }
       ctx.slots.inject('settings.section', () => ctx.slots.register({
         name: 'settings.section',
         id: 'course-studio',
