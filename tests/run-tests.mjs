@@ -22,6 +22,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import katex from 'katex';
+import 'katex/contrib/mhchem';
+import {normalizeStudio,studioKit} from '../src/studio/index.js';
 import { createExperimentKit, normalizeExperiment, experimentTypes, schedule, pageTrace } from '../src/experiments.js';
 import { parseNumericAnswer } from '../lib/numeric-answer.js';
 import { TutorService, normalizeAnswer } from '../lib/tutor.js';
@@ -152,7 +154,7 @@ function pptxBuffer() {
 // ---------------- 客户端加载：把 src/client-body.js 放进 vm ----------------
 async function loadClient() {
   const body = await read(ROOT, 'src/client-body.js');
-  const factory = vm.runInNewContext(`${body}\n;createPlugin`, { console, KATEX: katex, parseNumericAnswer, createExperimentKit, normalizeExperiment, experimentTypes });
+  const factory = vm.runInNewContext(`${body}\n;createPlugin`, { console, KATEX: katex, normalizeStudio, studioKit, parseNumericAnswer, createExperimentKit, normalizeExperiment, experimentTypes });
   const react = {
     createElement: (type, props, ...children) => (
       typeof type === 'function'
@@ -178,7 +180,7 @@ test('包元数据、客户端入口与工具白名单', async () => {
   const pkg = JSON.parse(await read(ROOT, 'package.json'));
   assert.equal(await read(ROOT, 'runtime.js'), await read(ROOT, 'runtime-v32.js'));
   assert.ok((await read(ROOT, 'client.js')).startsWith('/* DSH Course Studio v' + pkg.version + ' '));
-  assert.match(pkg.version, /^3\.\d+\.\d+$/);
+  assert.match(pkg.version, /^4\.\d+\.\d+$/);
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
   assert.deepEqual(pkg.dsh.client, { platform: 'web', immediately: true, inject: ['@deepseek-ai/dsh-client-ui-conversation'] });
   assert.equal(pkg.exports['./client'], './client.js');
@@ -1328,7 +1330,7 @@ test('v3.24 时间轴连续浮点拖动、统一标记覆盖层与窄段智能�
 
   // 使用有状态的 React mock 验证 TimelineVisual 连续浮点 onChange 不吸附整数
   const body = await read(ROOT, 'src/client-body.js');
-  const factory = vm.runInNewContext(`${body}\n;createPlugin`, { console, KATEX: katex, parseNumericAnswer, createExperimentKit, normalizeExperiment, experimentTypes });
+  const factory = vm.runInNewContext(`${body}\n;createPlugin`, { console, KATEX: katex, normalizeStudio, studioKit, parseNumericAnswer, createExperimentKit, normalizeExperiment, experimentTypes });
   let latestVal = null;
   const react = {
     createElement: (type, props, ...children) => (typeof type === 'function' ? type({ ...(props || {}), children }) : { type, props: props || {}, children }),
@@ -2048,7 +2050,7 @@ test('v3.26 讲义卡外观同步、浅/深色切换、透明/纯色背景与设
   // 6. 宿主 ctx.theme 接入与 Wallpaper Engine 主题识别验证
   const body = await read(ROOT, 'src/client-body.js');
   const factory = vm.runInNewContext(`${body}\n;createPlugin`, {
-    console, KATEX: katex, parseNumericAnswer, createExperimentKit, normalizeExperiment, experimentTypes,
+    console, KATEX: katex, normalizeStudio, studioKit, parseNumericAnswer, createExperimentKit, normalizeExperiment, experimentTypes,
   });
   const reactStub = {
     createElement: (type, props, ...children) => (typeof type === 'function' ? type({ ...(props || {}), children }) : { type, props: props || {}, children }),

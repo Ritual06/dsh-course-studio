@@ -49,3 +49,7 @@ description: 学习模式的教学方法与 enhance-lesson 图解及先思考折
 - image 用 ref 和 hotspots:[{x,y,label,note}]，坐标为百分数。前后对照用 compare:{before,after} 两个真实 ref。普通配图用 point.figure:{ref,caption}。custom 用 width,height,shapes，方块 {kind:"box",x,y,w,h,label}，连线 {kind:"arrow",from:[x,y],to:[x,y]}。文字与线留间距。html 仅在原生类型无法表达时用独立静态内容，避免外部资源。
 
 自检时用手算复核一组读数，逐行对照时间总量、单位和端点。无法确认的数值不要画成确定事实。
+
+## v4.0 学科可视化
+
+为每个具体知识点自主选择最合适的解释。讲义 points 和错题 mistakes 可用 "visual":"auto" 匹配中文主题或用 {"type":"studio","topic":"酸碱滴定"}。精确绘图按需读取 docs/studio.md 的对应模型，保持默认值省略，不输出逐帧数据。数据型演示只用材料中的原文、时间、来源与数值。把默认模型参数称为教学示例。化学实验演示区分器具、操作、现象与结论。

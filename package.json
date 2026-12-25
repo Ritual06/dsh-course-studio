@@ -1,6 +1,6 @@
 {
   "name": "dsh-course-studio",
-  "version": "3.28.0",
+  "version": "4.0.0",
   "private": true,
   "description": "跨学科学习模式：本地课件知识库、章节检索、图解讲解、参数实验、分步推演和学习记忆。",
   "type": "module",
@@ -19,6 +19,8 @@
     "client.js",
     "src/client-body.js",
     "src/experiments.js",
+    "src/studio",
+    "vendor/world-atlas-LICENSE",
     "scripts/build-client.mjs",
     "Setup.cmd",
     "Setup.command",
@@ -56,7 +58,8 @@
   },
   "scripts": {
     "build": "node scripts/build-client.mjs",
-    "test": "node tests/run-tests.mjs",
+    "test:browser": "node tests/studio-browser.mjs",
+    "test": "node tests/run-tests.mjs && node --test tests/studio.test.mjs",
     "setup": "node scripts/setup.mjs",
     "doctor": "node scripts/setup.mjs --check"
   },
@@ -71,5 +74,10 @@
   "author": {
     "name": "Ritual06",
     "url": "https://github.com/Ritual06"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   }
 }

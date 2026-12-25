@@ -2463,9 +2463,11 @@ function createPlugin(require) {
     return raw.replace(/^\/+/, '');
   }
   // 模型偶尔会带一点多余字段或缺字段；图示解析必须宽容，但不能把无效坐标或未知类型交给 React 渲染。
-  function normalizeVisual(raw) {
+  function normalizeVisual(raw, context = "") {
+    if (raw === "auto") raw = { type: "studio" };
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const type = String(raw.type || '').toLowerCase();
+    if (type === "studio") return normalizeStudio(raw, context);
     if (experimentTypes.includes(type)) return normalizeExperiment({...raw,type});
     const title = cleanText(raw.title, 90) || VISUAL_TITLES[type] || '图解';
     const lead = cleanText(raw.lead || raw.hint, 180);
@@ -3003,7 +3005,7 @@ function createPlugin(require) {
   function VisualHeader(props) {
     const visual = props.visual;
     const badges = {
-      experiment:'参数实验', state:'状态转换', simulation:'逐步推演', scheduler:'调度实验', paging:'页面置换',
+      studio:'学科实验室', experiment:'参数实验', state:'状态转换', simulation:'逐步推演', scheduler:'调度实验', paging:'页面置换',
       timeline: '可拖动时间轴', flow: '点击流程图', compare: '对比表', lab: '可拖动参数实验',
       matrix: '矩阵观察窗', plot: '函数曲线 · 移动读数', memory: '地址空间地图',
       tree: '层级结构', sequence: '交互时序', code: '逐行讲解', image: '原图 · 可点',
@@ -3404,7 +3406,7 @@ function createPlugin(require) {
   const PLOT_FUNCS = {
     sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
     exp: Math.exp, log: Math.log10, ln: Math.log, sqrt: Math.sqrt, abs: Math.abs,
-    floor: Math.floor, ceil: Math.ceil, round: Math.round,
+    floor: Math.floor, ceil: Math.ceil, round: Math.round, sinc: x => x === 0 ? 1 : Math.sin(x)/x, sign: Math.sign, step: x => +(x >= 0),
   };
   function compilePlotExpr(expr, variables = ['x']) {
     const source = String(expr || '').trim();
@@ -4072,9 +4074,11 @@ function createPlugin(require) {
       h(VisualBlock,{visual}));
   }
 
+  const Studio = typeof studioKit === "function" && studioKit(React,{header:VisualHeader,compile:compilePlotExpr});
   function VisualBlock(props) {
     const visual = props.visual;
     if (!visual) return null;
+    if (visual.type === "studio") return h(Studio,{visual,key:JSON.stringify(visual)});
     if (experimentTypes.includes(visual.type)) return h(Interactive,{visual});
     if (visual.type === 'invalid') return h('p', { role: 'status', className: 'csl-visual-note' }, visual.title + ' · ' + visual.lead);
     if (visual.type === 'timeline') return h(TimelineVisual, { visual });
@@ -4195,7 +4199,7 @@ function createPlugin(require) {
 
   const UPDATE_STATE = { loaded: false, promise: null, data: null };
   function getClientVersion() {
-    return typeof PKG_VERSION === 'string' && PKG_VERSION ? PKG_VERSION : '3.28.0';
+    return typeof PKG_VERSION === 'string' && PKG_VERSION ? PKG_VERSION : '4.0.0';
   }
   function fetchUpdateStatus(force = false) {
     if (typeof fetch !== 'function') return Promise.resolve(null);
@@ -4432,7 +4436,7 @@ function createPlugin(require) {
         causeLabel: cleanText(m.causeLabel || '', 32),
         pitfall: String(m.pitfall || m.trap || '').trim().slice(0, 400),
         explanation,
-        visual: normalizeVisual(m.visual),
+        visual: normalizeVisual(m.visual, [m.title,m.prompt,m.pitfall].join(" ")),
         figure: normalizeFigure(m.figure),
         steps,
         remediationNote: String(m.remediationNote || m.remedialNote || '').trim().slice(0, 300),
@@ -4800,7 +4804,7 @@ function createPlugin(require) {
       conclusion: point.conclusion || '',
       expand: point.expand || '',
       figure: normalizeFigure(point.figure),
-      visual: normalizeVisual(point.visual),
+      visual: normalizeVisual(point.visual, [point.title,point.subtitle,point.text].join(" ")),
     })) : [];
     const rawTrap = data.trap;
     const trap = rawTrap && typeof rawTrap === 'object'
@@ -6451,7 +6455,7 @@ function createPlugin(require) {
     inject: ['slots'],
     // Exposed for focused renderer tests; not a DSH slot or global API.
     testApi: {
-      samplePolyline, quizDraft, Quiz, LessonCard, LessonFence, LessonSettingsPage,
+      studioStyles: CSS_FINAL, samplePolyline, quizDraft, Quiz, LessonCard, LessonFence, LessonSettingsPage,
       normalizeAppearance, detectHostTheme, detectBeautifyActive, resolveAppearance,
       getAppearanceConfig, setAppearanceConfig,
       normalizeLesson, normalizeChallenge, extractLegacyGivens, ChallengeBlock,
