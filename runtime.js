@@ -12,7 +12,7 @@ import { createStudyRuntime, isSideCompanionSession, recallCard, mergeOverlap, r
 import { discoverContextProviders } from './lib/context-providers.js';
 import { ERROR_CAUSE_IDS, ERROR_SEVERITIES } from './lib/diagnosis.js';
 import { inspectOcrEnvironment } from './lib/ocr.js';
-import { assembleTutorPrompt } from './lib/persona.js';
+import { assembleTutorPrompt, buildCompanionSystemPrompt } from './lib/persona.js';
 import { addOrUpdatePreference, PREFERENCE_CATEGORIES, removePreferences } from './lib/preferences.js';
 import { retrieve } from './lib/rag.js';
 import { createSettingsStore } from './lib/settings.js';
@@ -160,18 +160,6 @@ const OUTPUT = {
   schema: { type: 'object', additionalProperties: true },
   render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
 };
-
-const COMPANION_SYSTEM_PROMPT = [
-  '# 【高优先级】伴读侧边对话模式（覆盖上方所有 enhance-lesson 强制格式规则）',
-  '注意：尽管上方基础提示词与继承的历史消息使用了 `enhance-lesson` 讲义卡，但从现在起你在右侧边栏「伴读」中与学员进行轻松自然的 1 对 1 答疑，**必须覆盖**主对话的卡片模板要求：',
-  '- **禁止套讲义卡片模板**：普通答疑、追问、纠错、举例、辨析**一律直接用自然流畅的普通中文 Markdown 回复**（直接开口解答，不要重复用户问题，不要先拟一个「谁能……」「……的判据」式的标题，不要把文字包进 `enhance-lesson` 围栏）。',
-  '- **仅纯图解按需用围栏**：只有当确实需要**对比表、流程图、时间轴、状态机、函数曲线或交互实验**（或学员要求画图/演示）时，才在自然文字回答的下方**单独**插一个无标题纯图解块：',
-  '  ```enhance-lesson',
-  '  {"version":2,"compact":true,"visual":{"type":"compare","columns":["方案","调度权"],"rows":[["用户级","应用"],["混合","应用+内核"]]}}',
-  '  ```',
-  '  纯图解块里只放 `version`、`compact:true` 和 `visual`，**不要**放 `title`、`subtitle`、`points` 或重复的文字解释——文字解释一律写在围栏外面用自然对话说清楚。',
-  '- 保持与主对话一致的导师性格、风格与长期偏好，紧扣卡壳点直接解答，简洁省 Token，不重放整章；不在此处交卷、改写章节或推进进度。',
-].join('\n');
 
 const SIDE_WRITE_ACTIONS = new Set(['submit', 'remedial_submit', 'next', 'save_chapter', 'ingest']);
 
@@ -626,12 +614,13 @@ export function apply(ctx, config = {}) {
           retirement: '学习模式的导师补充提示词已停用。',
         });
 
-        // 伴读侧边对话（origin === 'side'）：放在系统提示词最末尾（高权重覆盖主对话模板规则），绝不污染用户聊天气泡。
+        // 伴读侧边对话（origin === 'side'）：放在系统提示词最末尾（高权重覆盖主对话模板规则，支持独立人设防 OOC 且改完设置下一轮生效）。
         if (sideSession) {
           prompt.section({
             name: 'course-studio/side-companion',
             order: 999,
-            text: COMPANION_SYSTEM_PROMPT,
+            text: () => buildCompanionSystemPrompt(settings.get()),
+            replacement: '伴读侧边对话人设与规则已更新。',
           });
         }
 

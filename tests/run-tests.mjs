@@ -2571,8 +2571,9 @@ test('伴读原生侧边对话：宿主重命名路由、缓存友好的伴读�
   const sideSection = sections.find((s) => s.name === 'course-studio/side-companion');
   assert.ok(sideSection, '伴读规则应写在系统提示词 section，不污染用户消息');
   assert.equal(sideSection.order, 999);
-  assert.match(sideSection.text, /禁止套讲义卡片模板/);
-  assert.match(sideSection.text, /compact/);
+  const sideSectionText = typeof sideSection.text === 'function' ? sideSection.text() : sideSection.text;
+  assert.match(sideSectionText, /禁止套讲义卡片模板/);
+  assert.match(sideSectionText, /compact/);
 
   const rawUserMsg = { role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: '这里没懂' }] };
   const decision = await preStepHook(
@@ -2593,7 +2594,7 @@ test('伴读原生侧边对话：宿主重命名路由、缓存友好的伴读�
   assert.match(sidePersonaPrompt, /幽默风趣/);
   assert.doesNotMatch(sidePersonaPrompt, /points\[\]\.subtitle|小节标题/);
   const { stripMainCardMandate } = await import('../lib/study-runtime.js');
-  const cleanedSideSys = stripMainCardMandate(coachText + '\n\n' + sideSection.text);
+  const cleanedSideSys = stripMainCardMandate(coachText + '\n\n' + sideSectionText);
   assert.doesNotMatch(cleanedSideSys, /一律只发一个标为 `enhance-lesson`/, '伴读请求不得再含主对话强制卡片规则');
   assert.match(cleanedSideSys, /禁止套讲义卡片模板/);
   const guideMatched = await registeredTool.execute({ action: 'help', query: '伴读' });
@@ -2868,6 +2869,82 @@ test('v4.0 动态思考深度：开始学习与工具调度步降档、派生 si
   // 4. resolveSideEffort 同样绝不回退到 off/none
   const offLlm = { resolveModelInfo: async () => offModelInfo };
   assert.equal(await resolveSideEffort(offLlm, route, { question: '这是什么', reasoningMode: 'auto' }), 'minimal');
+});
+
+test('v4.0 伴读独立人设预设、自定义人设、防 OOC 身份切割与设置页联动', async () => {
+  const { BUILTIN_COMPANION_PERSONAS, resolveCompanionPersona, buildCompanionSystemPrompt, assembleTutorPrompt } = await import('../lib/persona.js');
+  assert.ok(BUILTIN_COMPANION_PERSONAS.length >= 7);
+  assert.equal(BUILTIN_COMPANION_PERSONAS[0].id, 'follow');
+
+  // 1. 默认 follow 继承主导师人设，不注入独立防 OOC 段
+  const { root } = await fresh(false);
+  const store = createSettingsStore(path.join(root, 'settings.json'));
+  const def = store.get();
+  assert.equal(def.sideChatConfig.personaId, 'follow');
+  const followSys = buildCompanionSystemPrompt(def);
+  assert.match(followSys, /保持与主对话一致的导师性格/);
+  assert.doesNotMatch(followSys, /防出戏/);
+
+  // 2. 切换为独立预设（如 deskmate）：主导师严谨人设与冷淡风格不再污染伴读，伴读启用防 OOC 身份切割 + 语气锚点，仍保留长期偏好与手写补充
+  store.update({
+    personaId: 'rigorous',
+    style: { warmth: 'less' },
+    coachAppend: '公式必须标清单位',
+    sideChatConfig: { personaId: 'deskmate' },
+  });
+  const saved = store.get();
+  assert.equal(saved.sideChatConfig.personaId, 'deskmate');
+  const mainPrompt = assembleTutorPrompt(saved, { isSide: false });
+  const sideCoachPrompt = assembleTutorPrompt(saved, { isSide: true });
+  assert.match(mainPrompt, /严谨教授/);
+  assert.match(mainPrompt, /公事公办/);
+  assert.doesNotMatch(sideCoachPrompt, /严谨教授/);
+  assert.doesNotMatch(sideCoachPrompt, /公事公办/);
+  assert.match(sideCoachPrompt, /公式必须标清单位/);
+  const deskmateSys = buildCompanionSystemPrompt(saved);
+  assert.match(deskmateSys, /独立伴读人设与防出戏/);
+  assert.match(deskmateSys, /主讲导师/);
+  assert.match(deskmateSys, /学霸同桌/);
+  assert.match(deskmateSys, /语气参考锚点/);
+
+  // 3. 自定义伴读人设与欢迎语（含空 prompt 自动安全回退到 follow）
+  store.update({ sideChatConfig: { personaId: 'custom', customPersonaName: '赛博助教', customPersonaPrompt: '', customGreeting: '' } });
+  assert.equal(resolveCompanionPersona(store.get().sideChatConfig).independent, false);
+  store.update({ sideChatConfig: { personaId: 'custom', customPersonaName: '赛博助教', customPersonaPrompt: '说话利落带点极客味', customGreeting: '终端已上线，直接说卡壳点。' } });
+  const customResolved = resolveCompanionPersona(store.get().sideChatConfig);
+  assert.equal(customResolved.independent, true);
+  assert.equal(customResolved.name, '赛博助教');
+  assert.equal(customResolved.greeting, '终端已上线，直接说卡壳点。');
+  assert.match(buildCompanionSystemPrompt(store.get()), /赛博助教/);
+  assert.match(buildCompanionSystemPrompt(store.get()), /说话利落带点极客味/);
+
+  // 4. 非法 personaId 自动清洗回 follow
+  store.update({ sideChatConfig: { personaId: 'not-a-real-persona' } });
+  assert.equal(store.get().sideChatConfig.personaId, 'follow');
+
+  // 5. 前端设置页渲染所有伴读人设卡片 + 自定义表单 + 欢迎语联动
+  const clientMod = await loadClient();
+  const { LessonSettingsPage } = clientMod;
+  assert.equal(clientMod.resolveCompanionGreeting({ personaId: 'follow' }), clientMod.COMPANION_GREETING);
+  assert.match(clientMod.resolveCompanionGreeting({ personaId: 'senior' }), /拆开看/);
+  assert.equal(clientMod.resolveCompanionGreeting({ personaId: 'custom', customGreeting: '自定义你好' }), '自定义你好');
+  const teachingPreset = JSON.stringify(LessonSettingsPage({
+    initialSection: 'teaching',
+    initialData: { values: { ...store.get(), sideChatConfig: { ...store.get().sideChatConfig, personaId: 'sharp_ta' } } },
+  }));
+  assert.match(teachingPreset, /data-companion-persona-picker/);
+  assert.match(teachingPreset, /温柔学姐\/学长/);
+  assert.match(teachingPreset, /学霸同桌/);
+  assert.match(teachingPreset, /犀利硬核助教/);
+  assert.match(teachingPreset, /极简速查助手/);
+  assert.match(teachingPreset, /启发讨论搭子/);
+  assert.match(teachingPreset, /应试避坑助教/);
+  assert.match(teachingPreset, /data-companion-persona-preview":"sharp_ta"/);
+  const teachingCustom = JSON.stringify(LessonSettingsPage({
+    initialSection: 'teaching',
+    initialData: { values: { ...store.get(), sideChatConfig: { ...store.get().sideChatConfig, personaId: 'custom' } } },
+  }));
+  assert.match(teachingCustom, /data-companion-persona-custom/);
 });
 
 // ---------------- runner ----------------

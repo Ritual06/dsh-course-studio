@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildContextPreview, discoverContextProviders } from './lib/context-providers.js';
 import { inspectOcrEnvironment, testOcrEngine } from './lib/ocr.js';
-import { BUILTIN_PERSONAS, FLOW_ORDERS, STYLE_DIMENSIONS } from './lib/persona.js';
+import { BUILTIN_COMPANION_PERSONAS, BUILTIN_PERSONAS, FLOW_ORDERS, STYLE_DIMENSIONS } from './lib/persona.js';
 import { createSettingsHandler, createSettingsStore } from './lib/settings.js';
 import { createSideChatHandlers } from './lib/side-chat.js';
 import { discoverSkills, syncLiveSkills } from './lib/skills-live.js';
@@ -75,6 +75,7 @@ export function apply(ctx, config = {}) {
     version: CURRENT_VERSION,
     repoUrl: DEFAULT_REPO_URL,
     personas: BUILTIN_PERSONAS,
+    companionPersonas: BUILTIN_COMPANION_PERSONAS,
     styleDimensions: STYLE_DIMENSIONS,
     flowOrders: FLOW_ORDERS,
     settingsFile: store.file,

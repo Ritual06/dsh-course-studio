@@ -1759,6 +1759,58 @@ function createPlugin(require) {
   const SIDE_CHAT_STORAGE_KEY = 'dsh-course-studio:side-chat-cfg';
   const COMPANION_TITLE = '伴读';
   const COMPANION_GREETING = '嗨~我是你的伴读，有什么问题可以随时在这询问我哦~';
+  const COMPANION_PERSONAS = [
+    {
+      id: 'follow',
+      name: '跟随主对话导师',
+      tagline: '与主对话保持同一位导师的性格与风格',
+      description: '默认档：伴读与主对话共享同一位导师性格与细调风格，不额外增加角色提示词。',
+      greeting: COMPANION_GREETING,
+    },
+    {
+      id: 'senior',
+      name: '温柔学姐/学长',
+      tagline: '把抽象讲义翻成大白话，耐心兜底不催促',
+      description: '适合主讲偏严谨学术时互补：先稳住卡壳情绪，再用温和亲切的口语拆解定义和公式。',
+      greeting: '嗨~刚才老师讲得太快的话随时喊我，咱们慢慢把卡壳的地方拆开看~',
+    },
+    {
+      id: 'deskmate',
+      name: '学霸同桌',
+      tagline: '直觉神比喻 + 轻松吐槽，两句话抓本质',
+      description: '像坐在旁边给你划重点的同桌：语言轻松接地气、善用生活神比喻，把长句压成一眼秒懂的本质。',
+      greeting: '嘿，哪段看迷糊了？指给我看，我用大白话给你两句讲透~',
+    },
+    {
+      id: 'sharp_ta',
+      name: '犀利硬核助教',
+      tagline: '一针见血戳破误区，拒绝糊弄，专治似懂非懂',
+      description: '不客套不灌鸡汤，直指概念混淆的根源，讲清后用一句极短反问确认真懂。',
+      greeting: '卡哪了直接说，别绕弯子——我帮你把没想透的那个点揪出来。',
+    },
+    {
+      id: 'tldr',
+      name: '极简速查助手',
+      tagline: '零寒暄、直给核心结论、对比和记忆口诀',
+      description: '最省时间也最省 Token：删掉客套铺垫，直给一句核心结论、关键区分与易错点。',
+      greeting: '伴读已就绪。直接发卡壳的术语、公式或片段，我只给核心结论。',
+    },
+    {
+      id: 'socratic_pal',
+      name: '启发讨论搭子',
+      tagline: '先抛小问题带你推出来，不直接剧透答案',
+      description: '顺着你当前的理解抛一个短反例或二选一问题，帮你自己转过弯来再简短收尾。',
+      greeting: '嗨~卡住的地方先别急着背答案，跟我说说你现在是怎么理解的？',
+    },
+    {
+      id: 'exam_ta',
+      name: '应试避坑助教',
+      tagline: '专盯高频考点、辨析陷阱与拿分关键词',
+      description: '围绕当前讲义直接提炼「考不考、怎么出题、最容易掉哪个坑、大题踩分词」。',
+      greeting: '嗨~哪里拿不准随时问我，我直接告诉你考试怎么考、坑在哪！',
+    },
+  ];
+  const COMPANION_PERSONA_IDS = new Set([...COMPANION_PERSONAS.map((p) => p.id), 'custom']);
   const OFFICIAL_SIDECHAT_PREFIX = 'dsh-resource://sidechat/session/';
   const FALLBACK_COMPANION_PREFIX = 'dsh-resource://course-companion/session/';
   const FALLBACK_COMPANION_TAB_ID = 'dsh-course-studio/companion';
@@ -1770,7 +1822,21 @@ function createPlugin(require) {
     allowVisualTools: true,
     maxHistoryTurns: 6,
     onboardingSeen: false,
+    personaId: 'follow',
+    customPersonaName: '',
+    customPersonaPrompt: '',
+    customGreeting: '',
   };
+
+  function resolveCompanionGreeting(cfg) {
+    const c = cfg && typeof cfg === 'object' ? cfg : SIDE_CHAT_DEFAULTS;
+    if (c.personaId === 'custom') {
+      const custom = typeof c.customGreeting === 'string' ? c.customGreeting.trim() : '';
+      return custom || COMPANION_GREETING;
+    }
+    const found = COMPANION_PERSONAS.find((p) => p.id === c.personaId);
+    return (found && found.greeting) || COMPANION_GREETING;
+  }
 
   function normalizeSideChatConfig(raw) {
     const srcCfg = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -1781,6 +1847,8 @@ function createPlugin(require) {
     const turns = Number.isFinite(Number(srcCfg.maxHistoryTurns))
       ? Math.max(2, Math.min(12, Math.round(Number(srcCfg.maxHistoryTurns))))
       : SIDE_CHAT_DEFAULTS.maxHistoryTurns;
+    const personaId = typeof srcCfg.personaId === 'string' && COMPANION_PERSONA_IDS.has(srcCfg.personaId)
+      ? srcCfg.personaId : SIDE_CHAT_DEFAULTS.personaId;
     return {
       enabled: typeof srcCfg.enabled === 'boolean' ? srcCfg.enabled : SIDE_CHAT_DEFAULTS.enabled,
       contextBudget: budget,
@@ -1788,6 +1856,10 @@ function createPlugin(require) {
       allowVisualTools: typeof srcCfg.allowVisualTools === 'boolean' ? srcCfg.allowVisualTools : SIDE_CHAT_DEFAULTS.allowVisualTools,
       maxHistoryTurns: turns,
       onboardingSeen: typeof srcCfg.onboardingSeen === 'boolean' ? srcCfg.onboardingSeen : SIDE_CHAT_DEFAULTS.onboardingSeen,
+      personaId,
+      customPersonaName: typeof srcCfg.customPersonaName === 'string' ? srcCfg.customPersonaName.trim().slice(0, 32) : '',
+      customPersonaPrompt: typeof srcCfg.customPersonaPrompt === 'string' ? srcCfg.customPersonaPrompt.trim().slice(0, 1200) : '',
+      customGreeting: typeof srcCfg.customGreeting === 'string' ? srcCfg.customGreeting.trim().slice(0, 160) : '',
     };
   }
 
@@ -5603,8 +5675,9 @@ function createPlugin(require) {
     return dividerRow;
   }
 
-  function mountCompanionGreetingNode(container, sessionId) {
+  function mountCompanionGreetingNode(container, sessionId, greetingText) {
     if (!container || typeof document === 'undefined') return () => {};
+    const text = String(greetingText || COMPANION_GREETING);
     let styleEl = container.querySelector('style[data-course-companion-style]');
     if (!styleEl) {
       styleEl = document.createElement('style');
@@ -5620,8 +5693,8 @@ function createPlugin(require) {
         node.className = 'csl-companion-greet';
         node.setAttribute('data-course-companion-greeting', sessionId);
         node.setAttribute('role', 'status');
-        node.textContent = COMPANION_GREETING;
       }
+      if (node.textContent !== text) node.textContent = text;
       const divider = findInheritedDivider(container);
       if (divider && divider.parentElement) {
         const dividerRow = hideInheritedHistory(container, divider) || divider;
@@ -5702,19 +5775,21 @@ function createPlugin(require) {
   }
 
   function CompanionGreetingController(props) {
+    const sideCfg = useSideChatConfig(props.sideChatConfig);
+    const greeting = resolveCompanionGreeting(sideCfg);
     const ref = useRef(null);
     useEffect(() => {
       const el = ref.current;
       if (!el || typeof el.closest !== 'function') return;
       const sideRoot = el.closest('[data-sidechat],[data-course-companion]');
       if (!sideRoot) return;
-      return mountCompanionGreetingNode(sideRoot, props.sessionId || 'side');
-    }, [props.sessionId]);
+      return mountCompanionGreetingNode(sideRoot, props.sessionId || 'side', greeting);
+    }, [props.sessionId, greeting]);
     return h('span', {
       ref,
       hidden: true,
       'data-course-companion-greeting-anchor': props.sessionId || '',
-      'data-greeting-text': COMPANION_GREETING,
+      'data-greeting-text': greeting,
     });
   }
 
@@ -5742,7 +5817,7 @@ function createPlugin(require) {
     if (resolvedPreset !== 'image-enhancement') return null;
     if (listed && listed.origin === 'subagent') return null;
     if (listed && listed.origin === 'side') {
-      return h(CompanionGreetingController, { sessionId: props.sessionId });
+      return h(CompanionGreetingController, { sessionId: props.sessionId, sideChatConfig: props.sideChatConfig });
     }
     return h(CompanionAutoOpener, { sessionId: props.sessionId, running: Boolean(listed && listed.running), sideChatConfig: props.sideChatConfig });
   }
@@ -6645,7 +6720,7 @@ function createPlugin(require) {
         h('div', { className: 'csl-set-group-head' },
           h('div', null,
             h('h3', { className: 'csl-set-group-title' }, '伴读（原生侧边对话）'),
-            h('p', { className: 'csl-set-group-desc' }, '仅在学习模式下生效：自动在右侧边栏弹出 DSH 原生侧边对话，继承当前导师性格与上下文并支持图解与工具调用。'))),
+            h('p', { className: 'csl-set-group-desc' }, '仅在学习模式下生效：自动在右侧边栏弹出 DSH 原生侧边对话，支持跟随导师或切换独立伴读人设（内置身份切割防 OOC）与按需图解。'))),
         h('div', { className: 'csl-set-group-body' },
           h(SettingRow, {
             label: '进入学习模式自动弹出伴读',
@@ -6668,7 +6743,77 @@ function createPlugin(require) {
               h('option', { value: 'low' }, '始终低档（最省 Token）'),
               h('option', { value: 'medium' }, '中档'),
               h('option', { value: 'follow' }, '跟随主对话')),
-          }))));
+          }),
+          (() => {
+            const sideCfg = Object.assign({}, SIDE_CHAT_DEFAULTS, values.sideChatConfig || {});
+            const activeCompanionId = sideCfg.personaId || 'follow';
+            const companionList = (Array.isArray(meta.companionPersonas) && meta.companionPersonas.length)
+              ? meta.companionPersonas
+              : COMPANION_PERSONAS;
+            const activePreset = companionList.find((p) => p.id === activeCompanionId);
+            return h('div', { className: 'csl-set-subblock', 'data-companion-persona-picker': 'true', style: { paddingTop: '10px', borderTop: '1px solid var(--cs-border-soft, rgba(255,255,255,0.08))' } },
+              h('div', { className: 'csl-set-row-label', style: { fontWeight: 600, fontSize: '13px', marginBottom: '2px' } }, '伴读独立人设（内置防 OOC 身份切割）'),
+              h('div', { className: 'csl-set-row-desc', style: { fontSize: '12px', opacity: 0.78, marginBottom: '8px' } },
+                '默认跟随主对话导师；切为独立人设后，伴读会自动区分「主讲导师的讲义」与「自己的伴读角色」，改完设置下一轮追问立即生效。'),
+              h('div', { className: 'csl-persona-grid' },
+                companionList.map((p) => h('button', {
+                  key: p.id,
+                  type: 'button',
+                  className: 'csl-persona-card' + (activeCompanionId === p.id ? ' is-active' : ''),
+                  'data-companion-persona': p.id,
+                  onClick: () => patchNested('sideChatConfig', 'personaId', p.id),
+                },
+                  h('span', { className: 'csl-persona-name' }, p.name),
+                  h('span', { className: 'csl-persona-tag' }, p.tagline))),
+                h('button', {
+                  key: 'custom',
+                  type: 'button',
+                  className: 'csl-persona-card' + (activeCompanionId === 'custom' ? ' is-active' : ''),
+                  'data-companion-persona': 'custom',
+                  onClick: () => patchNested('sideChatConfig', 'personaId', 'custom'),
+                },
+                  h('span', { className: 'csl-persona-name' }, '自定义伴读'),
+                  h('span', { className: 'csl-persona-tag' }, '自由设定独立伴读性格、口癖与欢迎语'))),
+              activePreset && activePreset.id !== 'follow'
+                ? h('div', {
+                    className: 'csl-set-note',
+                    'data-companion-persona-preview': activePreset.id,
+                    style: { marginTop: '8px', padding: '9px 11px', borderRadius: '8px', fontSize: '12px', lineHeight: 1.55, background: 'color-mix(in srgb, var(--cs-accent) 7%, transparent)', border: '1px solid color-mix(in srgb, var(--cs-accent) 22%, transparent)' },
+                  },
+                    h('div', null, activePreset.description),
+                    h('div', { style: { marginTop: '4px', opacity: 0.85 } }, '首条欢迎语：「' + activePreset.greeting + '」'))
+                : null,
+              activeCompanionId === 'custom'
+                ? h('div', {
+                    'data-companion-persona-custom': 'true',
+                    style: { marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' },
+                  },
+                    h('input', {
+                      type: 'text',
+                      className: 'csl-set-input',
+                      maxLength: 32,
+                      placeholder: '伴读称呼（可选，例如：温柔学姐 / 毒舌同桌 / 架构师助教）',
+                      value: sideCfg.customPersonaName || '',
+                      onChange: (e) => patchNested('sideChatConfig', 'customPersonaName', e.target.value),
+                    }),
+                    h('textarea', {
+                      className: 'csl-set-textarea',
+                      rows: 3,
+                      maxLength: 1200,
+                      placeholder: '写清楚伴读的性格、口吻与讲解偏好，建议附 1~2 句口癖示例（最能防 OOC）。留空时自动回退为跟随主对话导师。',
+                      value: sideCfg.customPersonaPrompt || '',
+                      onChange: (e) => patchNested('sideChatConfig', 'customPersonaPrompt', e.target.value),
+                    }),
+                    h('input', {
+                      type: 'text',
+                      className: 'csl-set-input',
+                      maxLength: 160,
+                      placeholder: '自定义首次打开欢迎语（可选，留空用默认欢迎语）',
+                      value: sideCfg.customGreeting || '',
+                      onChange: (e) => patchNested('sideChatConfig', 'customGreeting', e.target.value),
+                    }))
+                : null);
+          })())));
 
     // 3. 技能管理分区
     const renderSkillsSection = () => {
@@ -7201,7 +7346,7 @@ function createPlugin(require) {
       TimelineMarkerRail, formatTimelineClock, shortTimelineLabel, VisualBlock, TimelineVisual,
       FlowVisual, CompareVisual, LanesVisual, LabVisual, labScene, labApply, compilePlotExpr,
       createHostBridge,
-      COMPANION_TITLE, COMPANION_GREETING,
+      COMPANION_TITLE, COMPANION_GREETING, COMPANION_PERSONAS, resolveCompanionGreeting,
       normalizeSideChatConfig, getSideChatConfig, setSideChatConfig,
       isLearningMainSession, findExistingCompanionChild, ensureCompanionOpen, resetCompanionAutoState,
       hideInheritedHistory,
