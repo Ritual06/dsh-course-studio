@@ -8,7 +8,7 @@ import os from 'node:os';
 import { existsSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createStudyRuntime, recallCard, mergeOverlap, reuseEvidence } from './lib/study-runtime.js';
+import { createStudyRuntime, isSideCompanionSession, recallCard, mergeOverlap, reuseEvidence } from './lib/study-runtime.js';
 import { discoverContextProviders } from './lib/context-providers.js';
 import { ERROR_CAUSE_IDS, ERROR_SEVERITIES } from './lib/diagnosis.js';
 import { inspectOcrEnvironment } from './lib/ocr.js';
@@ -85,8 +85,8 @@ export function createPresentationAssetHandler(baseDir, kind) {
 }
 
 // 每轮装配都会调用：文件没变时命中 mtime 缓存，改完设置或聊天记住偏好后下一轮立即生效。
-function learnerPrompt(store, courseId = null) {
-  return assembleTutorPrompt(store.get(), { courseId });
+function learnerPrompt(store, courseId = null, opts = {}) {
+  return assembleTutorPrompt(store.get(), { courseId, isSide: Boolean(opts.isSide) });
 }
 
 /**
@@ -148,7 +148,7 @@ async function environmentStatus(ocrDevice = 'auto') {
 }
 
 const TOOL_DESCRIPTION = [
-  'environment 查 OCR/检索设备，catalog 查目录，search 查原文页码，status 查进度与记忆，lesson 取本章讲义、题面和配图。',
+  'environment 查 OCR/检索设备，help 仅在用户询问本模式用法/功能/设置时按需查阅使用手册，catalog 查目录，search 查原文页码，status 查进度与记忆，lesson 取本章讲义、题面和配图。',
   'card 根据摘要里的 cardId 读取本会话原始讲义卡。',
   'ingest 将本地课件转存并建索引，save_chapter 建章或修订，note 记真实疑问或有效讲法。',
   'preference 管理学员明确要求的长期偏好。',
@@ -160,6 +160,96 @@ const OUTPUT = {
   schema: { type: 'object', additionalProperties: true },
   render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
 };
+
+const COMPANION_SYSTEM_PROMPT = [
+  '# 【高优先级】伴读侧边对话模式（覆盖上方所有 enhance-lesson 强制格式规则）',
+  '注意：尽管上方基础提示词与继承的历史消息使用了 `enhance-lesson` 讲义卡，但从现在起你在右侧边栏「伴读」中与学员进行轻松自然的 1 对 1 答疑，**必须覆盖**主对话的卡片模板要求：',
+  '- **禁止套讲义卡片模板**：普通答疑、追问、纠错、举例、辨析**一律直接用自然流畅的普通中文 Markdown 回复**（直接开口解答，不要重复用户问题，不要先拟一个「谁能……」「……的判据」式的标题，不要把文字包进 `enhance-lesson` 围栏）。',
+  '- **仅纯图解按需用围栏**：只有当确实需要**对比表、流程图、时间轴、状态机、函数曲线或交互实验**（或学员要求画图/演示）时，才在自然文字回答的下方**单独**插一个无标题纯图解块：',
+  '  ```enhance-lesson',
+  '  {"version":2,"compact":true,"visual":{"type":"compare","columns":["方案","调度权"],"rows":[["用户级","应用"],["混合","应用+内核"]]}}',
+  '  ```',
+  '  纯图解块里只放 `version`、`compact:true` 和 `visual`，**不要**放 `title`、`subtitle`、`points` 或重复的文字解释——文字解释一律写在围栏外面用自然对话说清楚。',
+  '- 保持与主对话一致的导师性格、风格与长期偏好，紧扣卡壳点直接解答，简洁省 Token，不重放整章；不在此处交卷、改写章节或推进进度。',
+].join('\n');
+
+const SIDE_WRITE_ACTIONS = new Set(['submit', 'remedial_submit', 'next', 'save_chapter', 'ingest']);
+
+/**
+ * 按需查阅使用手册（docs/user-guide.md）：仅当用户询问本模式用法/设置/排障时调用，
+ * 平常不注入上下文以节省 Token；传 query 时只返回命中的相关章节。
+ */
+export async function lookupUserGuide(pkgDir, { query = '', fullEvidence = false } = {}) {
+  const file = path.join(pkgDir, 'docs', 'user-guide.md');
+  let raw = '';
+  try {
+    raw = await fs.readFile(file, 'utf8');
+  } catch {
+    return { ok: false, error: '未找到使用手册文件 docs/user-guide.md。' };
+  }
+  const sections = [];
+  const parts = raw.split(/\r?\n(?=##\s+)/);
+  const intro = (parts[0] || '').trim();
+  for (let i = 1; i < parts.length; i += 1) {
+    const block = parts[i].trim();
+    const firstLine = block.split(/\r?\n/, 1)[0] || '';
+    const heading = firstLine.replace(/^##\s+/, '').trim();
+    sections.push({ index: i, heading, content: block });
+  }
+  const toc = sections.map((s) => s.heading);
+  const q = String(query || '').trim();
+  if (fullEvidence || !q) {
+    if (fullEvidence || raw.length <= 2800) {
+      return { ok: true, mode: 'full', toc, manual: raw.trim() };
+    }
+    const brief = [intro, '', '## 目录', ...toc.map((t) => `- ${t}`), '', sections[0]?.content || '', '', sections[1]?.content || ''].filter(Boolean).join('\n');
+    return {
+      ok: true,
+      mode: 'overview',
+      toc,
+      manual: brief,
+      tip: '如需查看某一具体功能的详细说明，可传 query（如「伴读」「偏好」「省 Token」「OCR」「补测」）或 fullEvidence:true 获取完整手册。',
+    };
+  }
+
+  const terms = [...new Set(
+    q.toLowerCase()
+      .split(/[\s,，。、？！?!；;：:/|+]+/)
+      .flatMap((t) => (t.length >= 4 && /[\p{Script=Han}]/u.test(t) ? [t, ...Array.from({ length: Math.min(8, t.length - 1) }, (_, idx) => t.slice(idx, idx + 2))] : [t]))
+      .filter((t) => t.length >= 2 || /^[a-z0-9]+$/i.test(t)),
+  )];
+  const scored = sections.map((sec) => {
+    const hLow = sec.heading.toLowerCase();
+    const bLow = sec.content.toLowerCase();
+    let score = 0;
+    if (bLow.includes(q.toLowerCase())) score += 8;
+    if (hLow.includes(q.toLowerCase())) score += 10;
+    for (const term of terms) {
+      if (hLow.includes(term)) score += 4;
+      if (bLow.includes(term)) score += 1.5;
+    }
+    return { sec, score };
+  }).filter((item) => item.score > 0).sort((a, b) => b.score - a.score);
+
+  const picked = scored.slice(0, 3).map((x) => x.sec);
+  if (!picked.length) {
+    return {
+      ok: true,
+      mode: 'toc',
+      query: q,
+      toc,
+      manual: [intro, '', '未直接命中具体小节，以下为手册全部章节目录（可按目录关键词再查或传 fullEvidence:true）：', ...toc.map((t) => `- ${t}`)].join('\n'),
+    };
+  }
+  return {
+    ok: true,
+    mode: 'matched',
+    query: q,
+    toc,
+    matchedHeadings: picked.map((s) => s.heading),
+    manual: picked.map((s) => s.content).join('\n\n---\n\n'),
+  };
+}
 
 // 保留已有本地课程。新安装默认沿用公开版本的用户数据目录。
 export function defaultDataDir(pkg, home = os.homedir()) {
@@ -234,8 +324,8 @@ export function apply(ctx, config = {}) {
         properties: {
           action: {
             type: 'string',
-            enum: ['card', 'environment', 'status', 'catalog', 'search', 'lesson', 'submit', 'remedial_submit', 'next', 'ingest', 'save_chapter', 'note', 'preference', 'diagnose'],
-            description: '未建课先 ingest 再 save_chapter。',
+            enum: ['card', 'environment', 'help', 'status', 'catalog', 'search', 'lesson', 'submit', 'remedial_submit', 'next', 'ingest', 'save_chapter', 'note', 'preference', 'diagnose'],
+            description: '未建课先 ingest 再 save_chapter；help 仅在用户问本模式怎么用时查阅使用手册。',
           },
           fullEvidence: { type: 'boolean', description: 'search 强制返回完整原文，跳过复用与合并。分页 offset 按 consumed 或原条数累加。' },
           cardId: { type: 'string', description: 'card 的原卡编号，仅当前会话。' },
@@ -403,6 +493,7 @@ export function apply(ctx, config = {}) {
         switch (args.action) {
           case 'card': return recallCard(exec?.agent?.session,args.cardId);
           case 'environment': return environmentStatus(prefs.ocrConfig?.device || 'auto');
+          case 'help': return lookupUserGuide(pkgDir, { query: args.query, fullEvidence: Boolean(args.fullEvidence) });
           case 'catalog': return tutor.lookup(args);
           case 'search': {
             const result = await tutor.lookup(args);
@@ -507,7 +598,7 @@ export function apply(ctx, config = {}) {
             }
             throw new TutorError('INVALID_PREFERENCE', 'preference.op 只能是 list、add、update 或 remove。');
           }
-          default: throw new TutorError('UNKNOWN_ACTION', 'action 只能是 environment、catalog、search、status、lesson、submit、remedial_submit、next、ingest、save_chapter、note、preference 或 diagnose。');
+          default: throw new TutorError('UNKNOWN_ACTION', 'action 只能是 environment、help、catalog、search、status、lesson、submit、remedial_submit、next、ingest、save_chapter、note、preference 或 diagnose。');
         }
       },
     });
@@ -524,15 +615,25 @@ export function apply(ctx, config = {}) {
       const selected = root.get('agentPresets')?.composedPreset(agent.ctx);
       if (selected !== 'image-enhancement') return;
       filtered.add(agent);
+      const sideSession = isSideCompanionSession(agent.session);
       const prompt = agent.ctx.get?.('systemPrompt');
       if (prompt) {
         prompt.section({
           name: 'course-studio/coach',
           order: 95,
-          text: () => learnerPrompt(settings),
+          text: () => learnerPrompt(settings, null, { isSide: sideSession }),
           replacement: '学习模式的导师提示词、人设与讲授偏好已更新。',
           retirement: '学习模式的导师补充提示词已停用。',
         });
+
+        // 伴读侧边对话（origin === 'side'）：放在系统提示词最末尾（高权重覆盖主对话模板规则），绝不污染用户聊天气泡。
+        if (sideSession) {
+          prompt.section({
+            name: 'course-studio/side-companion',
+            order: 999,
+            text: COMPANION_SYSTEM_PROMPT,
+          });
+        }
 
         // 依据真实发现的宿主上下文与插件提示段，在学习模式作用域精确隔离被关闭的第三方注入。
         const currentSettings = settings.get();
@@ -586,9 +687,15 @@ export function apply(ctx, config = {}) {
       const available = agent.ctx.tools.names(agent).restrictable;
       const effective = allow.filter((name) => available.has(name));
       if (effective.length) agent.ctx.tools.restrict({ allow: effective });
-      agent.ctx.tools.guard((exec) => exec.name === 'cua_run_code'
-        ? '学习模式使用只读讲义与课程记忆，不操作桌面；请使用 course_tutor。'
-        : undefined);
+      agent.ctx.tools.guard((exec) => {
+        if (exec.name === 'cua_run_code') {
+          return '学习模式使用只读讲义与课程记忆，不操作桌面；请使用 course_tutor。';
+        }
+        if (isSideCompanionSession(agent.session) && exec.name === 'course_tutor' && SIDE_WRITE_ACTIONS.has(exec.arguments?.action)) {
+          return '伴读侧边对话仅用于答疑与可视化辅助，不提交测验、不改写章节或推进进度；请回到主对话操作。';
+        }
+        return undefined;
+      });
     } catch (error) {
       throw error;
     }

@@ -57,14 +57,9 @@ add(
       [m + 1.96 * s, 7],
     ])
       g.curve(F, 3, a, b, true);
-    for (const q of [g, h])
-      line(
-        q.X(l + (r - l) * t),
-        q.base,
-        q.X(l + (r - l) * t),
-        q.Y(q === g ? F(l + (r - l) * t) : G(l + (r - l) * t)),
-        1,
-      );
+    const x = l + (r - l) * t;
+    g.active(g.X(x), g.Y(F(x)));
+    h.active(h.X(x), h.Y(G(x)));
     return (
       '区间概率 ' +
       fmt(G(r) - G(l)) +
@@ -255,11 +250,11 @@ add(
     ['供给斜率', 0.5, 3, 1, 0.1],
   ],
   ({ graph, dot }, [a, b, c, d]) => {
-    const { curve, X, Y } = graph(0, 100, 0, 100, undefined, '数量', '价格'),
+    const { curve, X, Y, active } = graph(0, 100, 0, 100, undefined, '数量', '价格'),
       x = (a - b) / (c + d);
     curve((x) => a - c * x);
     curve((x) => b + d * x, 1);
-    if (x >= 0) dot(X(x), Y(b + d * x), 6, 2);
+    if (x >= 0) active(X(x), Y(b + d * x), 6, 2);
     return x < 0 ? '无非负交点' : '均衡数量 ' + fmt(x) + ' · 价格 ' + fmt(b + d * x);
   },
 );

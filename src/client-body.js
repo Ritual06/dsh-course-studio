@@ -1449,6 +1449,91 @@ function createPlugin(require) {
 .csl-trend-dot{stroke:var(--csl-trend-dot-stroke)}
 .csl-curve-grid{stroke:var(--csl-curve-grid)}
 .csl-curve-text{fill:var(--csl-curve-text)}
+/* Offline subject studios */
+.csl-root .csl-studio{--panel:#192530;--edge:#ffffff19;--soft:#aecbe50e;--fg:#e4eef6;--muted:#afc1d1;--accent:#60dfcf;--track:#526472;--t1:#ffbc71;--t2:#baabff;--t3:#ff8fab;--t4:#81caff;--t5:#b4da86;color-scheme:dark;color:var(--fg);min-width:0;overflow-wrap:anywhere;container-type:inline-size}
+.csl-root[data-csl-theme=light] .csl-studio{--panel:#f6f9fc;--edge:#0f172a1f;--soft:#3267800b;--fg:#19334b;--muted:#476176;--accent:#007568;--track:#c2d3df;--t1:#994d04;--t2:#6244c3;--t3:#b12250;--t4:#09639c;--t5:#456f12;color-scheme:light}
+.csl-studio,.csl-studio *{font-variant-numeric:tabular-nums;box-sizing:border-box;min-width:0}
+.csl-root .csl-studio .csl-visual[data-visual=studio]{background:linear-gradient(145deg,var(--soft),transparent 65%),var(--panel);border:1px solid var(--edge);color:var(--fg);border-radius:16px;padding:18px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.csl-root[data-csl-surface=transparent] .csl-studio .csl-visual[data-visual=studio]{background:color-mix(in srgb,var(--panel) 79%,transparent);backdrop-filter:blur(18px)}
+.csl-studio-stack,.csl-studio-params{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.csl-studio-stage,.csl-studio-detail,.csl-studio-sentence,.csl-studio-params{display:block;width:100%;border:1px solid var(--edge);border-radius:14px;background:radial-gradient(ellipse at 45% 12%,color-mix(in srgb,var(--accent) 6%,transparent),transparent 78%),var(--soft)}
+.csl-studio canvas{touch-action:pan-y;cursor:grab;color:var(--fg)}
+.csl-studio canvas:active{cursor:grabbing}
+.csl-studio-params{display:grid;padding:16px;font-size:14px}
+.csl-studio-row,.csl-studio-segments,.csl-studio-values{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.csl-studio-row[role=group]{justify-content:space-between}
+.csl-studio-items{max-height:125px;overflow:auto}
+.csl-studio-info{display:grid;gap:9px;line-height:1.65;color:var(--muted);font-size:14px}
+.csl-studio-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+.csl-studio-values span,.csl-studio output,.csl-studio-detail b{background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--accent);border-radius:9px;padding:6px 10px;font-size:13px;font-weight:600}
+.csl-studio-values span{align-self:stretch;display:flex;align-items:center}
+.csl-studio-param{display:grid;align-items:center;grid-template-columns:minmax(115px,1fr) 76px 2fr;gap:12px}
+.csl-studio output{text-align:center;justify-self:end;padding:3px 8px}
+.csl-studio-row output{width:5ch;padding:0;background:none}
+.csl-studio-switch{margin:14px 0;font-size:13px}
+.csl-studio :is(button,select,textarea),.csl-studio input::file-selector-button{appearance:none;border:1px solid var(--edge);border-radius:10px;background:var(--soft);color:inherit;cursor:pointer;font:600 13px/1.45 system-ui;padding:7px 12px;transition:transform .16s;max-width:100%;font-variant-numeric:tabular-nums}
+.csl-studio select{padding-right:32px;max-width:72%;text-overflow:ellipsis;background:linear-gradient(45deg,transparent 50%,currentColor 50%) right 16px center/5px 5px no-repeat,linear-gradient(135deg,currentColor 50%,transparent 50%) right 11px center/5px 5px no-repeat,var(--panel)}
+.csl-studio option{color:var(--fg);background:var(--panel)}
+.csl-studio :is(audio,textarea,input[type=file]){width:100%}
+.csl-studio textarea{cursor:text;resize:vertical}
+.csl-studio :is(button,select):hover,.csl-studio input::file-selector-button:hover{background-color:color-mix(in srgb,var(--accent) 12%,transparent);border-color:var(--accent)}
+.csl-studio button:disabled{opacity:.45;cursor:default}
+.csl-studio button[aria-pressed=true],.csl-studio button.csl-studio-play{color:var(--panel);background:var(--accent);border-color:transparent}
+.csl-root .csl-studio :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.csl-studio-segments{gap:3px;padding:3px;border:1px solid var(--edge);border-radius:12px}
+.csl-studio-segments button{padding:5px 11px;border:0;background:transparent;border-radius:8px}
+.csl-studio input[type=range]{appearance:none;display:block;flex:1 1 100px;width:100%;height:28px;border:0;cursor:pointer;margin:0;padding:0;background:transparent;border-radius:12px}
+.csl-studio input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(to right,var(--accent) var(--fill),var(--track) var(--fill))}
+.csl-studio input[type=range]::-moz-range-track{height:5px;border-radius:5px;background:linear-gradient(to right,var(--accent) var(--fill),var(--track) var(--fill))}
+.csl-studio input[type=range]::-webkit-slider-thumb{appearance:none;margin-top:-5.5px;background:var(--accent);width:16px;height:16px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 1px 6px #12283e55;transition:transform .16s}
+.csl-studio input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.18)}
+.csl-studio input[type=range]::-moz-range-thumb{background:var(--accent);width:13px;height:13px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 1px 6px #12283e55}
+.csl-studio [data-tone="0"]{--tone:var(--accent)}
+.csl-studio [data-tone="1"]{--tone:var(--t1)}
+.csl-studio [data-tone="2"]{--tone:var(--t2)}
+.csl-studio [data-tone="3"]{--tone:var(--t3)}
+.csl-studio [data-tone="4"]{--tone:var(--t4)}
+.csl-studio [data-tone="5"]{--tone:var(--t5)}
+.csl-studio-sentence{padding:14px 20px;font-size:20px;line-height:1.6;white-space:normal}
+.csl-studio-detail{padding:18px;line-height:1.65}
+.csl-studio-detail b{background:color-mix(in srgb,var(--tone) 12%,transparent);color:var(--tone)}
+.csl-studio-detail em{color:var(--tone)}
+.csl-studio button.csl-studio-word{display:inline-flex;flex-direction:column;align-items:stretch;vertical-align:top;border:0;background:none;color:var(--fg);font-size:inherit;font-weight:500;padding:0;margin:10px 0;border-radius:6px;white-space:normal;overflow-wrap:anywhere}
+.csl-studio-word span{padding:3px 1px;min-width:1em;border-bottom:2px solid var(--tone);border-radius:5px 5px 0 0}
+.csl-studio-word small{font:600 12px/1.5 system-ui;color:var(--tone);margin-top:5px;align-self:center;inline-size:100%;max-width:100%}
+.csl-studio .csl-studio-word:is(:hover,[aria-pressed=true]){transform:translateY(-2px)}
+.csl-studio-word:is(:hover,[aria-pressed=true]) span{background:color-mix(in srgb,var(--tone) 14%,transparent);box-shadow:inset 0 -1px var(--tone),0 3px 12px color-mix(in srgb,var(--tone) 12%,transparent)}
+@container(max-width:490px){
+ .csl-root .csl-studio .csl-visual[data-visual=studio]{padding:12px}
+ .csl-studio-param{grid-template-columns:1fr auto;gap:4px}
+ .csl-studio-param input{grid-column:1/-1}
+ .csl-studio-sentence{font-size:18px;padding:10px}
+ .csl-studio-row:has(input[aria-label=演示进度]) input{order:-2;flex-basis:75%}
+ .csl-studio-row:has(input[aria-label=演示进度]) output{order:-1}
+ .csl-studio-row{gap:6px}
+ .csl-studio-row button{padding:7px 9px}
+}
+
+/* 无概览/公式/批改块时，首节不再画第二条顶部分割线与大段留白 */
+.csl-body>.csl-points:first-child>.csl-point:first-child{margin-top:0;padding-top:0;border-top:0}
+
+/* 伴读原生侧边对话内的紧凑去模板化：不渲染多余标题、蓝色副标题追问与顶部空白 */
+[data-sidechat] .csl-root,[data-course-companion] .csl-root{margin:0;padding:0;background:transparent}
+[data-sidechat] .csl-paper,[data-course-companion] .csl-paper{padding:0 !important;max-width:none}
+[data-sidechat] .csl-hero,[data-course-companion] .csl-hero{display:none !important}
+[data-sidechat] .csl-eyebrow,[data-course-companion] .csl-eyebrow{display:none !important}
+[data-sidechat] .csl-point-sub,[data-course-companion] .csl-point-sub{display:none !important}
+[data-sidechat] .csl-points:not(:has(.csl-point:nth-child(2))) .csl-point-head,[data-course-companion] .csl-points:not(:has(.csl-point:nth-child(2))) .csl-point-head{display:none !important}
+[data-sidechat] .csl-points>.csl-point:first-child,[data-course-companion] .csl-points>.csl-point:first-child{margin-top:0 !important;padding-top:0 !important;border-top:0 !important}
+[data-sidechat] .csl-point,[data-course-companion] .csl-point{padding-top:12px}
+[data-sidechat] .csl-point+.csl-point,[data-course-companion] .csl-point+.csl-point{margin-top:14px}
+[data-sidechat] .csl-point-head,[data-course-companion] .csl-point-head{margin-bottom:6px}
+[data-sidechat] .csl-point-title,[data-course-companion] .csl-point-title{font-size:15px}
+[data-sidechat] .csl-point-text,[data-course-companion] .csl-point-text{font-size:14.5px;line-height:1.85;margin-top:0}
+[data-sidechat] .csl-formula-expr,[data-course-companion] .csl-formula-expr{padding:14px 12px}
+.csl-root.is-compact-visual .csl-paper{padding:0 !important;max-width:none}
+.csl-root.is-compact-visual .csl-zoom-frame{margin-top:0}
+
 `;
 
   const PALETTES = {
@@ -1609,6 +1694,9 @@ function createPlugin(require) {
       .then((data) => {
         APPEARANCE_STATE.promise = null;
         if (depthState.auto == null && !depthState.pending) acceptDepth(data?.values);
+        if (data && data.values && data.values.sideChatConfig) {
+          setSideChatConfig(data.values.sideChatConfig);
+        }
         if (data && data.values && data.values.appearanceConfig) {
           return setAppearanceConfig(data.values.appearanceConfig);
         }
@@ -1665,6 +1753,301 @@ function createPlugin(require) {
       return () => { APPEARANCE_STATE.listeners.delete(onChange); };
     }, [Boolean(configOverride)]);
     return resolveAppearance(configOverride, hostThemeOverride);
+  }
+
+  // ==================== 学习模式原生「伴读」侧边对话控制 ====================
+  const SIDE_CHAT_STORAGE_KEY = 'dsh-course-studio:side-chat-cfg';
+  const COMPANION_TITLE = '伴读';
+  const COMPANION_GREETING = '嗨~我是你的伴读，有什么问题可以随时在这询问我哦~';
+  const OFFICIAL_SIDECHAT_PREFIX = 'dsh-resource://sidechat/session/';
+  const FALLBACK_COMPANION_PREFIX = 'dsh-resource://course-companion/session/';
+  const FALLBACK_COMPANION_TAB_ID = 'dsh-course-studio/companion';
+  const FALLBACK_COMPANION_KIND = 'course-companion';
+  const SIDE_CHAT_DEFAULTS = {
+    enabled: true,
+    contextBudget: 'balanced',
+    reasoningMode: 'auto',
+    allowVisualTools: true,
+    maxHistoryTurns: 6,
+    onboardingSeen: false,
+  };
+
+  function normalizeSideChatConfig(raw) {
+    const srcCfg = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const budget = srcCfg.contextBudget === 'economy' || srcCfg.contextBudget === 'balanced' || srcCfg.contextBudget === 'detailed'
+      ? srcCfg.contextBudget : SIDE_CHAT_DEFAULTS.contextBudget;
+    const reasoning = srcCfg.reasoningMode === 'auto' || srcCfg.reasoningMode === 'low' || srcCfg.reasoningMode === 'medium' || srcCfg.reasoningMode === 'follow'
+      ? srcCfg.reasoningMode : SIDE_CHAT_DEFAULTS.reasoningMode;
+    const turns = Number.isFinite(Number(srcCfg.maxHistoryTurns))
+      ? Math.max(2, Math.min(12, Math.round(Number(srcCfg.maxHistoryTurns))))
+      : SIDE_CHAT_DEFAULTS.maxHistoryTurns;
+    return {
+      enabled: typeof srcCfg.enabled === 'boolean' ? srcCfg.enabled : SIDE_CHAT_DEFAULTS.enabled,
+      contextBudget: budget,
+      reasoningMode: reasoning,
+      allowVisualTools: typeof srcCfg.allowVisualTools === 'boolean' ? srcCfg.allowVisualTools : SIDE_CHAT_DEFAULTS.allowVisualTools,
+      maxHistoryTurns: turns,
+      onboardingSeen: typeof srcCfg.onboardingSeen === 'boolean' ? srcCfg.onboardingSeen : SIDE_CHAT_DEFAULTS.onboardingSeen,
+    };
+  }
+
+  function readCachedSideChatConfig() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const saved = localStorage.getItem(SIDE_CHAT_STORAGE_KEY);
+        if (saved) return normalizeSideChatConfig(JSON.parse(saved));
+      }
+    } catch (e) { /* ignore storage errors */ }
+    return Object.assign({}, SIDE_CHAT_DEFAULTS);
+  }
+
+  function writeCachedSideChatConfig(cfg) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(SIDE_CHAT_STORAGE_KEY, JSON.stringify(cfg));
+      }
+    } catch (e) { /* ignore storage errors */ }
+  }
+
+  const SIDE_CHAT_STATE = {
+    config: readCachedSideChatConfig(),
+    listeners: new Set(),
+    officialRemoteFork: null,
+    fallbackTabReady: false,
+    autoOpenedMain: new Set(),
+    inFlightMain: new Set(),
+    companionIds: new Set(),
+  };
+
+  function notifySideChatConfig() {
+    SIDE_CHAT_STATE.listeners.forEach((fn) => {
+      try { fn(); } catch (e) { /* ignore */ }
+    });
+  }
+
+  function getSideChatConfig() {
+    return Object.assign({}, SIDE_CHAT_STATE.config);
+  }
+
+  function setSideChatConfig(raw) {
+    const next = normalizeSideChatConfig(raw);
+    const prev = SIDE_CHAT_STATE.config;
+    const changed = JSON.stringify(next) !== JSON.stringify(prev);
+    SIDE_CHAT_STATE.config = next;
+    writeCachedSideChatConfig(next);
+    if (changed) notifySideChatConfig();
+    return next;
+  }
+
+  function useSideChatConfig(override) {
+    const [, setTick] = useState(0);
+    useEffect(() => {
+      if (!override) ensureAppearanceLoaded();
+      const onChange = () => setTick((n) => n + 1);
+      SIDE_CHAT_STATE.listeners.add(onChange);
+      return () => { SIDE_CHAT_STATE.listeners.delete(onChange); };
+    }, [Boolean(override)]);
+    return override ? normalizeSideChatConfig(override) : getSideChatConfig();
+  }
+
+  function getPresetOfSession(list, sessionId, presetHint) {
+    if (typeof presetHint === 'string' && presetHint) return presetHint;
+    if (!list || !sessionId) return undefined;
+    const row = list.byId && list.byId[sessionId];
+    const fromRow = row && row.projectionValues && row.projectionValues.agentPreset;
+    if (fromRow) return fromRow;
+    const fromProj = list.projectionsBySession && list.projectionsBySession[sessionId]
+      && list.projectionsBySession[sessionId].values && list.projectionsBySession[sessionId].values.agentPreset;
+    return fromProj;
+  }
+
+  function isLearningMainSession(list, sessionId, presetHint) {
+    if (!sessionId) return false;
+    const preset = getPresetOfSession(list, sessionId, presetHint);
+    if (preset !== 'image-enhancement') return false;
+    const row = list && list.byId && list.byId[sessionId];
+    if (row && (row.origin === 'side' || row.origin === 'subagent')) return false;
+    return true;
+  }
+
+  function findExistingCompanionChild(list, mainSessionId) {
+    if (!list || !mainSessionId) return null;
+    const projected = list.projectionsBySession && list.projectionsBySession[mainSessionId]
+      && list.projectionsBySession[mainSessionId].values
+      && Array.isArray(list.projectionsBySession[mainSessionId].values.sideConversations)
+      ? list.projectionsBySession[mainSessionId].values.sideConversations
+      : null;
+    const byId = list.byId || {};
+    const candidates = [];
+    const seen = new Set();
+    const pushId = (id) => {
+      if (!id || seen.has(id) || !byId[id]) return;
+      seen.add(id);
+      candidates.push(byId[id]);
+    };
+    if (projected) {
+      for (const id of projected) pushId(id);
+    }
+    for (const row of Object.values(byId)) {
+      if (row && row.origin === 'side' && row.parentId === mainSessionId) pushId(row.id);
+    }
+    if (!candidates.length) return null;
+    const named = candidates.find((r) => String(r.displayTitle || '').trim() === COMPANION_TITLE);
+    return named || candidates[candidates.length - 1];
+  }
+
+  function hasOfficialSidechatTab(ctx) {
+    try {
+      const tabs = ctx && typeof ctx.get === 'function' ? ctx.get('sidebarRightTabs') : (ctx && ctx.sidebarRightTabs);
+      return Boolean(tabs && typeof tabs.get === 'function' && tabs.get('sidechat'));
+    } catch (e) { return false; }
+  }
+
+  function companionResourceAddress(ctx, childId) {
+    const prefix = hasOfficialSidechatTab(ctx) ? OFFICIAL_SIDECHAT_PREFIX : FALLBACK_COMPANION_PREFIX;
+    return prefix + encodeURIComponent(childId);
+  }
+
+  function parseFallbackCompanionAddress(address) {
+    if (typeof address !== 'string' || !address.startsWith(FALLBACK_COMPANION_PREFIX)) return undefined;
+    const encoded = address.slice(FALLBACK_COMPANION_PREFIX.length);
+    if (!encoded || /[/?#]/.test(encoded)) return undefined;
+    try { return decodeURIComponent(encoded); } catch (e) { return undefined; }
+  }
+
+  function isForkUnavailableError(error) {
+    if (!error) return false;
+    const code = (error.rpcError && error.rpcError.code) || error.code || '';
+    if (code === 'session/fork-unavailable') return true;
+    return /fork-unavailable|no completed turn|没有已结束的轮次/i.test(String(error.message || error));
+  }
+
+  async function renameCompanionSession(ctx, childId) {
+    if (!childId) return;
+    const tryClientRename = async () => {
+      try {
+        const sessions = ctx && typeof ctx.get === 'function' ? ctx.get('sessions') : (ctx && ctx.sessions);
+        const binding = sessions && typeof sessions.binding === 'function' ? sessions.binding(childId) : null;
+        if (binding && binding.session && typeof binding.session.rename === 'function') {
+          await binding.session.rename(COMPANION_TITLE);
+          return true;
+        }
+      } catch (e) { /* retry or fallback to host */ }
+      return false;
+    };
+    const ok = await tryClientRename();
+    if (typeof fetch === 'function') {
+      fetch('/course-studio/api/side-chat/rename', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: childId, title: COMPANION_TITLE }),
+      }).catch(() => {});
+    }
+    if (!ok && typeof setTimeout === 'function') {
+      setTimeout(() => { tryClientRename(); }, 260);
+    }
+  }
+
+  async function forkNativeCompanion(ctx, mainSessionId) {
+    const remoteFork = SIDE_CHAT_STATE.officialRemoteFork;
+    if (typeof remoteFork === 'function') {
+      const res = await remoteFork(mainSessionId);
+      if (res && res.ok && res.value && res.value.sessionId) {
+        return { childId: res.value.sessionId };
+      }
+      const errCode = res && res.error && res.error.code;
+      const partialId = res && res.error && res.error.details && res.error.details.sessionId;
+      if (errCode === 'session/workspace-attach-failed' && partialId) {
+        return { childId: partialId };
+      }
+      if (errCode === 'session/fork-unavailable') return { unavailable: true };
+      throw Object.assign(new Error(errCode || 'sidechat/fork failed'), { code: errCode });
+    }
+
+    const sessions = ctx && typeof ctx.get === 'function' ? ctx.get('sessions') : (ctx && ctx.sessions);
+    if (!sessions || typeof sessions.fork !== 'function') return { unavailable: true };
+    let childId;
+    try {
+      const returned = await sessions.fork({
+        sessionId: mainSessionId,
+        origin: 'side',
+        increaseTitle: false,
+        onCreated: (id) => { childId = id; },
+      });
+      if (!childId && typeof returned === 'string' && returned) childId = returned;
+    } catch (error) {
+      if (!childId) {
+        if (isForkUnavailableError(error)) return { unavailable: true };
+        throw error;
+      }
+    }
+    return childId ? { childId } : { unavailable: true };
+  }
+
+  async function ensureCompanionOpen(mainSessionId, opts) {
+    const options = opts && typeof opts === 'object' ? opts : {};
+    const ctx = options.ctx || hostCtx;
+    if (!ctx || !mainSessionId) return { ok: false, reason: 'no-context' };
+    if (getSideChatConfig().enabled === false) return { ok: false, reason: 'disabled' };
+
+    const sessions = typeof ctx.get === 'function' ? ctx.get('sessions') : ctx.sessions;
+    const right = typeof ctx.get === 'function' ? ctx.get('sidebarRight') : ctx.sidebarRight;
+    if (!right || typeof right.openResourceIn !== 'function') return { ok: false, reason: 'no-sidebar' };
+
+    const list = sessions && sessions.list && typeof sessions.list.getSnapshot === 'function'
+      ? sessions.list.getSnapshot() : { byId: {} };
+    if (!isLearningMainSession(list, mainSessionId, options.preset)) {
+      return { ok: false, reason: 'not-learning-mode' };
+    }
+    if (!options.force && (SIDE_CHAT_STATE.autoOpenedMain.has(mainSessionId) || SIDE_CHAT_STATE.inFlightMain.has(mainSessionId))) {
+      return { ok: false, reason: 'already-handled' };
+    }
+
+    // 若右侧栏已经为当前主会话打开了原生侧边对话，直接记为已弹出，绝不重复开新标签
+    try {
+      const openTabs = right.openTabs && typeof right.openTabs.getSnapshot === 'function' ? right.openTabs.getSnapshot() : [];
+      const alreadyOpen = openTabs.some((t) => t && t.sessionId === mainSessionId && (t.kind === 'sidechat' || t.kind === FALLBACK_COMPANION_KIND));
+      if (alreadyOpen) {
+        SIDE_CHAT_STATE.autoOpenedMain.add(mainSessionId);
+        return { ok: true, reused: true, alreadyOpen: true };
+      }
+    } catch (e) { /* ignore openTabs probe */ }
+
+    const existing = findExistingCompanionChild(list, mainSessionId);
+    if (existing && existing.id) {
+      SIDE_CHAT_STATE.autoOpenedMain.add(mainSessionId);
+      SIDE_CHAT_STATE.companionIds.add(existing.id);
+      if (String(existing.displayTitle || '').trim() !== COMPANION_TITLE) {
+        renameCompanionSession(ctx, existing.id);
+      }
+      right.openResourceIn(mainSessionId, companionResourceAddress(ctx, existing.id));
+      return { ok: true, reused: true, childId: existing.id };
+    }
+
+    SIDE_CHAT_STATE.inFlightMain.add(mainSessionId);
+    try {
+      const forked = await forkNativeCompanion(ctx, mainSessionId);
+      if (!forked || forked.unavailable || !forked.childId) {
+        return { ok: false, reason: 'fork-unavailable' };
+      }
+      const childId = forked.childId;
+      SIDE_CHAT_STATE.autoOpenedMain.add(mainSessionId);
+      SIDE_CHAT_STATE.companionIds.add(childId);
+      await renameCompanionSession(ctx, childId);
+      right.openResourceIn(mainSessionId, companionResourceAddress(ctx, childId));
+      return { ok: true, reused: false, childId };
+    } catch (error) {
+      return { ok: false, reason: 'error', error: String((error && error.message) || error) };
+    } finally {
+      SIDE_CHAT_STATE.inFlightMain.delete(mainSessionId);
+    }
+  }
+
+  function resetCompanionAutoState() {
+    SIDE_CHAT_STATE.autoOpenedMain.clear();
+    SIDE_CHAT_STATE.inFlightMain.clear();
+    SIDE_CHAT_STATE.companionIds.clear();
   }
   const SCENE = [
     { label: '高光', input: 245 },
@@ -4837,6 +5220,15 @@ function createPlugin(require) {
     const palette = PALETTES[data.accent] || PALETTES.teal;
     const view = normalizeLesson(data);
     const points = view.points;
+    const topVisual = data.visual ? normalizeVisual(data.visual, data.title || '') : null;
+    const isCompact = Boolean(data.compact) || (Boolean(topVisual) && !data.title && !points.length && !view.grading && !view.quiz);
+    const showHero = !isCompact && Boolean(data.title || data.subtitle || (!topVisual && !view.grading));
+    const showPointIndex = points.length > 1;
+    useEffect(() => {
+      if (props.sessionId && getSideChatConfig().enabled !== false) {
+        ensureCompanionOpen(props.sessionId);
+      }
+    }, [props.sessionId]);
     const pointBlocks = points.map((point, i) => {
       const collapsible = Boolean(point.expand || point.steps.length >= 3);
       const legacySplit = !point.challenge && collapsible ? extractLegacyGivens(point.steps) : { givensStep: null, restSteps: point.steps };
@@ -4852,7 +5244,7 @@ function createPlugin(require) {
       const visual = point.visual ? h(ZoomFrame, { visual: point.visual }) : null;
       return h('section', { key: i, className: 'csl-panel csl-point' },
         point.title ? h('div', { className: 'csl-point-head' },
-          h('span', { className: 'csl-point-index', 'aria-hidden': true }, String(i + 1).padStart(2, '0')),
+          showPointIndex ? h('span', { className: 'csl-point-index', 'aria-hidden': true }, String(i + 1).padStart(2, '0')) : null,
           h('div', { className: 'csl-point-title-block' },
             h('h2', { className: 'csl-point-title' }, renderRich(point.title, 'pointtitle' + i)),
             point.subtitle ? h('p', { className: 'csl-point-sub' }, renderRich(point.subtitle, 'pointsub' + i)) : null)) : null,
@@ -4873,7 +5265,7 @@ function createPlugin(require) {
     const app = useAppearance(props.appearance, props.hostTheme);
     const accentColor = app.resolvedTheme === 'light' ? (palette.lightA || palette.a) : palette.a;
     return h('article', {
-      className: 'csl-root',
+      className: 'csl-root' + (isCompact ? ' is-compact-visual' : ''),
       'data-csl-theme': app.resolvedTheme,
       'data-csl-surface': app.surface,
       'data-csl-sync': app.syncWithHost ? 'true' : 'false',
@@ -4881,12 +5273,13 @@ function createPlugin(require) {
     },
       h('style', null, CSS_FINAL),
       h('div', { className: 'csl-paper' }, h('div', { className: 'csl-shell' },
-        h(UpdateNoticeBanner, { initialInfo: props.updateInfo }),
-        h('header', { className: 'csl-hero' },
+        !isCompact ? h(UpdateNoticeBanner, { initialInfo: props.updateInfo }) : null,
+        showHero ? h('header', { className: 'csl-hero' },
           h('div', { className: 'csl-eyebrow' }, data.eyebrow || '学习模式'),
           h('h1', { className: 'csl-title' }, renderRich(data.title || '本节讲解', 'title')),
-          data.subtitle ? h('p', { className: 'csl-subtitle' }, renderRich(data.subtitle, 'subtitle')) : null),
+          data.subtitle ? h('p', { className: 'csl-subtitle' }, renderRich(data.subtitle, 'subtitle')) : null) : null,
         h('div', { className: 'csl-body' },
+          topVisual ? h(ZoomFrame, { visual: topVisual }) : null,
           view.grading ? h(GradingSummaryCard, { grading: view.grading }) : null,
           view.mistakes.length ? h(MistakeReviewList, { mistakes: view.mistakes, isRemedial: Boolean(view.grading && view.grading.isRemedial) }) : null,
           (view.thesis.text || view.formula) ? h('div', { className: 'csl-overview' },
@@ -5097,7 +5490,317 @@ function createPlugin(require) {
         return next;
       }) });
     }
-    return h(LessonCard, { data: normalized, sessionId: props.sessionId || '', hostBridge: props.hostBridge || activeHostBridge, onSend: props.onSend, appearance: props.appearance, hostTheme: props.hostTheme });
+    return h(LessonCard, { data: normalized, sessionId: props.sessionId || '', hostBridge: props.hostBridge || activeHostBridge, onSend: props.onSend, appearance: props.appearance, hostTheme: props.hostTheme, sideChatConfig: props.sideChatConfig });
+  }
+
+  // ==================== 原生「伴读」首条欢迎消息、隐藏继承历史与主会话顶栏开关 ====================
+  const CSS_COMPANION_GREETING = `
+[data-course-companion-inherited="true"]{display:none !important}
+.csl-companion-greet{
+  margin:18px 20px 10px;
+  padding:0;
+  color:var(--dsw-alias-label-primary,inherit);
+  font-size:var(--dsh-content-font-size,14px);
+  line-height:1.7;
+  font-weight:400;
+  letter-spacing:.005em;
+  user-select:text;
+}
+.csl-companion-root{display:flex;flex-direction:column;width:100%;min-width:0;height:100%;min-height:0}
+.csl-companion-notice{color:var(--dsw-alias-label-secondary);font-size:var(--dsh-content-font-size-secondary,13px);margin:0;padding:12px 16px}
+`;
+
+  const CSS_COMPANION_HEADER_BTN = `
+.csl-companion-hbtn{
+  appearance:none;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  height:26px;
+  padding:0 9px;
+  border:1px solid var(--dsw-alias-border-subtle,rgba(148,163,184,.24));
+  border-radius:var(--dsw-radius-md,8px);
+  background:var(--dsw-alias-bg-layer-3,rgba(148,163,184,.08));
+  color:var(--dsw-alias-label-primary,inherit);
+  font:500 12px/1 system-ui,"Noto Sans SC","Microsoft YaHei UI",sans-serif;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .14s,border-color .14s,color .14s;
+}
+.csl-companion-hbtn:hover{
+  background:var(--dsw-alias-interactive-bg-hover,rgba(148,163,184,.18));
+  border-color:var(--dsw-alias-border-default,rgba(148,163,184,.4));
+}
+.csl-companion-hbtn:active{transform:scale(.98)}
+.csl-companion-hbtn svg{flex:0 0 auto;opacity:.88}
+`;
+
+  function findInheritedDivider(root) {
+    if (!root || typeof root.querySelectorAll !== 'function') return null;
+    const direct = root.querySelector('[data-inherited-divider],[class*="inherited"],[class*="Inherited"]');
+    if (direct && /继承|inherited/i.test(direct.textContent || '')) return direct;
+    const nodes = root.querySelectorAll('div,span,p,hr');
+    for (let i = nodes.length - 1; i >= 0; i -= 1) {
+      const el = nodes[i];
+      const txt = (el.textContent || '').trim();
+      if (txt.length > 0 && txt.length <= 28 && /以上为继承的历史消息|inherited history|inherited messages/i.test(txt)) {
+        const parent = el.parentElement;
+        if (parent && parent !== root && (parent.textContent || '').trim() === txt) return parent;
+        return el;
+      }
+    }
+    return null;
+  }
+
+  function isSafeToHideSibling(el, composer) {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = String(el.tagName || '').toUpperCase();
+    if (tag === 'STYLE' || tag === 'SCRIPT') return false;
+    if (el.hasAttribute && el.hasAttribute('data-course-companion-greeting')) return false;
+    if (el.querySelector && el.querySelector('[data-course-companion-greeting]')) return false;
+    if (composer && (el === composer || (el.contains && el.contains(composer)))) return false;
+    if (el.getAttribute && el.getAttribute('role') === 'tablist') return false;
+    return true;
+  }
+
+  /**
+   * 仅在视觉上隐藏「伴读」中「以上为继承的历史消息」分隔线及其之前的继承消息，
+   * 保留底层会话继承上下文（维持高缓存命中），且不破坏后续新消息的 React 节点协调。
+   */
+  function hideInheritedHistory(container, divider) {
+    if (!container || !divider || !divider.parentElement) return null;
+    const composer = container.querySelector ? container.querySelector('[data-composer-card]') : null;
+    let dividerRow = divider;
+    while (
+      dividerRow.parentElement
+      && dividerRow.parentElement !== container
+      && !dividerRow.previousElementSibling
+      && !dividerRow.nextElementSibling
+      && !(composer && dividerRow.parentElement.contains && dividerRow.parentElement.contains(composer))
+    ) {
+      dividerRow = dividerRow.parentElement;
+    }
+
+    const mark = (el) => {
+      if (isSafeToHideSibling(el, composer)) {
+        el.setAttribute('data-course-companion-inherited', 'true');
+      }
+    };
+
+    mark(dividerRow);
+    // 沿消息列表向上标记分隔线之前的继承消息，并向上跨越纯分组包裹层（止于含输入框的根容器）
+    let cur = dividerRow;
+    while (cur && cur !== container) {
+      let prev = cur.previousElementSibling;
+      while (prev) {
+        mark(prev);
+        prev = prev.previousElementSibling;
+      }
+      const parent = cur.parentElement;
+      if (!parent || parent === container || (composer && parent.contains && parent.contains(composer))) break;
+      cur = parent;
+    }
+    return dividerRow;
+  }
+
+  function mountCompanionGreetingNode(container, sessionId) {
+    if (!container || typeof document === 'undefined') return () => {};
+    let styleEl = container.querySelector('style[data-course-companion-style]');
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.setAttribute('data-course-companion-style', 'true');
+      styleEl.textContent = CSS_COMPANION_GREETING;
+      container.prepend(styleEl);
+    }
+
+    const ensureNode = () => {
+      let node = container.querySelector('[data-course-companion-greeting="' + sessionId + '"]');
+      if (!node) {
+        node = document.createElement('div');
+        node.className = 'csl-companion-greet';
+        node.setAttribute('data-course-companion-greeting', sessionId);
+        node.setAttribute('role', 'status');
+        node.textContent = COMPANION_GREETING;
+      }
+      const divider = findInheritedDivider(container);
+      if (divider && divider.parentElement) {
+        const dividerRow = hideInheritedHistory(container, divider) || divider;
+        if (dividerRow.parentElement && node.parentElement !== dividerRow.parentElement) {
+          dividerRow.parentElement.insertBefore(node, dividerRow.nextSibling);
+        }
+        return;
+      }
+      if (node.parentElement) return;
+      const composer = container.querySelector('[data-composer-card]');
+      const composerWrap = composer && composer.parentElement;
+      if (composerWrap && composerWrap.parentElement && composerWrap.parentElement === container) {
+        container.insertBefore(node, composerWrap);
+        return;
+      }
+      container.appendChild(node);
+    };
+
+    ensureNode();
+    let observer = null;
+    if (typeof MutationObserver === 'function') {
+      observer = new MutationObserver(() => {
+        observer.disconnect();
+        try { ensureNode(); } finally {
+          observer.observe(container, { childList: true, subtree: true });
+        }
+      });
+      observer.observe(container, { childList: true, subtree: true });
+    }
+    return () => {
+      if (observer) observer.disconnect();
+      const existing = container.querySelector('[data-course-companion-greeting="' + sessionId + '"]');
+      if (existing && existing.parentElement) existing.parentElement.removeChild(existing);
+      if (container.querySelectorAll) {
+        const hiddenEls = container.querySelectorAll('[data-course-companion-inherited]');
+        for (let i = 0; i < hiddenEls.length; i += 1) {
+          hiddenEls[i].removeAttribute('data-course-companion-inherited');
+        }
+      }
+    };
+  }
+
+  // 主会话顶部工具栏的「伴读」打开按钮：关闭伴读后可随时一键重新打开；非学习模式下绝不显示。
+  function CompanionHeaderButton(props) {
+    const sideCfg = useSideChatConfig(props.sideChatConfig);
+    const sessionId = props.sessionId || '';
+    const preset = typeof props.useProjection === 'function' ? props.useProjection('agentPreset') : props.preset;
+    const listed = typeof props.useSessions === 'function'
+      ? props.useSessions((s) => s && s.byId && s.byId[sessionId])
+      : props.listed;
+    const fallbackList = (!listed && hostCtx && typeof hostCtx.get === 'function')
+      ? (() => {
+          try {
+            const svc = hostCtx.get('sessions');
+            return svc && svc.list && typeof svc.list.getSnapshot === 'function' ? svc.list.getSnapshot() : null;
+          } catch (e) { return null; }
+        })()
+      : null;
+    const resolvedListed = listed || (fallbackList && fallbackList.byId && fallbackList.byId[sessionId]);
+    const resolvedPreset = preset ?? getPresetOfSession(fallbackList || { byId: resolvedListed ? { [sessionId]: resolvedListed } : {} }, sessionId);
+    if (sideCfg.enabled === false) return null;
+    if (resolvedPreset !== 'image-enhancement') return null;
+    if (resolvedListed && (resolvedListed.origin === 'side' || resolvedListed.origin === 'subagent')) return null;
+
+    return h(React.Fragment || 'span', null,
+      h('style', null, CSS_COMPANION_HEADER_BTN),
+      h('button', {
+        type: 'button',
+        className: 'csl-companion-hbtn',
+        'data-course-companion-reopen': sessionId,
+        title: '打开伴读侧边对话',
+        onClick: () => { ensureCompanionOpen(sessionId, { force: true, preset: 'image-enhancement' }); },
+      },
+        h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+          h('rect', { x: 1.5, y: 2.5, width: 13, height: 11, rx: 2, stroke: 'currentColor', strokeWidth: 1.3 }),
+          h('line', { x1: 9.5, y1: 2.5, x2: 9.5, y2: 13.5, stroke: 'currentColor', strokeWidth: 1.3 })),
+        h('span', null, COMPANION_TITLE)));
+  }
+
+  function CompanionGreetingController(props) {
+    const ref = useRef(null);
+    useEffect(() => {
+      const el = ref.current;
+      if (!el || typeof el.closest !== 'function') return;
+      const sideRoot = el.closest('[data-sidechat],[data-course-companion]');
+      if (!sideRoot) return;
+      return mountCompanionGreetingNode(sideRoot, props.sessionId || 'side');
+    }, [props.sessionId]);
+    return h('span', {
+      ref,
+      hidden: true,
+      'data-course-companion-greeting-anchor': props.sessionId || '',
+      'data-greeting-text': COMPANION_GREETING,
+    });
+  }
+
+  function CompanionAutoOpener(props) {
+    const sideCfg = useSideChatConfig(props.sideChatConfig);
+    const prevRunning = useRef(Boolean(props.running));
+    useEffect(() => {
+      const wasRunning = prevRunning.current;
+      prevRunning.current = Boolean(props.running);
+      if (sideCfg.enabled === false) return;
+      if (!props.sessionId) return;
+      // 刚打开已有学习会话，或第一轮讲解刚结束（running: true -> false）时自动弹出原生「伴读」
+      if (!props.running || wasRunning) {
+        ensureCompanionOpen(props.sessionId, { preset: 'image-enhancement' });
+      }
+    }, [props.sessionId, Boolean(props.running), sideCfg.enabled]);
+    return h('span', { hidden: true, 'data-course-companion-auto': props.sessionId || '' });
+  }
+
+  // 严格门控：仅在学习模式（image-enhancement）生效；非学习模式下返回 null，绝不显示「伴读」。
+  function CompanionSlot(props) {
+    const preset = typeof props.useProjection === 'function' ? props.useProjection('agentPreset') : props.preset;
+    const listed = typeof props.useSessions === 'function' ? props.useSessions((s) => s && s.byId && s.byId[props.sessionId]) : props.listed;
+    const resolvedPreset = preset ?? (listed && listed.projectionValues && listed.projectionValues.agentPreset);
+    if (resolvedPreset !== 'image-enhancement') return null;
+    if (listed && listed.origin === 'subagent') return null;
+    if (listed && listed.origin === 'side') {
+      return h(CompanionGreetingController, { sessionId: props.sessionId });
+    }
+    return h(CompanionAutoOpener, { sessionId: props.sessionId, running: Boolean(listed && listed.running), sideChatConfig: props.sideChatConfig });
+  }
+
+  function CompanionFallbackChatView({ renderSlot }) {
+    return h(React.Fragment || 'div', null, renderSlot('conversation.session', { view: 'chat' }));
+  }
+  const ignoreCompanionWorkspacePick = () => Promise.resolve();
+  function CompanionFallbackConversation({ useSession, renderFactorySlot }) {
+    const phase = useSession((session) => (session && session.openState === 'loading' ? 'settling' : 'active'));
+    return renderFactorySlot('conversation.content', {
+      variant: 'embedded',
+      phase,
+      hero: false,
+      onWorkspaceSelected: ignoreCompanionWorkspacePick,
+    }, { slots: { views: CompanionFallbackChatView } });
+  }
+  function CompanionFallbackTab({ useResource, useTabInfo, SessionProvider, renderSlot }) {
+    const { tab } = useTabInfo();
+    const resource = useResource(tab.contentId);
+    return h('div', { className: 'csl-companion-root', 'data-course-companion': '', 'data-sidechat': '', 'data-sidebar-chat': '' },
+      h('style', null, CSS_COMPANION_GREETING),
+      resource.value === undefined
+        ? h('p', { className: 'csl-companion-notice', role: resource.status === 'failed' ? 'alert' : 'status' },
+            resource.status === 'failed' ? '无法打开伴读对话' : '正在打开伴读…')
+        : h(SessionProvider, { session: resource.value }, renderSlot('course-companion.conversation', {})));
+  }
+  function CompanionFallbackTitle() {
+    return h('span', null, COMPANION_TITLE);
+  }
+  function createFallbackCompanionResourceProvider(sessions) {
+    return {
+      protocol: 'course-companion',
+      async *open(address, { signal }) {
+        const id = parseFallbackCompanionAddress(address);
+        if (!id || !sessions || typeof sessions.retain !== 'function') {
+          yield { ok: false, error: new Error('companion: invalid resource address') };
+          return;
+        }
+        if (signal && signal.aborted) return;
+        let ref;
+        try {
+          ref = sessions.retain(id, { source: 'course-companion', facets: { conversation: true }, signal });
+        } catch (error) {
+          yield { ok: false, error };
+          return;
+        }
+        try {
+          yield { ok: true, value: ref };
+          await new Promise((resolve) => {
+            if (signal && signal.aborted) resolve();
+            else if (signal && typeof signal.addEventListener === 'function') signal.addEventListener('abort', () => resolve(), { once: true });
+          });
+        } finally {
+          if (ref && typeof ref.release === 'function') ref.release();
+        }
+      },
+    };
   }
 
   // ==================== v3.24 重新设计的「学习模式」设置界面 ====================
@@ -5609,6 +6312,7 @@ function createPlugin(require) {
         setSavedValues(data.values || {});
         setDraft(data.values || {});
         if (data && data.values && data.values.appearanceConfig) setAppearanceConfig(data.values.appearanceConfig);
+        if (data && data.values && data.values.sideChatConfig) setSideChatConfig(data.values.sideChatConfig);
         if (data.meta) setMeta(data.meta);
         setSave({ state: 'saved', message: '设置已保存。', hints: data.effectHints || null });
         if (section === 'skills') loadSkills();
@@ -5633,6 +6337,7 @@ function createPlugin(require) {
         setSavedValues(data.values || {});
         setDraft(data.values || {});
         if (data && data.values && data.values.appearanceConfig) setAppearanceConfig(data.values.appearanceConfig);
+        if (data && data.values && data.values.sideChatConfig) setSideChatConfig(data.values.sideChatConfig);
         setSave({ state: 'saved', message: '已恢复默认设置。', hints: data.effectHints || null });
       } catch (error) {
         setSave({ state: 'error', message: '恢复默认失败：' + String((error && error.message) || error), hints: null });
@@ -5934,6 +6639,35 @@ function createPlugin(require) {
             label: '小节显示「追问句」副标题',
             desc: '主标题写概念全称，副标题写读者会追问的一句话，显示在标题下方。',
             control: h(ToggleSwitch, { label: '小节显示追问句副标题', checked: !!values.pointSubtitle, onChange: (v) => patch('pointSubtitle', v) }),
+          }))),
+
+      h('section', { className: 'csl-set-group', 'data-side-chat-settings': 'true' },
+        h('div', { className: 'csl-set-group-head' },
+          h('div', null,
+            h('h3', { className: 'csl-set-group-title' }, '伴读（原生侧边对话）'),
+            h('p', { className: 'csl-set-group-desc' }, '仅在学习模式下生效：自动在右侧边栏弹出 DSH 原生侧边对话，继承当前导师性格与上下文并支持图解与工具调用。'))),
+        h('div', { className: 'csl-set-group-body' },
+          h(SettingRow, {
+            label: '进入学习模式自动弹出伴读',
+            desc: '在学习模式打开或完成首轮讲解后，自动在右侧边栏打开「伴读」；非学习模式绝不显示。',
+            control: h(ToggleSwitch, {
+              label: '进入学习模式自动弹出伴读',
+              checked: (values.sideChatConfig || SIDE_CHAT_DEFAULTS).enabled !== false,
+              onChange: (v) => patchNested('sideChatConfig', 'enabled', v),
+            }),
+          }),
+          h(SettingRow, {
+            label: '伴读思考深度（节省 Token）',
+            desc: '默认「自动轻量」：简单追问用低推理档节省 Token 与响应时间，推导/代码类追问自动升档。',
+            control: h('select', {
+              className: 'csl-pill-select',
+              value: (values.sideChatConfig || SIDE_CHAT_DEFAULTS).reasoningMode || 'auto',
+              onChange: (e) => patchNested('sideChatConfig', 'reasoningMode', e.target.value),
+            },
+              h('option', { value: 'auto' }, '自动（轻量优先）'),
+              h('option', { value: 'low' }, '始终低档（最省 Token）'),
+              h('option', { value: 'medium' }, '中档'),
+              h('option', { value: 'follow' }, '跟随主对话')),
           }))));
 
     // 3. 技能管理分区
@@ -6467,11 +7201,19 @@ function createPlugin(require) {
       TimelineMarkerRail, formatTimelineClock, shortTimelineLabel, VisualBlock, TimelineVisual,
       FlowVisual, CompareVisual, LanesVisual, LabVisual, labScene, labApply, compilePlotExpr,
       createHostBridge,
+      COMPANION_TITLE, COMPANION_GREETING,
+      normalizeSideChatConfig, getSideChatConfig, setSideChatConfig,
+      isLearningMainSession, findExistingCompanionChild, ensureCompanionOpen, resetCompanionAutoState,
+      hideInheritedHistory,
+      CompanionSlot, CompanionGreetingController, CompanionAutoOpener, CompanionHeaderButton,
     },
     apply(ctx) {
       activeHostBridge = createHostBridge(ctx);
       hostCtx = ctx || null;
       hostThemeService = null;
+      SIDE_CHAT_STATE.officialRemoteFork = null;
+      SIDE_CHAT_STATE.fallbackTabReady = false;
+      resetCompanionAutoState();
       getHostThemeService();
       ensureHostThemeObserver();
       ensureAppearanceLoaded();
@@ -6491,12 +7233,79 @@ function createPlugin(require) {
       for (const [name,component] of [['conversation.input.overlay',DepthTrigger],['conversation.input.model.options',DepthOption]]) {
         ctx.slots.inject(name,()=>ctx.slots.register({ name,id:'course-studio/depth',order:-100 },component));
       }
+      // 学习模式专属「伴读」控制位：主会话自动弹出原生侧边对话、伴读侧会话挂载默认首条欢迎消息，非学习模式完全静默。
+      ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
+        name: 'conversation.input.overlay',
+        id: 'course-studio/companion',
+        order: -95,
+      }, CompanionSlot));
+      // 主会话右上角工具栏「伴读」按钮：点 × 关闭伴读后可随时一键重新打开，非学习模式完全不渲染。
+      ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
+        name: 'conversation.session.header.utilities',
+        id: 'course-studio/companion-header',
+        order: 5,
+        inject: (sessionId) => ({ sessionId }),
+      }, CompanionHeaderButton));
       ctx.slots.inject('settings.section', () => ctx.slots.register({
         name: 'settings.section',
         id: 'course-studio',
         order: 35,
         label: () => '学习模式',
       }, LessonSettingsPage));
+
+      // 可选绑定 DSH alpha.4+ 的官方 remote.sidechat.fork（缺省时自动回退到 ctx.sessions.fork）
+      try {
+        if (ctx && typeof ctx.inject === 'function') {
+          ctx.inject(['remote.sidechat'], (rctx) => {
+            const remoteSidechat = rctx && typeof rctx.get === 'function' ? rctx.get('remote.sidechat') : null;
+            if (remoteSidechat && typeof remoteSidechat.fork === 'function') {
+              SIDE_CHAT_STATE.officialRemoteFork = (sid) => remoteSidechat.fork(sid);
+              return () => { SIDE_CHAT_STATE.officialRemoteFork = null; };
+            }
+            return () => {};
+          });
+        }
+      } catch (e) { /* 低版本宿主无 remote.sidechat 时使用 ctx.sessions.fork */ }
+
+      // 降级保障：若宿主未安装 @deepseek-ai/dsh-client-ui-sidechat，仍提供与原生完全一致的嵌入式「伴读」标签。
+      // 刻意不注册 guide 卡片，确保非学习模式的右侧栏「开始」页绝不显示伴读。
+      try {
+        if (ctx && typeof ctx.inject === 'function') {
+          ctx.inject(['resources', 'sessions', 'sidebarRightTabs'], (sctx) => {
+            const resources = sctx && typeof sctx.get === 'function' ? sctx.get('resources') : null;
+            const sessions = sctx && typeof sctx.get === 'function' ? sctx.get('sessions') : null;
+            const tabs = sctx && typeof sctx.get === 'function' ? sctx.get('sidebarRightTabs') : null;
+            if (!resources || !sessions || !tabs) return () => {};
+            SIDE_CHAT_STATE.fallbackTabReady = true;
+            const offRes = resources.register(createFallbackCompanionResourceProvider(sessions));
+            const offTab = tabs.register({
+              id: FALLBACK_COMPANION_TAB_ID,
+              kind: FALLBACK_COMPANION_KIND,
+              patterns: [FALLBACK_COMPANION_PREFIX + '**'],
+              canOpen: (addr) => parseFallbackCompanionAddress(addr) !== undefined,
+              title: () => COMPANION_TITLE,
+            });
+            return () => {
+              SIDE_CHAT_STATE.fallbackTabReady = false;
+              try { if (typeof offTab === 'function') offTab(); } catch (e) {}
+              try { if (typeof offRes === 'function') offRes(); } catch (e) {}
+            };
+          });
+        }
+      } catch (e) { /* ignore when host lacks sidebarRightTabs */ }
+
+      ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
+        name: 'sidebar.right.pane.tab',
+        key: FALLBACK_COMPANION_TAB_ID,
+        children: { 'course-companion.conversation': { kind: 'single', scope: 'session' } },
+      }, CompanionFallbackTab));
+      ctx.slots.inject('course-companion.conversation', () => ctx.slots.register({
+        name: 'course-companion.conversation',
+      }, CompanionFallbackConversation));
+      ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({
+        name: 'sidebar.right.pane.tab.title',
+        key: FALLBACK_COMPANION_TAB_ID,
+      }, CompanionFallbackTitle));
     },
   };
 }

@@ -9,7 +9,9 @@ import { buildContextPreview, discoverContextProviders } from './lib/context-pro
 import { inspectOcrEnvironment, testOcrEngine } from './lib/ocr.js';
 import { BUILTIN_PERSONAS, FLOW_ORDERS, STYLE_DIMENSIONS } from './lib/persona.js';
 import { createSettingsHandler, createSettingsStore } from './lib/settings.js';
+import { createSideChatHandlers } from './lib/side-chat.js';
 import { discoverSkills, syncLiveSkills } from './lib/skills-live.js';
+import { TutorService } from './lib/tutor-runtime.js';
 import { checkForUpdates, DEFAULT_REPO_URL } from './lib/update-checker.js';
 
 export const name = 'dsh-course-studio-visual-host';
@@ -61,7 +63,12 @@ function syncFromSettings(values) {
 export function apply(ctx, config = {}) {
   const rootDir = studioRoot(config);
   const store = createSettingsStore(path.join(rootDir, 'settings.json'));
+  const tutor = new TutorService({
+    contentDir: config?.contentDir || path.join(rootDir, 'content'),
+    memoryDir: config?.memoryDir || path.join(rootDir, 'memory'),
+  });
   const rootCtx = ctx[Symbol.for('cordis.root')] ?? ctx;
+  const sideChat = createSideChatHandlers({ rootCtx, settingsStore: store, tutor });
   try { syncFromSettings(store.get()); } catch { /* 挂技能失败不阻塞插件加载 */ }
 
   const getMeta = () => ({
@@ -280,6 +287,34 @@ export function apply(ctx, config = {}) {
           return sendJson(res, 500, { ok: false, currentVersion: CURRENT_VERSION, error: String(error?.message || error) });
         }
       },
+    }));
+
+    offs.push(ctx.webServer.register({
+      kind: 'exact',
+      path: '/course-studio/api/side-chat/context',
+      auth: 'required',
+      handler: sideChat.contextHandler,
+    }));
+
+    offs.push(ctx.webServer.register({
+      kind: 'exact',
+      path: '/course-studio/api/side-chat/stream',
+      auth: 'required',
+      handler: sideChat.streamHandler,
+    }));
+
+    offs.push(ctx.webServer.register({
+      kind: 'exact',
+      path: '/course-studio/api/side-chat/note',
+      auth: 'required',
+      handler: sideChat.noteHandler,
+    }));
+
+    offs.push(ctx.webServer.register({
+      kind: 'exact',
+      path: '/course-studio/api/side-chat/rename',
+      auth: 'required',
+      handler: sideChat.renameHandler,
     }));
 
     return () => {

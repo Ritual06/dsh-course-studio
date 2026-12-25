@@ -5,11 +5,16 @@ import { pen } from '../src/studio/core.js';
 import { kepler } from '../src/studio/physics.js';
 import { fft, stepResponse, convolution } from '../src/studio/signals.js';
 import { normal, cdf } from '../src/studio/stats.js';
+import { unwrap } from '../src/studio/humanities.js';
+import coast from '../src/studio/coast.js';
 import { labs } from '../src/studio/chem.js';
 import { integrate, solveDC, balance } from '../src/studio/extended.js';
 const near = (a, b, tol = 1e-8) => assert.ok(Math.abs(a - b) < tol, a + ' != ' + b);
 const ctx = new Proxy(
-  { createRadialGradient: () => ({ addColorStop() {} }) },
+  {
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+  },
   { get: (o, k) => o[k] ?? (() => {}) },
 );
 const draw = (m, p, t = 0.5, rows = []) =>
@@ -179,4 +184,22 @@ test('化学计量系数逐元素复核', () => {
     ]),
     null,
   );
+});
+
+test('分段选项与数值协议顺序一致，单位和比值仍为连续参数', () => {
+  for (const { params } of models.values())
+    for (const { min, max, step, choices } of params) {
+      if (choices) assert.equal(choices.length, 1 + (max - min) / step);
+      if (step === 1 && min === 0 && max === 1) assert.equal(choices.length, 2);
+    }
+  assert.deepEqual(models.get('implicit').params[2].choices, ['双曲线', '椭圆']);
+  assert.deepEqual(models.get('circuit').params[0].choices, ['RC', 'RL', 'RLC']);
+  assert.equal(models.get('escape').params[0].choices, null);
+  assert.equal(models.get('titration').params[0].choices, null);
+});
+test('离线海岸线相邻投影点不跨越日界线', () => {
+  for (const ring of coast) {
+    const p = unwrap(ring);
+    assert.ok(p.every(([x], i) => !i || Math.abs(x - p[i - 1][0]) <= 180));
+  }
 });

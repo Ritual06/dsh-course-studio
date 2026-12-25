@@ -27,14 +27,28 @@ export function artKit(R) {
   const { createElement: h, useState, useRef, useEffect } = R;
   return function Art() {
     const canvas = useRef(null),
+      generation = useRef(0),
       [images, set] = useState([]),
       [mode, choose] = useState('对照'),
       [value, change] = useState(50),
       [msg, report] = useState('');
+    useEffect(() => () => images.forEach((image) => image.close()), [images]);
+    useEffect(
+      () => () => {
+        generation.current++;
+      },
+      [],
+    );
     useEffect(() => {
       const el = canvas.current,
         c = el.getContext('2d', { willReadFrequently: true }),
         [a, b] = images;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      if (el.width !== Math.round(640 * ratio)) {
+        el.width = Math.round(640 * ratio);
+        el.height = Math.round(360 * ratio);
+      }
+      c.setTransform(ratio, 0, 0, ratio, 0, 0);
       c.clearRect(0, 0, 640, 360);
       if (!a) {
         c.fillStyle = '#8797a6';
@@ -76,6 +90,12 @@ export function artKit(R) {
         c.beginPath();
         c.rect(6.4 * value, 0, 640, 360);
         c.clip();
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        if (el.width !== Math.round(640 * ratio)) {
+          el.width = Math.round(640 * ratio);
+          el.height = Math.round(360 * ratio);
+        }
+        c.setTransform(ratio, 0, 0, ratio, 0, 0);
         c.clearRect(0, 0, 640, 360);
         c.filter = mode === '模糊' ? 'blur(4px)' : mode === '灰度' || !b ? 'grayscale(1)' : 'none';
         paint(mode === '对照' && b ? b : a, 0, 0, 640, 360);
@@ -88,14 +108,15 @@ export function artKit(R) {
     }, [images, mode, value]);
     return h(
       'div',
-      null,
+      { className: 'csl-studio-stack' },
       h('input', {
         type: 'file',
         multiple: true,
         accept: 'image/png,image/jpeg,image/webp',
-        style: { maxWidth: '100%' },
+
         onChange: async (e) => {
           const files = Array.from(e.target.files).slice(0, 2);
+          const token = ++generation.current;
           try {
             const next = await Promise.all(
               files.map(async (f) => {
@@ -104,6 +125,10 @@ export function artKit(R) {
                 return createImageBitmap(f);
               }),
             );
+            if (token !== generation.current) {
+              next.forEach((image) => image.close());
+              return;
+            }
             set(next);
             report('');
           } catch {
@@ -117,7 +142,7 @@ export function artKit(R) {
         ref: canvas,
         role: 'img',
         'aria-label': '原图与处理效果 ' + mode,
-        style: { width: '100%', display: 'block' },
+        className: 'csl-studio-stage',
       }),
       h(
         'select',
@@ -128,6 +153,7 @@ export function artKit(R) {
         ? h('input', {
             'aria-label': '分割位置或叠加透明度',
             type: 'range',
+            ref: (el) => el?.style.setProperty('--fill', value + '%'),
             min: 0,
             max: 100,
             value,

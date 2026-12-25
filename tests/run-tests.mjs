@@ -36,7 +36,19 @@ import { inferPreliminaryDiagnosis, evaluateRemedialNeed, ERROR_CAUSES } from '.
 import { discoverContextProviders, buildContextPreview } from '../lib/context-providers.js';
 import { supplementSlides, inspectOcrEnvironment } from '../lib/ocr.js';
 import { parseSemver, compareSemver, checkForUpdates } from '../lib/update-checker.js';
-import { apply, defaultDataDir, createPresentationAssetHandler, isBlockedThirdPartyMemoryMessage, TUTOR_TOOL_ALLOWLIST } from '../runtime-v32.js';
+import {
+  distillLessonCard,
+  extractMainContext,
+  resolveSessionModelFromEvents,
+  resolveSideEffort,
+  buildSideSystemPrompt,
+  prepareSideMessages,
+  normalizeSideVisualCard,
+  executeSideTool,
+  runSideChatTurn,
+  createSideChatHandlers,
+} from '../lib/side-chat.js';
+import { apply, defaultDataDir, createPresentationAssetHandler, isBlockedThirdPartyMemoryMessage, lookupUserGuide, TUTOR_TOOL_ALLOWLIST } from '../runtime-v32.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tests = [];
@@ -2247,6 +2259,615 @@ test('v3.28 模型菜单开关和输入栏只挂载在学习主会话',async()=>
     if (key.endsWith('options')) assert.match(JSON.stringify(control),/"nativeSwitch":"自动思考深度"/);
     else assert.equal(control.props.hidden,true);
   }
+});
+
+test('侧边伴学追问：设置默认值、边界收敛、局部保存与首次指引状态', async () => {
+  const { root } = await fresh();
+  const store = createSettingsStore(path.join(root, 'settings.json'));
+  const init = store.get();
+  assert.equal(init.sideChatConfig.enabled, true);
+  assert.equal(init.sideChatConfig.contextBudget, 'balanced');
+  assert.equal(init.sideChatConfig.reasoningMode, 'auto');
+  assert.equal(init.sideChatConfig.allowVisualTools, true);
+  assert.equal(init.sideChatConfig.maxHistoryTurns, 6);
+  assert.equal(init.sideChatConfig.onboardingSeen, false);
+
+  const clamped = store.update({
+    sideChatConfig: {
+      contextBudget: 'invalid_mode',
+      reasoningMode: 'ultra',
+      maxHistoryTurns: 99,
+      onboardingSeen: true,
+    },
+  });
+  assert.equal(clamped.sideChatConfig.contextBudget, 'balanced');
+  assert.equal(clamped.sideChatConfig.reasoningMode, 'auto');
+  assert.equal(clamped.sideChatConfig.maxHistoryTurns, 12);
+  assert.equal(clamped.sideChatConfig.onboardingSeen, true);
+
+  // 局部更新不丢失其它配置
+  const handler = createSettingsHandler(store);
+  const req = { method: 'POST', async *[Symbol.asyncIterator]() { yield JSON.stringify({ sideChatConfig: { contextBudget: 'economy' } }); } };
+  let body = '';
+  const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(s) { body = s; } };
+  await handler(req, res);
+  assert.equal(res.statusCode, 200);
+  const parsed = JSON.parse(body);
+  assert.equal(parsed.values.sideChatConfig.contextBudget, 'economy');
+  assert.equal(parsed.values.sideChatConfig.onboardingSeen, true);
+  assert.ok(parsed.effectHints.immediate.some((h) => h.includes('侧边伴学追问')));
+});
+
+test('侧边伴学追问：主对话精简上下文提取、enhance-lesson 蒸馏与 Token 预算控制', async () => {
+  const { svc } = await fresh();
+  const hugeLesson = {
+    version: 2,
+    title: '抢占式优先级调度',
+    thesis: '高优先级任务到达时立刻抢占 CPU，但仍受截止时间与切换开销制约。',
+    formula: { expr: 'T_{\\text{wait}} = t_{\\text{start}} - t_{\\text{arrive}}', note: '等待时间公式' },
+    points: [
+      {
+        title: '抢占与非抢占对比',
+        text: '单核场景下，A 先运行 8ms，B 第 2ms 到达需 3ms。' + '详细背景铺垫。'.repeat(60),
+        visual: { type: 'plot', samples: Array.from({ length: 200 }, (_, i) => [i, i * i]) },
+        conclusion: '抢占让 B 在 5ms 完成，非抢占需等到 11ms。',
+      },
+    ],
+    trap: { title: '优先级反转', text: '低优先级持锁可能阻塞高优先级任务。' },
+  };
+  const rawFence = '```enhance-lesson\n' + JSON.stringify(hugeLesson) + '\n```';
+  const distilled = distillLessonCard(JSON.stringify(hugeLesson), '2-0-abcdef0123456789');
+  assert.match(distilled, /\[讲义卡:2-0-abcdef0123456789\]/);
+  assert.match(distilled, /抢占式优先级调度/);
+  assert.match(distilled, /抢占让 B 在 5ms 完成/);
+  assert.ok(distilled.length < rawFence.length / 4, '蒸馏后应大幅缩减原始 JSON 体积');
+
+  const events = [
+    { seq: 1, type: 'user/message', data: { message: { role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: '请讲讲抢占式调度' }] } } },
+    { seq: 2, type: 'assistant/message', data: { message: { role: 'assistant', content: [{ type: 'text', text: rawFence }] } } },
+    { seq: 3, type: 'user/message', data: { message: { role: 'user', source: { kind: 'plugin:memos' }, content: [{ type: 'text', text: '<memos_context>无关旧记忆</memos_context>' }] } } },
+  ];
+  const rootCtx = {
+    get(name) {
+      if (name === 'sessions') return { get: (id) => (id === 'main-1' ? { snapshotEvents: () => events } : undefined) };
+      return undefined;
+    },
+  };
+  const anchor = {
+    cardTitle: '抢占式优先级调度',
+    sectionType: 'point',
+    sectionTitle: '抢占与非抢占对比',
+    selectedText: '抢占让 B 在 5ms 完成',
+  };
+
+  const focused = await extractMainContext({ rootCtx, sessionId: 'main-1', tutor: svc, anchor, budgetMode: 'economy', contextMode: 'focused' });
+  assert.match(focused.digest, /学生正在查看的位置/);
+  assert.match(focused.digest, /抢占让 B 在 5ms 完成/);
+  assert.match(focused.digest, /种子章/);
+  assert.doesNotMatch(focused.digest, /无关旧记忆/, '必须跳过非用户输入注入');
+  assert.ok(focused.estimatedTokens <= focused.maxTokens + 80, '上下文 Token 应受预算约束');
+
+  const anchorOnly = await extractMainContext({ rootCtx, sessionId: 'main-1', tutor: svc, anchor, budgetMode: 'economy', contextMode: 'anchor_only' });
+  assert.match(anchorOnly.digest, /抢占让 B 在 5ms 完成/);
+  assert.doesNotMatch(anchorOnly.digest, /主对话近期精简上下文/, '仅当前选段模式不应拉取主对话历史');
+  assert.ok(anchorOnly.estimatedTokens < focused.estimatedTokens);
+});
+
+test('侧边伴学追问：导师性格继承、模型路由、推理档位与前缀缓存防膨胀', async () => {
+  const sys = buildSideSystemPrompt({
+    personaId: 'humorous',
+    style: { warmth: 'more', detail: 'less' },
+    learnedPreferences: [{ id: 'p1', scope: 'global', rule: '先给生活例子再写公式' }],
+    coachAppend: '每次最后附一句记忆口诀',
+  }, { allowVisualTools: true });
+  assert.match(sys, /幽默风趣/);
+  assert.match(sys, /先给生活例子再写公式/);
+  assert.match(sys, /每次最后附一句记忆口诀/);
+  assert.match(sys, /side_visualize/);
+
+  const route = resolveSessionModelFromEvents([
+    { type: 'request/header', data: { header: { config: { provider: 'deepseek', model: 'deepseek-chat', reasoningEffort: 'high' }, adapterDefaults: { reasoningEffort: true } } } },
+    { type: 'model/selection', data: { provider: 'openai', model: 'gpt-5', reasoningEffort: 'medium' } },
+  ]);
+  assert.deepEqual(route, { provider: 'openai', model: 'gpt-5', reasoningEffort: 'medium' });
+
+  // 非推理模型不得发送 reasoningEffort
+  const noReasonLlm = { resolveModelInfo: async () => ({ reasoning: { efforts: [] } }) };
+  assert.equal(await resolveSideEffort(noReasonLlm, route, { question: '这个词什么意思', reasoningMode: 'auto' }), undefined);
+
+  // 推理模型按问题类型轻量选档
+  const reasonLlm = { resolveModelInfo: async () => ({ reasoning: { efforts: [{ id: 'low' }, { id: 'medium' }, { id: 'high' }] } }) };
+  assert.equal(await resolveSideEffort(reasonLlm, route, { question: '这个符号什么意思', reasoningMode: 'auto' }), 'low');
+  assert.equal(await resolveSideEffort(reasonLlm, route, { question: '请推导这个积分公式', reasoningMode: 'auto' }), 'medium');
+  assert.equal(await resolveSideEffort(reasonLlm, route, { question: '继续', reasoningMode: 'follow' }), 'medium');
+
+  // 历史滑窗与 enhance-lesson JSON 折叠
+  const longHistory = [];
+  for (let i = 0; i < 8; i++) {
+    longHistory.push({ role: 'user', text: '问题' + i });
+    longHistory.push({
+      role: 'assistant',
+      text: '解释' + i + '\n```enhance-lesson\n{"title":"超大卡片","points":[' + '"x",'.repeat(50) + '"y"]}\n```',
+      visualCards: [{ title: '图解' + i }],
+    });
+  }
+  const prep = prepareSideMessages({
+    history: longHistory,
+    question: '那边界情况呢？',
+    pinnedContext: '固定主对话前缀',
+    anchorDelta: '聚焦位置：边界条件',
+    maxHistoryTurns: 4,
+  });
+  assert.equal(prep.trimmedCount, 8);
+  assert.match(prep.messages[0].content[0].text, /固定主对话前缀/);
+  assert.match(prep.messages.at(-1).content[0].text, /聚焦位置：边界条件/);
+  assert.doesNotMatch(JSON.stringify(prep.messages), /超大卡片/, '历史里的巨型 JSON 讲义卡必须被折叠');
+});
+
+test('侧边伴学追问：流式可视化工具调用（side_visualize）、只读检索与 HTTP 路由', async () => {
+  const { root, svc } = await fresh();
+  const store = createSettingsStore(path.join(root, 'settings.json'));
+  store.update({ personaId: 'rigorous', coachAppend: '务必注明前提条件' });
+
+  // 拒绝非法写入动作和过大图解
+  const badWrite = await executeSideTool('course_lookup', { action: 'submit' }, { tutor: svc });
+  assert.equal(badWrite.ok, false);
+  assert.match(badWrite.result.error, /只读/);
+  assert.ok(normalizeSideVisualCard({ title: 'x', visual: { type: 'bad_type' } }).error);
+
+  let stepCalls = 0;
+  const seenRequests = [];
+  const mockLlm = {
+    resolveModelInfo: async () => ({ reasoning: { efforts: [{ id: 'low' }, { id: 'medium' }] } }),
+    async *stream(opts) {
+      seenRequests.push(opts);
+      stepCalls += 1;
+      if (stepCalls === 1) {
+        yield {
+          type: 'tool-call',
+          id: 'tc-vis-1',
+          name: 'side_visualize',
+          arguments: {
+            title: '抢占与非抢占时间对照',
+            accent: 'teal',
+            visual: { type: 'compare', columns: ['策略', 'B 完成'], rows: [['抢占', '5 ms'], ['非抢占', '11 ms']] },
+            conclusion: '抢占式可将高优先级任务响应缩短至 5 ms。',
+          },
+        };
+        yield { type: 'usage', inputTokens: 620, outputTokens: 110, cacheReadTokens: 400 };
+        yield { type: 'finish', reason: 'tool-calls' };
+      } else {
+        yield { type: 'text-delta', delta: '看上方对照表：' };
+        yield { type: 'text-delta', delta: '因为 B 优先级更高，在第 2 ms 直接抢占 CPU。' };
+        yield { type: 'usage', inputTokens: 780, outputTokens: 60, cacheReadTokens: 620 };
+        yield { type: 'finish', reason: 'stop' };
+      }
+    },
+  };
+
+  const rootCtx = {
+    get(name) {
+      if (name === 'llm') return mockLlm;
+      if (name === 'agentDefaultModel') return { currentSelection: () => ({ provider: 'deepseek', model: 'deepseek-chat' }) };
+      if (name === 'sessions') return { get: () => undefined };
+      return undefined;
+    },
+  };
+
+  const emitted = [];
+  const result = await runSideChatTurn({
+    rootCtx,
+    settingsStore: store,
+    tutor: svc,
+    sessionId: 'sess-demo',
+    question: '能画个表对比一下抢占和非抢占吗？',
+    anchor: { cardTitle: '调度基础', sectionTitle: '抢占调度' },
+    emit: (ev, data) => emitted.push({ ev, data }),
+  });
+
+  assert.equal(stepCalls, 2);
+  assert.match(seenRequests[0].system, /严谨教授/);
+  assert.match(seenRequests[0].system, /务必注明前提条件/);
+  assert.equal(result.visualCards.length, 1);
+  assert.equal(result.visualCards[0].title, '抢占与非抢占时间对照');
+  assert.match(result.text, /第 2 ms 直接抢占 CPU/);
+  assert.equal(result.usage.cacheReadTokens, 1020);
+  assert.ok(emitted.some((e) => e.ev === 'tool_result' && e.data.visualCard?.title === '抢占与非抢占时间对照'));
+
+  // HTTP handlers: /context, /stream, /note
+  const handlers = createSideChatHandlers({ rootCtx, settingsStore: store, tutor: svc });
+  let ctxOut = '';
+  await handlers.contextHandler(
+    { method: 'POST', async *[Symbol.asyncIterator]() { yield JSON.stringify({ sessionId: 'sess-demo', anchor: { cardTitle: '调度基础' } }); } },
+    { statusCode: 0, setHeader() {}, end(s) { ctxOut = s; } },
+  );
+  const ctxJson = JSON.parse(ctxOut);
+  assert.equal(ctxJson.ok, true);
+  assert.equal(ctxJson.personaName, '严谨教授');
+
+  let sseOut = '';
+  stepCalls = 0;
+  await handlers.streamHandler(
+    { method: 'POST', once() {}, off() {}, async *[Symbol.asyncIterator]() { yield JSON.stringify({ sessionId: 'sess-demo', question: '再对比一次' }); } },
+    { statusCode: 0, writableEnded: false, destroyed: false, setHeader() {}, flushHeaders() {}, once() {}, off() {}, write(c) { sseOut += c; }, end() { this.writableEnded = true; } },
+  );
+  assert.match(sseOut, /event: meta/);
+  assert.match(sseOut, /event: tool_result/);
+  assert.match(sseOut, /event: done/);
+
+  let noteOut = '';
+  await handlers.noteHandler(
+    { method: 'POST', async *[Symbol.asyncIterator]() { yield JSON.stringify({ content: '侧边追问：抢占式调度何时切换' }); } },
+    { statusCode: 0, setHeader() {}, end(s) { noteOut = s; } },
+  );
+  assert.equal(JSON.parse(noteOut).ok, true);
+  const qFile = await fs.readFile(path.join(root, 'memory', 'questions.md'), 'utf8');
+  assert.match(qFile, /抢占式调度何时切换/);
+});
+
+test('伴读原生侧边对话：宿主重命名路由、缓存友好的伴读提示、只读门禁与轻量推理档位', async () => {
+  const { root, svc } = await fresh();
+  const store = createSettingsStore(path.join(root, 'settings.json'));
+
+  // 1. /rename 路由调用 sessionTitle.rename 固定名称为「伴读」
+  let renamedTo = null;
+  const fakeSession = { id: 'side-1', origin: 'side' };
+  const handlers = createSideChatHandlers({
+    rootCtx: {
+      get(k) {
+        if (k === 'sessions') return { get: (id) => (id === 'side-1' ? fakeSession : undefined) };
+        if (k === 'sessionTitle') return { rename: (s, t) => { renamedTo = { id: s.id, title: t }; return { title: t }; } };
+        return undefined;
+      },
+    },
+    settingsStore: store,
+    tutor: svc,
+  });
+  let renOut = '';
+  await handlers.renameHandler(
+    { method: 'POST', async *[Symbol.asyncIterator]() { yield JSON.stringify({ sessionId: 'side-1', title: '伴读' }); } },
+    { statusCode: 0, setHeader() {}, end(s) { renOut = s; } },
+  );
+  assert.equal(JSON.parse(renOut).ok, true);
+  assert.deepEqual(renamedTo, { id: 'side-1', title: '伴读' });
+
+  // 2. runtime-v32 对学习模式的 origin='side' 伴读会话仅注入 systemPrompt.section（绝不改写用户消息气泡）、解除死板模板、拒绝写操作并开放 help 查手册
+  const guards = [];
+  const sections = [];
+  let preStepHook = null;
+  let registeredTool = null;
+  const createdListeners = [];
+  const rootStub = {
+    get(k) {
+      if (k === 'agentPresets') return { composedPreset: () => 'image-enhancement' };
+      return undefined;
+    },
+    on(ev, fn) {
+      if (ev === 'agent/created') createdListeners.push(fn);
+      return () => {};
+    },
+  };
+  apply({
+    [Symbol.for('cordis.root')]: rootStub,
+    effect: (fn) => fn(),
+    webServer: { register: () => () => {} },
+    inject: (_deps, fn) => fn({ tools: { register: (t) => { registeredTool = t; } }, webServer: { register: () => () => {} } }),
+  }, { rootDir: root });
+
+  const sideAgent = {
+    session: { id: 'side-2', origin: 'side', header: { origin: 'side' } },
+    ctx: {
+      get: (k) => (k === 'systemPrompt' ? { section: (s) => sections.push(s), context() {}, getContextOrder: () => 0 } : undefined),
+      on(ev, fn) { if (ev === 'agent/pre-step') preStepHook = fn; },
+      tools: {
+        names: () => ({ restrictable: new Set(TUTOR_TOOL_ALLOWLIST) }),
+        restrict() {},
+        guard(fn) { guards.push(fn); },
+      },
+    },
+  };
+  for (const fn of createdListeners) fn({ agent: sideAgent });
+  assert.ok(preStepHook, '应挂载 pre-step 钩子');
+  const sideSection = sections.find((s) => s.name === 'course-studio/side-companion');
+  assert.ok(sideSection, '伴读规则应写在系统提示词 section，不污染用户消息');
+  assert.equal(sideSection.order, 999);
+  assert.match(sideSection.text, /禁止套讲义卡片模板/);
+  assert.match(sideSection.text, /compact/);
+
+  const rawUserMsg = { role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: '这里没懂' }] };
+  const decision = await preStepHook(
+    { agent: sideAgent, signal: new AbortController().signal },
+    async () => ({ kind: 'enter', messages: [rawUserMsg] }),
+  );
+  assert.deepEqual(decision.messages, [rawUserMsg], '用户发出的消息必须原样保留，不能夹带任何尖括号标签');
+  assert.match(guards[0]({ name: 'course_tutor', arguments: { action: 'submit' } }), /伴读/);
+  assert.match(guards[0]({ name: 'course_tutor', arguments: { action: 'next' } }), /伴读/);
+  assert.equal(guards[0]({ name: 'course_tutor', arguments: { action: 'search' } }), undefined);
+  assert.equal(guards[0]({ name: 'course_tutor', arguments: { action: 'help' } }), undefined);
+
+  // 3. 使用手册按需查询：平常不进入系统提示词，用户问用法时用 action='help' 精准检索
+  const coachText = await read(ROOT, 'prompts/coach.md');
+  assert.doesNotMatch(coachText, /# 学习模式（DSH Course Studio）使用手册/, '手册正文不得常驻提示词浪费 Token');
+  // 伴读人设组装跳过讲义术语标红和蓝色副标题追问；stripMainCardMandate 清除主对话 enhance-lesson 强制要求
+  const sidePersonaPrompt = assembleTutorPrompt({ personaId: 'humorous', highlightKeys: true, pointSubtitle: true }, { isSide: true });
+  assert.match(sidePersonaPrompt, /幽默风趣/);
+  assert.doesNotMatch(sidePersonaPrompt, /points\[\]\.subtitle|小节标题/);
+  const { stripMainCardMandate } = await import('../lib/study-runtime.js');
+  const cleanedSideSys = stripMainCardMandate(coachText + '\n\n' + sideSection.text);
+  assert.doesNotMatch(cleanedSideSys, /一律只发一个标为 `enhance-lesson`/, '伴读请求不得再含主对话强制卡片规则');
+  assert.match(cleanedSideSys, /禁止套讲义卡片模板/);
+  const guideMatched = await registeredTool.execute({ action: 'help', query: '伴读' });
+  assert.equal(guideMatched.ok, true);
+  assert.equal(guideMatched.mode, 'matched');
+  assert.match(guideMatched.manual, /右上角工具栏的「伴读」按钮/);
+  const guideFull = await lookupUserGuide(ROOT, { fullEvidence: true });
+  assert.equal(guideFull.ok, true);
+  assert.match(guideFull.manual, /省 Token/);
+});
+
+test('伴读原生侧边对话：无主对话追问按钮、无聚焦显示、默认首条欢迎语、自动弹出且非学习模式不显示', async () => {
+  const api = await loadClient();
+  const lessonData = {
+    version: 2,
+    title: '线程与并发',
+    subtitle: '进程和线程的区别',
+    thesis: '进程是资源分配单位，线程是调度执行单位。',
+    formula: { label: '加速比', expr: 'S = \\frac{1}{(1-p) + p/N}', note: 'Amdahl 定律' },
+    points: [{ title: '共享与私有资源', text: '同进程线程共享地址空间，各自独立栈。', conclusion: '切换线程无需换页表。' }],
+    trap: { title: '共享栈误区', text: '线程栈彼此独立，不共享局部变量。' },
+  };
+
+  // 1. 主对话讲义卡彻底无追问按钮、无「看讲解卡住了」引导框、无聚焦条；单节卡片不显示 01 编号
+  const card = api.LessonCard({ data: lessonData });
+  const cardJson = JSON.stringify(card);
+  assert.doesNotMatch(cardJson, /侧边追问|追问公式|追问此题|data-side-ask-trigger|data-side-onboarding|看讲解卡住了/);
+  assert.doesNotMatch(cardJson, /"className":"csl-point-index"/, '只有一节时不应死板地编号 01');
+
+  // 1b. 伴读纯图解精简块：无「学习模式」大标题模板、直接渲染图解
+  const compactVisCard = api.LessonCard({
+    data: { version: 2, compact: true, visual: { type: 'compare', columns: ['方案', '调度权'], rows: [['用户级', '应用'], ['混合', '应用+内核']] } },
+  });
+  const compactVisJson = JSON.stringify(compactVisCard);
+  assert.match(compactVisJson, /is-compact-visual/);
+  assert.doesNotMatch(compactVisJson, /"className":"csl-hero"|本节讲解/);
+  assert.match(compactVisJson, /应用\+内核/);
+
+  // 2. 名称为「伴读」，默认首条欢迎消息文案准确
+  assert.equal(api.COMPANION_TITLE, '伴读');
+  assert.equal(api.COMPANION_GREETING, '嗨~我是你的伴读，有什么问题可以随时在这询问我哦~');
+
+  // 3. CompanionSlot 门控：非学习模式与子代理返回 null；学习主会话自动弹出；伴读侧会话挂载欢迎语
+  const mkProps = (preset, origin) => ({
+    sessionId: 's-1',
+    useProjection: () => preset,
+    useSessions: (sel) => sel({ byId: { 's-1': { id: 's-1', origin, projectionValues: { agentPreset: preset } } } }),
+  });
+  assert.equal(api.CompanionSlot(mkProps('standard')), null);
+  assert.equal(api.CompanionSlot(mkProps('standard', 'side')), null);
+  assert.equal(api.CompanionSlot(mkProps('image-enhancement', 'subagent')), null);
+  const mainSlot = api.CompanionSlot(mkProps('image-enhancement'));
+  assert.equal(mainSlot.props['data-course-companion-auto'], 's-1');
+  const sideSlot = api.CompanionSlot(mkProps('image-enhancement', 'side'));
+  assert.equal(sideSlot.props['data-greeting-text'], '嗨~我是你的伴读，有什么问题可以随时在这询问我哦~');
+
+  // 4. 设置页显示精简的「伴读（原生侧边对话）」配置，不含已移除的旧文本框/引导按钮
+  const setPage = api.LessonSettingsPage({
+    initialSection: 'teaching',
+    initialData: { values: { sideChatConfig: { enabled: true, reasoningMode: 'auto' } }, meta: {} },
+  });
+  const setJson = JSON.stringify(setPage);
+  assert.match(setJson, /伴读（原生侧边对话）/);
+  assert.match(setJson, /进入学习模式自动弹出伴读/);
+  assert.doesNotMatch(setJson, /重新显示指引/);
+
+  // 5. 自动弹出：学习模式 fork 并重命名为「伴读」打开 DSH 原生侧边对话；非学习模式绝不触发；不注册全局 guide 卡片
+  const body = await read(ROOT, 'src/client-body.js');
+  const factory = vm.runInNewContext(`${body}\n;createPlugin`, { console, KATEX: katex, normalizeStudio, studioKit, parseNumericAnswer, createExperimentKit, normalizeExperiment, experimentTypes });
+  const react = {
+    createElement: (type, props, ...children) => (typeof type === 'function' ? type({ ...(props || {}), children }) : { type, props: props || {}, children }),
+    useState: (v) => [typeof v === 'function' ? v() : v, () => {}],
+    useRef: (v) => ({ current: v }),
+    useEffect: () => {},
+    useMemo: (f) => f(),
+    useCallback: (f) => f,
+    Fragment: 'fragment',
+  };
+  const plugin = factory(() => react);
+  const registeredTabs = [];
+  const openedResources = [];
+  const renamed = [];
+  const forkedCalls = [];
+  const sessionsById = {
+    'std-1': { id: 'std-1', displayTitle: '普通对话', projectionValues: { agentPreset: 'standard' } },
+    'learn-1': { id: 'learn-1', displayTitle: '操作系统', projectionValues: { agentPreset: 'image-enhancement' } },
+    'learn-2': { id: 'learn-2', displayTitle: '计算机视觉', projectionValues: { agentPreset: 'image-enhancement' } },
+    'side-existing': { id: 'side-existing', displayTitle: '伴读', origin: 'side', parentId: 'learn-2', projectionValues: { agentPreset: 'image-enhancement' } },
+  };
+  const fakeCtx = {
+    get(k) {
+      if (k === 'sidebarRight') {
+        return {
+          mounted: { getSnapshot: () => 'learn-1' },
+          openTabs: { getSnapshot: () => [] },
+          openResourceIn: (main, addr) => openedResources.push({ main, addr }),
+        };
+      }
+      if (k === 'sidebarRightTabs') {
+        return {
+          get: (kind) => (kind === 'sidechat' ? { id: '@deepseek-ai/dsh-client-ui-sidechat' } : undefined),
+          register: (def) => { registeredTabs.push(def); return () => {}; },
+        };
+      }
+      if (k === 'resources') return { register: () => () => {} };
+      if (k === 'sessions') {
+        return {
+          list: { getSnapshot: () => ({ byId: sessionsById }) },
+          fork: async (opts) => {
+            forkedCalls.push(opts);
+            const id = 'side-new-1';
+            opts.onCreated?.(id);
+            sessionsById[id] = { id, displayTitle: '操作系统 2', origin: 'side', parentId: opts.sessionId };
+            return id;
+          },
+          binding: (id) => ({ session: { rename: async (title) => { renamed.push({ id, title }); sessionsById[id].displayTitle = title; } } }),
+        };
+      }
+      return undefined;
+    },
+    inject(_deps, fn) { return fn(fakeCtx); },
+    slots: { inject: (_, fn) => fn(), register: () => () => {} },
+  };
+  plugin.apply(fakeCtx);
+  // 确保降级标签绝不注册 guide（否则非学习模式右侧栏开始页会出现伴读）
+  assert.ok(registeredTabs.every((t) => !t.guide), '绝不可注册全局 guide 卡片，避免非学习模式露出伴读');
+
+  // 非学习模式：绝不弹出、绝不 fork
+  const nonLearnRes = await plugin.testApi.ensureCompanionOpen('std-1');
+  assert.equal(nonLearnRes.ok, false);
+  assert.equal(nonLearnRes.reason, 'not-learning-mode');
+  assert.equal(forkedCalls.length, 0);
+  assert.equal(openedResources.length, 0);
+
+  // 学习模式首次自动弹出：fork 原生 side 会话 -> 重命名为「伴读」-> 打开原生 sidechat 资源
+  const learnRes = await plugin.testApi.ensureCompanionOpen('learn-1');
+  assert.equal(learnRes.ok, true);
+  assert.equal(learnRes.childId, 'side-new-1');
+  assert.deepEqual(renamed, [{ id: 'side-new-1', title: '伴读' }]);
+  assert.deepEqual(openedResources[0], { main: 'learn-1', addr: 'dsh-resource://sidechat/session/side-new-1' });
+
+  // 已有「伴读」子会话时直接复用，不重复 fork
+  const reuseRes = await plugin.testApi.ensureCompanionOpen('learn-2');
+  assert.equal(reuseRes.ok, true);
+  assert.equal(reuseRes.reused, true);
+  assert.equal(reuseRes.childId, 'side-existing');
+  assert.equal(forkedCalls.length, 1);
+  assert.deepEqual(openedResources[1], { main: 'learn-2', addr: 'dsh-resource://sidechat/session/side-existing' });
+
+  // 6. 关闭伴读后通过主会话顶栏「伴读」按钮可强制重新打开；非学习模式/侧会话不渲染此按钮
+  const hdrNonLearn = plugin.testApi.CompanionHeaderButton({ sessionId: 'std-1', preset: 'standard', listed: sessionsById['std-1'] });
+  assert.equal(hdrNonLearn, null);
+  const hdrSide = plugin.testApi.CompanionHeaderButton({ sessionId: 'side-existing', preset: 'image-enhancement', listed: sessionsById['side-existing'] });
+  assert.equal(hdrSide, null);
+  const hdrLearn = plugin.testApi.CompanionHeaderButton({ sessionId: 'learn-2', preset: 'image-enhancement', listed: sessionsById['learn-2'] });
+  assert.match(JSON.stringify(hdrLearn), /"data-course-companion-reopen":"learn-2"/);
+  assert.match(JSON.stringify(hdrLearn), /"伴读"/);
+  // 模拟点 × 关闭后再次点击顶栏按钮（force: true），应重新打开同一个伴读会话
+  const reopenRes = await plugin.testApi.ensureCompanionOpen('learn-2', { force: true });
+  assert.equal(reopenRes.ok, true);
+  assert.equal(reopenRes.childId, 'side-existing');
+  assert.equal(openedResources.length, 3);
+
+  // 7. 视觉隐藏继承的历史消息与分隔线，但绝不隐藏欢迎语、新追问消息或输入框
+  const makeEl = (tag, attrs = {}) => {
+    const map = new Map(Object.entries(attrs));
+    return {
+      nodeType: 1, tagName: tag, parentElement: null, previousElementSibling: null, nextElementSibling: null,
+      setAttribute(k, v) { map.set(k, v); }, getAttribute(k) { return map.get(k); },
+      hasAttribute(k) { return map.has(k); }, contains(x) { return x === this; },
+      querySelector() { return null; },
+    };
+  };
+  const turn1 = makeEl('DIV');
+  const turn2 = makeEl('DIV');
+  const divider = makeEl('DIV');
+  const greet = makeEl('DIV', { 'data-course-companion-greeting': 'side-1' });
+  const newMsg = makeEl('DIV');
+  const composer = makeEl('DIV', { 'data-composer-card': '' });
+  const list = makeEl('DIV');
+  const root = makeEl('DIV');
+  root.querySelector = (sel) => (sel === '[data-composer-card]' ? composer : null);
+  const siblings = [turn1, turn2, divider, greet, newMsg];
+  siblings.forEach((el, idx) => {
+    el.parentElement = list;
+    el.previousElementSibling = idx > 0 ? siblings[idx - 1] : null;
+    el.nextElementSibling = idx < siblings.length - 1 ? siblings[idx + 1] : null;
+  });
+  list.parentElement = root;
+  list.nextElementSibling = composer;
+  composer.parentElement = root;
+  composer.previousElementSibling = list;
+
+  api.hideInheritedHistory(root, divider);
+  assert.equal(turn1.getAttribute('data-course-companion-inherited'), 'true');
+  assert.equal(turn2.getAttribute('data-course-companion-inherited'), 'true');
+  assert.equal(divider.getAttribute('data-course-companion-inherited'), 'true');
+  assert.equal(greet.getAttribute('data-course-companion-inherited'), undefined);
+  assert.equal(newMsg.getAttribute('data-course-companion-inherited'), undefined);
+  assert.equal(composer.getAttribute('data-course-companion-inherited'), undefined);
+});
+
+test('v4.0 动态思考深度：开始学习与工具调度步降档、派生 signal 单步兜底、绝不回退到 off/none', async () => {
+  // 1. 「开始学习」与纯查询/推进工具动作归入 simple(low)，进入 lesson 立刻升为 medium，判分升为 high
+  assert.equal(classify('开始学习'), 'simple');
+  assert.equal(classify('开始'), 'simple');
+  assert.equal(classify('帮我看一下', 'status'), 'simple');
+  assert.equal(classify('帮我看一下', 'catalog'), 'simple');
+  assert.equal(classify('帮我看一下', 'next'), 'simple');
+  assert.equal(classify('开始学习', 'lesson'), 'lesson');
+  assert.equal(classify('推导公式', 'status'), 'proof');
+  assert.equal(effort(studyPolicy(), '开始学习', undefined, modelInfo), 'low');
+  assert.equal(effort(studyPolicy(), '开始学习', 'next', modelInfo), 'low');
+  assert.equal(effort(studyPolicy(), '开始学习', 'lesson', modelInfo), 'medium');
+  assert.equal(effort(studyPolicy(), '开始学习', 'submit', modelInfo), 'high');
+
+  // 2. 宿主为单步派生子 AbortSignal 时，单步兜底仍命中一次（同时覆盖思考深度与伴读去模板），后续无关请求绝不串用
+  const route = { provider: 'qwen-plan', model: 'deepseek-v4.1-flash-1017' };
+  const sideSession = { id: 'side-derived', origin: 'side', seq: 1, surface: { nodes: [] }, eventAt: () => null, requestHeader: () => ({ config: route }) };
+  const sent = [];
+  const runtime = createStudyRuntime({ get: () => ({ study: { dynamic: true }, sideChatConfig: { reasoningMode: 'auto' } }) });
+  const offModelInfo = { context: { contextWindow: 1000000 }, reasoning: { efforts: [{ id: 'off' }, { id: 'none' }, { id: 'minimal' }, { id: 'medium' }, { id: 'high' }] } };
+  const services = {
+    llm: {
+      resolveModelInfo: async () => offModelInfo,
+      stream: (r) => runtime.stream(r, () => sent.push(r)),
+    },
+  };
+  const turnAc = new AbortController();
+  await runtime.before({
+    agent: { session: sideSession, ctx: { get: (k) => services[k] } },
+    turn: 1,
+    step: 1,
+    signal: turnAc.signal,
+    modelSelection: route,
+    messages: [{ role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: '这句啥意思' }] }],
+  });
+  const derivedReq = {
+    ...route,
+    signal: new AbortController().signal,
+    sessionId: sideSession.id,
+    tools: [{ name: 'course_tutor' }],
+    reasoningEffort: 'high',
+    system: '前置\n## 教学与批改输出\n必须输出 enhance-lesson\n跳章后可能要回补，所有章当前通过才结课。\n后置',
+  };
+  services.llm.stream(derivedReq);
+  assert.equal(sent.length, 1);
+  // 绝不退回 off/none，而是落到最低思考档 minimal；同时剥离主对话模板指令
+  assert.equal(sent[0].reasoningEffort, 'minimal');
+  assert.doesNotMatch(sent[0].system, /教学与批改输出/);
+  // 单步兜底已消费，紧接着的无关新 signal 请求必须原样透传
+  const strayReq = { ...derivedReq, signal: new AbortController().signal };
+  services.llm.stream(strayReq);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1], strayReq);
+
+  // 3. turn abort 后待消费兜底自动失效
+  const ac2 = new AbortController();
+  await runtime.before({
+    agent: { session: sideSession, ctx: { get: (k) => services[k] } },
+    turn: 2,
+    step: 1,
+    signal: ac2.signal,
+    modelSelection: route,
+    messages: [{ role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: '再来一句' }] }],
+  });
+  ac2.abort();
+  const afterAbortReq = { ...derivedReq, signal: new AbortController().signal };
+  services.llm.stream(afterAbortReq);
+  assert.equal(sent.at(-1), afterAbortReq);
+
+  // 4. resolveSideEffort 同样绝不回退到 off/none
+  const offLlm = { resolveModelInfo: async () => offModelInfo };
+  assert.equal(await resolveSideEffort(offLlm, route, { question: '这是什么', reasoningMode: 'auto' }), 'minimal');
 });
 
 // ---------------- runner ----------------
