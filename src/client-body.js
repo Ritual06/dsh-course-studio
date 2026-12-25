@@ -1830,7 +1830,7 @@ function createPlugin(require) {
 
   function resolveCompanionGreeting(cfg) {
     const c = cfg && typeof cfg === 'object' ? cfg : SIDE_CHAT_DEFAULTS;
-    if (c.personaId === 'custom') {
+    if (c.personaId === 'custom' && c.customPersonaPrompt?.trim()) {
       const custom = typeof c.customGreeting === 'string' ? c.customGreeting.trim() : '';
       return custom || COMPANION_GREETING;
     }
@@ -1887,8 +1887,9 @@ function createPlugin(require) {
     officialRemoteFork: null,
     fallbackTabReady: false,
     autoOpenedMain: new Set(),
-    inFlightMain: new Set(),
-    companionIds: new Set(),
+    inFlightMain: new Map(),
+    companionIds: new Map(),
+    ready: false,
   };
 
   function notifySideChatConfig() {
@@ -1902,6 +1903,7 @@ function createPlugin(require) {
   }
 
   function setSideChatConfig(raw) {
+    SIDE_CHAT_STATE.ready = true;
     const next = normalizeSideChatConfig(raw);
     const prev = SIDE_CHAT_STATE.config;
     const changed = JSON.stringify(next) !== JSON.stringify(prev);
@@ -1942,30 +1944,22 @@ function createPlugin(require) {
     return true;
   }
 
+  function rememberCompanion(main, child) {
+    SIDE_CHAT_STATE.companionIds.set(main, child);
+    try { localStorage.setItem('dsh-course-studio:companion:' + main, child); } catch { /* session only */ }
+  }
+
   function findExistingCompanionChild(list, mainSessionId) {
     if (!list || !mainSessionId) return null;
-    const projected = list.projectionsBySession && list.projectionsBySession[mainSessionId]
-      && list.projectionsBySession[mainSessionId].values
-      && Array.isArray(list.projectionsBySession[mainSessionId].values.sideConversations)
-      ? list.projectionsBySession[mainSessionId].values.sideConversations
-      : null;
-    const byId = list.byId || {};
-    const candidates = [];
-    const seen = new Set();
-    const pushId = (id) => {
-      if (!id || seen.has(id) || !byId[id]) return;
-      seen.add(id);
-      candidates.push(byId[id]);
-    };
-    if (projected) {
-      for (const id of projected) pushId(id);
+    let saved = SIDE_CHAT_STATE.companionIds.get(mainSessionId);
+    if (!saved) {
+      try { saved = localStorage.getItem('dsh-course-studio:companion:' + mainSessionId); } catch { /* optional */ }
     }
-    for (const row of Object.values(byId)) {
-      if (row && row.origin === 'side' && row.parentId === mainSessionId) pushId(row.id);
-    }
-    if (!candidates.length) return null;
-    const named = candidates.find((r) => String(r.displayTitle || '').trim() === COMPANION_TITLE);
-    return named || candidates[candidates.length - 1];
+    const children = Object.values(list.byId || {}).filter(row =>
+      row?.id && row.origin === 'side' && row.parentId === mainSessionId);
+    // Older versions only identified a companion by its title. Never adopt an arbitrary side chat.
+    const legacy = children.filter(row => String(row.displayTitle || '').trim() === COMPANION_TITLE);
+    return children.find(row => row.id === saved) || (legacy.length === 1 ? legacy[0] : null);
   }
 
   function hasOfficialSidechatTab(ctx) {
@@ -2008,7 +2002,7 @@ function createPlugin(require) {
       return false;
     };
     const ok = await tryClientRename();
-    if (typeof fetch === 'function') {
+    if (!ok && typeof fetch === 'function') {
       fetch('/course-studio/api/side-chat/rename', {
         method: 'POST',
         credentials: 'same-origin',
@@ -2061,7 +2055,13 @@ function createPlugin(require) {
     const options = opts && typeof opts === 'object' ? opts : {};
     const ctx = options.ctx || hostCtx;
     if (!ctx || !mainSessionId) return { ok: false, reason: 'no-context' };
-    if (getSideChatConfig().enabled === false) return { ok: false, reason: 'disabled' };
+    if (!options.force) {
+      if (!SIDE_CHAT_STATE.ready && typeof fetch === 'function') {
+        await ensureAppearanceLoaded();
+        if (!SIDE_CHAT_STATE.ready) return { ok: false, reason: 'settings-unavailable' };
+      }
+      if (!getSideChatConfig().enabled) return { ok: false, reason: 'disabled' };
+    }
 
     const sessions = typeof ctx.get === 'function' ? ctx.get('sessions') : ctx.sessions;
     const right = typeof ctx.get === 'function' ? ctx.get('sidebarRight') : ctx.sidebarRight;
@@ -2072,47 +2072,30 @@ function createPlugin(require) {
     if (!isLearningMainSession(list, mainSessionId, options.preset)) {
       return { ok: false, reason: 'not-learning-mode' };
     }
-    if (!options.force && (SIDE_CHAT_STATE.autoOpenedMain.has(mainSessionId) || SIDE_CHAT_STATE.inFlightMain.has(mainSessionId))) {
+    const pending = SIDE_CHAT_STATE.inFlightMain.get(mainSessionId);
+    if (pending) return pending;
+    if (!options.force && SIDE_CHAT_STATE.autoOpenedMain.has(mainSessionId)) {
       return { ok: false, reason: 'already-handled' };
     }
 
-    // 若右侧栏已经为当前主会话打开了原生侧边对话，直接记为已弹出，绝不重复开新标签
-    try {
-      const openTabs = right.openTabs && typeof right.openTabs.getSnapshot === 'function' ? right.openTabs.getSnapshot() : [];
-      const alreadyOpen = openTabs.some((t) => t && t.sessionId === mainSessionId && (t.kind === 'sidechat' || t.kind === FALLBACK_COMPANION_KIND));
-      if (alreadyOpen) {
-        SIDE_CHAT_STATE.autoOpenedMain.add(mainSessionId);
-        return { ok: true, reused: true, alreadyOpen: true };
-      }
-    } catch (e) { /* ignore openTabs probe */ }
-
-    const existing = findExistingCompanionChild(list, mainSessionId);
-    if (existing && existing.id) {
+    const task = Promise.resolve().then(async () => {
+      const existing = findExistingCompanionChild(list, mainSessionId);
+      const childId = existing?.id || (await forkNativeCompanion(ctx, mainSessionId))?.childId;
+      if (!childId) return { ok: false, reason: 'fork-unavailable' };
+      rememberCompanion(mainSessionId, childId);
+      if (!existing) await renameCompanionSession(ctx, childId);
+      const address = companionResourceAddress(ctx, childId);
+      const tabs = right.openTabs?.getSnapshot?.() || [];
+      const alreadyOpen = tabs.some(tab => tab?.sessionId === mainSessionId &&
+        (tab.address === address || tab.resource?.address === address));
+      if (options.force || !alreadyOpen) await right.openResourceIn(mainSessionId, address);
       SIDE_CHAT_STATE.autoOpenedMain.add(mainSessionId);
-      SIDE_CHAT_STATE.companionIds.add(existing.id);
-      if (String(existing.displayTitle || '').trim() !== COMPANION_TITLE) {
-        renameCompanionSession(ctx, existing.id);
-      }
-      right.openResourceIn(mainSessionId, companionResourceAddress(ctx, existing.id));
-      return { ok: true, reused: true, childId: existing.id };
-    }
-
-    SIDE_CHAT_STATE.inFlightMain.add(mainSessionId);
-    try {
-      const forked = await forkNativeCompanion(ctx, mainSessionId);
-      if (!forked || forked.unavailable || !forked.childId) {
-        return { ok: false, reason: 'fork-unavailable' };
-      }
-      const childId = forked.childId;
-      SIDE_CHAT_STATE.autoOpenedMain.add(mainSessionId);
-      SIDE_CHAT_STATE.companionIds.add(childId);
-      await renameCompanionSession(ctx, childId);
-      right.openResourceIn(mainSessionId, companionResourceAddress(ctx, childId));
-      return { ok: true, reused: false, childId };
-    } catch (error) {
-      return { ok: false, reason: 'error', error: String((error && error.message) || error) };
-    } finally {
-      SIDE_CHAT_STATE.inFlightMain.delete(mainSessionId);
+      return { ok: true, reused: Boolean(existing), childId, alreadyOpen };
+    }).catch(error => ({ ok: false, reason: 'error', error: String(error?.message || error) }));
+    SIDE_CHAT_STATE.inFlightMain.set(mainSessionId, task);
+    try { return await task; }
+    finally {
+      if (SIDE_CHAT_STATE.inFlightMain.get(mainSessionId) === task) SIDE_CHAT_STATE.inFlightMain.delete(mainSessionId);
     }
   }
 
@@ -4654,7 +4637,7 @@ function createPlugin(require) {
 
   const UPDATE_STATE = { loaded: false, promise: null, data: null };
   function getClientVersion() {
-    return typeof PKG_VERSION === 'string' && PKG_VERSION ? PKG_VERSION : '4.0.0';
+    return typeof PKG_VERSION === 'string' && PKG_VERSION ? PKG_VERSION : '4.0.1';
   }
   function fetchUpdateStatus(force = false) {
     if (typeof fetch !== 'function') return Promise.resolve(null);
@@ -5739,7 +5722,6 @@ function createPlugin(require) {
 
   // 主会话顶部工具栏的「伴读」打开按钮：关闭伴读后可随时一键重新打开；非学习模式下绝不显示。
   function CompanionHeaderButton(props) {
-    const sideCfg = useSideChatConfig(props.sideChatConfig);
     const sessionId = props.sessionId || '';
     const preset = typeof props.useProjection === 'function' ? props.useProjection('agentPreset') : props.preset;
     const listed = typeof props.useSessions === 'function'
@@ -5755,7 +5737,6 @@ function createPlugin(require) {
       : null;
     const resolvedListed = listed || (fallbackList && fallbackList.byId && fallbackList.byId[sessionId]);
     const resolvedPreset = preset ?? getPresetOfSession(fallbackList || { byId: resolvedListed ? { [sessionId]: resolvedListed } : {} }, sessionId);
-    if (sideCfg.enabled === false) return null;
     if (resolvedPreset !== 'image-enhancement') return null;
     if (resolvedListed && (resolvedListed.origin === 'side' || resolvedListed.origin === 'subagent')) return null;
 
@@ -6120,7 +6101,7 @@ function createPlugin(require) {
   // DSH exposes an options slot, but owns the two preceding buttons and the
   // closed trigger. Change only the effort presentation within this composer.
   // Keep native listeners, provider selection and the last manual effort intact.
-  function bindEffort(container, menu) {
+  function bindEffort(container, menu, display = '自动') {
     if (!container) return;
     let undo = ()=>{};
     let current;
@@ -6131,7 +6112,7 @@ function createPlugin(require) {
         ? container.querySelector('button[role="menuitem"] [data-model-id]')?.closest('button')?.nextElementSibling
         : container.querySelector('button[aria-haspopup="menu"] [data-model-id]')?.closest('button');
       const value = button?.querySelector(menu ? '[class*="_cellValue"]' : '[class*="_triggerEffort"]');
-      if (value !== current || value?.textContent !== '自动' || (menu && !button?.disabled)) {
+      if (value !== current || value?.textContent !== display || (menu && !button?.disabled)) {
         undo();
         current = value;
         undo = ()=>{};
@@ -6146,17 +6127,17 @@ function createPlugin(require) {
           }
           if (menu) {
             mark('disabled','');
-            mark('aria-label','推理等级，自动');
+            mark('aria-label','推理等级，'+display);
             if (arrow) arrow.style.display='none';
           } else {
             for (const name of ['title','aria-label']) {
               const label = button.getAttribute(name);
-              if (label?.endsWith(original)) mark(name,label.slice(0,-original.length)+'自动');
+              if (label?.endsWith(original)) mark(name,label.slice(0,-original.length)+display);
             }
           }
-          node.data='自动';
+          node.data=display;
           undo=()=>{
-            if (node.data==='自动') node.data=original;
+            if (node.data===display) node.data=original;
             if (arrow) arrow.style.removeProperty('display');
             for (const [name,[old,label]] of previous) {
               if (button.getAttribute(name)===label) {
@@ -6202,10 +6183,23 @@ function createPlugin(require) {
       h('p',{className:'csl-depth-hint',id:hintId,'aria-live':'polite'},
         error || (auto==null?'正在读取学习设置…':auto?'按任务自动调整，关闭后可手选。':'可在上方手动选择推理等级。')));
   }
+  function CompanionDepth({menu}) {
+    const { reasoningMode } = useSideChatConfig();
+    const { auto } = useDepth(menu);
+    const ref = useRef(null);
+    const display = reasoningMode === 'auto' ? (auto ? '自动轻量' : '') :
+      ({ low:'低档', medium:'中档' }[reasoningMode] || '');
+    React.useLayoutEffect(() => {
+      if (display) return bindEffort(ref.current?.closest(menu?'[data-model-menu]':'[data-composer-card]'), menu, display);
+    }, [display,menu]);
+    return h('span', {ref, hidden:!menu, className:'csl-depth-hint'},
+      menu && (display ? '伴读策略为' + display + '，可在学习模式设置中调整。' : '伴读使用当前手动推理档位。'));
+  }
   function DepthSlot(props) {
     const preset=props.useProjection('agentPreset');
     const listed=props.useSessions(s=>s.byId[props.sessionId]);
     if ((preset ?? listed?.projectionValues?.agentPreset)!=='image-enhancement' || listed?.origin==='subagent') return null;
+    if (listed?.origin === 'side') return h(CompanionDepth,{menu:props.menu});
     return h(DepthControl,{menu:props.menu,locked:props.locked});
   }
   function DepthOption(props) { return h(DepthSlot,{...props,menu:true}); }
@@ -6733,7 +6727,7 @@ function createPlugin(require) {
           }),
           h(SettingRow, {
             label: '伴读思考深度（节省 Token）',
-            desc: '默认「自动轻量」：简单追问用低推理档节省 Token 与响应时间，推导/代码类追问自动升档。',
+            desc: '自动轻量随自动思考开关启用，关闭后使用手动档位。固定低档或中档独立生效，实际档位取决于模型支持。',
             control: h('select', {
               className: 'csl-pill-select',
               value: (values.sideChatConfig || SIDE_CHAT_DEFAULTS).reasoningMode || 'auto',
@@ -6742,7 +6736,7 @@ function createPlugin(require) {
               h('option', { value: 'auto' }, '自动（轻量优先）'),
               h('option', { value: 'low' }, '始终低档（最省 Token）'),
               h('option', { value: 'medium' }, '中档'),
-              h('option', { value: 'follow' }, '跟随主对话')),
+              h('option', { value: 'follow' }, '使用宿主档位')),
           }),
           (() => {
             const sideCfg = Object.assign({}, SIDE_CHAT_DEFAULTS, values.sideChatConfig || {});
@@ -6788,6 +6782,7 @@ function createPlugin(require) {
                     'data-companion-persona-custom': 'true',
                     style: { marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' },
                   },
+                    !sideCfg.customPersonaPrompt?.trim() && h('small', null, '填写人设后启用自定义欢迎语。留空时跟随主导师。'),
                     h('input', {
                       type: 'text',
                       className: 'csl-set-input',

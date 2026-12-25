@@ -203,3 +203,21 @@ test('离线海岸线相邻投影点不跨越日界线', () => {
     assert.ok(p.every(([x], i) => !i || Math.abs(x - p[i - 1][0]) <= 180));
   }
 });
+
+test('4.0.1 根据教学主题检查模型和实际读数', () => {
+  for (const [topic,id,expected] of [
+    ['或门真值表','logic',/Y = 1/], ['与门','logic',/Y = 0/],
+    ['异或门','logic',/Y = 1/], ['与非门','logic',/Y = 1/],
+    ['CO₂ 分子结构','molecule',/CO₂.*180°/], ['CO2分子','molecule',/CO₂/],
+    ['二氧化碳分子','molecule',/CO₂/], ['H₂O分子结构','molecule',/H₂O/],
+    ['凹透镜','lens',/虚像/], ['凸透镜','lens',/实像/],
+    ['全反射','optics',/^全反射$/], ['双缝干涉','diffraction',/远场/],
+  ]) {
+    const v = normalizeStudio({topic});
+    assert.equal(v.mode,id,topic);
+    assert.match(draw(models.get(id), v.params), expected, topic);
+  }
+  assert.equal(normalizeStudio({topic:'单缝衍射'}).params[1],0);
+  assert.ok(normalizeStudio({topic:'双缝干涉'}).params[1]>0);
+  assert.equal(normalizeStudio({topic:'凹透镜',p:[3]}).params[0],3);
+});

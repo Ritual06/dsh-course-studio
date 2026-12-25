@@ -2485,6 +2485,12 @@ test('侧边伴学追问：流式可视化工具调用（side_visualize）、只
   assert.equal(ctxJson.ok, true);
   assert.equal(ctxJson.personaName, '严谨教授');
 
+  store.update({sideChatConfig:{personaId:'deskmate'}});
+  await handlers.contextHandler(
+    { method:'POST', async *[Symbol.asyncIterator]() { yield '{"sessionId":"sess-demo"}'; } },
+    { setHeader() {}, end(s) { ctxOut = s; } },
+  );
+  assert.equal(JSON.parse(ctxOut).personaName, '学霸同桌');
   let sseOut = '';
   stepCalls = 0;
   await handlers.streamHandler(
@@ -2492,6 +2498,7 @@ test('侧边伴学追问：流式可视化工具调用（side_visualize）、只
     { statusCode: 0, writableEnded: false, destroyed: false, setHeader() {}, flushHeaders() {}, once() {}, off() {}, write(c) { sseOut += c; }, end() { this.writableEnded = true; } },
   );
   assert.match(sseOut, /event: meta/);
+  assert.match(sseOut, /"personaName":"学霸同桌"/);
   assert.match(sseOut, /event: tool_result/);
   assert.match(sseOut, /event: done/);
 
@@ -2604,6 +2611,16 @@ test('伴读原生侧边对话：宿主重命名路由、缓存友好的伴读�
   const guideFull = await lookupUserGuide(ROOT, { fullEvidence: true });
   assert.equal(guideFull.ok, true);
   assert.match(guideFull.manual, /省 Token/);
+
+  // The host invokes this same synchronous section again after switching courses.
+  const coach = sections.find(s => s.name === 'course-studio/coach');
+  const file = path.join(root, 'content', 'course.json');
+  await fs.mkdir(path.dirname(file), {recursive:true});
+  await fs.writeFile(file, JSON.stringify({id:'A',title:'数学',chapters:[]}));
+  await registeredTool.execute({action:'preference',op:'add',scope:'course',rule:'每次先画数学坐标轴'});
+  assert.match(coach.text(), /每次先画数学坐标轴/);
+  await fs.writeFile(file, JSON.stringify({id:'B',title:'物理',chapters:[]}));
+  assert.doesNotMatch(coach.text(), /每次先画数学坐标轴/);
 });
 
 test('伴读原生侧边对话：无主对话追问按钮、无聚焦显示、默认首条欢迎语、自动弹出且非学习模式不显示', async () => {
@@ -2757,6 +2774,25 @@ test('伴读原生侧边对话：无主对话追问按钮、无聚焦显示、�
   assert.equal(reopenRes.ok, true);
   assert.equal(reopenRes.childId, 'side-existing');
   assert.equal(openedResources.length, 3);
+
+  sessionsById['learn-3']={...sessionsById['learn-1'],id:'learn-3'};
+  sessionsById.notes={id:'notes',origin:'side',parentId:'learn-3',displayTitle:'私人笔记'};
+  const api3=plugin.testApi;
+  api3.setSideChatConfig({enabled:false});
+  assert.equal((await api3.ensureCompanionOpen('learn-3')).reason,'disabled');
+  assert.ok(api3.CompanionHeaderButton({sessionId:'learn-3',listed:sessionsById['learn-3']}));
+  const manual = () => api3.ensureCompanionOpen('learn-3',{force:true});
+  const [one,two] = await Promise.all([manual(),manual()]);
+  assert.ok(one.ok && two.ok);
+  assert.equal(one.childId,two.childId);
+  assert.equal(forkedCalls.length,2);
+  assert.equal(openedResources.length,4);
+  assert.equal(sessionsById.notes.displayTitle,'私人笔记');
+  assert.notEqual(one.childId,'notes');
+  sessionsById[one.childId].displayTitle='我的伴读';
+  assert.equal((await manual()).childId,one.childId);
+  assert.equal(sessionsById[one.childId].displayTitle,'我的伴读');
+  assert.equal(forkedCalls.length,2);
 
   // 7. 视觉隐藏继承的历史消息与分隔线，但绝不隐藏欢迎语、新追问消息或输入框
   const makeEl = (tag, attrs = {}) => {
@@ -2927,7 +2963,8 @@ test('v4.0 伴读独立人设预设、自定义人设、防 OOC 身份切割与�
   const { LessonSettingsPage } = clientMod;
   assert.equal(clientMod.resolveCompanionGreeting({ personaId: 'follow' }), clientMod.COMPANION_GREETING);
   assert.match(clientMod.resolveCompanionGreeting({ personaId: 'senior' }), /拆开看/);
-  assert.equal(clientMod.resolveCompanionGreeting({ personaId: 'custom', customGreeting: '自定义你好' }), '自定义你好');
+  assert.equal(clientMod.resolveCompanionGreeting({ personaId: 'custom', customPersonaPrompt: '简洁', customGreeting: '自定义你好' }), '自定义你好');
+  assert.equal(clientMod.resolveCompanionGreeting({personaId:'custom',customPersonaPrompt:' ',customGreeting:'未生效'}),clientMod.COMPANION_GREETING);
   const teachingPreset = JSON.stringify(LessonSettingsPage({
     initialSection: 'teaching',
     initialData: { values: { ...store.get(), sideChatConfig: { ...store.get().sideChatConfig, personaId: 'sharp_ta' } } },
@@ -2945,6 +2982,56 @@ test('v4.0 伴读独立人设预设、自定义人设、防 OOC 身份切割与�
     initialData: { values: { ...store.get(), sideChatConfig: { ...store.get().sideChatConfig, personaId: 'custom' } } },
   }));
   assert.match(teachingCustom, /data-companion-persona-custom/);
+});
+
+test('4.0.1 主讲与伴读按课程 ID 隔离偏好，旧记录仅按课程名精确匹配', () => {
+  const settings = { learnedPreferences:[
+    {scope:'global',rule:'GLOBAL'},
+    {scope:'course',courseId:'A',rule:'ONLY_A'},
+    {scope:'course',courseId:'B',rule:'ONLY_B'},
+    {scope:'course',courseName:'数学',rule:'LEGACY'},
+  ]};
+  for (const isSide of [false,true]) {
+    const render = (courseId,courseName) => assembleTutorPrompt(settings,{isSide,courseId,courseName});
+    assert.match(render('A','数学'), /ONLY_A/);
+    assert.match(render('A','数学'), /LEGACY/);
+    assert.doesNotMatch(render('A','数学'), /ONLY_B/);
+    assert.doesNotMatch(render('B','物理'), /ONLY_A|LEGACY/);
+    assert.match(render('B','物理'), /ONLY_B/);
+    assert.match(render(null), /GLOBAL/);
+    assert.doesNotMatch(render(null), /ONLY_|LEGACY/);
+  }
+});
+
+test('4.0.1 伴读尊重手动档位，倒序模型列表选择最低可用档', async () => {
+  const {createStudyRuntime} = await import('../lib/study-runtime.js');
+  const route={provider:'local',model:'test'};
+  const llm={resolveModelInfo:async()=>({reasoning:{efforts:['high','medium','off']}}),stream:r=>r.reasoningEffort};
+  assert.equal(await resolveSideEffort(llm,route,{reasoningMode:'low'}),'medium');
+  for (const [dynamic,reasoningMode,want] of [[false,'auto','high'],[true,'auto','medium'],[false,'low','medium'],[true,'follow','high']]) {
+    const runtime=createStudyRuntime({get:()=>({study:{mode:'host',dynamic},sideChatConfig:{reasoningMode}})});
+    const signal=new AbortController().signal;
+    const session={id:'s',origin:'side'};
+    await runtime.before({agent:{session,ctx:{get:()=>llm}},step:1,turn:1,signal,modelSelection:route,messages:[]});
+    const options={...route,sessionId:'s',signal,tools:[{name:'course_tutor'}],reasoningEffort:'high'};
+    assert.equal(runtime.stream(options,()=>options.reasoningEffort),want);
+  }
+});
+
+test('4.0.1 冷启动等待远端开关，不能抢先创建伴读',async()=>{
+  const source=await read(ROOT,'src/client-body.js');
+  let resolveSettings;
+  const fetch=()=>new Promise(resolve=>{resolveSettings=resolve;});
+  const factory=vm.runInNewContext(source+'\n;createPlugin',{console,fetch,KATEX:katex,parseNumericAnswer,createExperimentKit,normalizeExperiment,experimentTypes});
+  const api=factory(()=>({})).testApi;
+  let forks=0;
+  const ctx={sessions:{fork:async()=>{forks++;return 'side';}},sidebarRight:{openResourceIn(){}}};
+  const opening=api.ensureCompanionOpen('s',{ctx,preset:'image-enhancement'});
+  await Promise.resolve();
+  assert.equal(forks,0);
+  resolveSettings({ok:true,json:async()=>({values:{sideChatConfig:{enabled:false}}})});
+  assert.equal((await opening).reason,'disabled');
+  assert.equal(forks,0);
 });
 
 // ---------------- runner ----------------

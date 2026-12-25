@@ -45,15 +45,17 @@ function presets(id, s) {
       [/霍曼|转移轨道/, [1, 2, 1]],
       [/逃逸/, [1.5]],
     ],
+    lens: [[/凹透镜|发散透镜/, [-4]]],
+    optics: [[/全反射/, [50, 1.5, 1]]],
     molecule: [
-      [/二氧化碳/, [3]],
-      [/水分子/, [2]],
-      [/氨/, [4]],
+      [/二氧化碳|CO2/i, [3]],
+      [/水分子|H2O/i, [2]],
+      [/氨|NH3/i, [4]],
       [/异构|手性/, [5]],
     ],
     structure: [
       [/苯|键线/, [3]],
-      [/二氧化碳/, [2]],
+      [/二氧化碳|CO2/i, [2]],
       [/丁烷/, [4]],
     ],
     electronics: [
@@ -69,6 +71,7 @@ function presets(id, s) {
     logic: [
       [/异或/, [3]],
       [/与非/, [4]],
+      [/或门/, [2]],
     ],
     climate: [[/地形/, [2]]],
     plates: [
@@ -91,13 +94,14 @@ function presets(id, s) {
 }
 export function normalizeStudio(raw, context = '') {
   const topic = str(raw.topic, 180) || [str(raw.title), str(context, 220)].filter(Boolean).join(' ');
-  const model = !raw.mode || raw.mode === 'auto' ? match(topic) : models.get(raw.mode);
+  const normalizedTopic = topic.replace(/[₀-₉]/g, c => String(c.charCodeAt(0) - 0x2080));
+  const model = !raw.mode || raw.mode === 'auto' ? match(normalizedTopic) : models.get(raw.mode);
   if (!model)
     return { type: 'invalid', title: '交互演示', lead: '未匹配到模型，请指定有效的 mode 或使用原图。' };
   const rows = array(raw.rows, 60)
     .map((row) => array(row, 6).map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : str(v, 180))))
     .filter((row) => row.length);
-  const defaults = presets(model.id, topic);
+  const defaults = presets(model.id, normalizedTopic);
   const params = model.params.map(({ min, max, value, step }, i) => {
     const v = raw.p?.[i] ?? defaults[i];
     return typeof v === 'number' && Number.isFinite(v)

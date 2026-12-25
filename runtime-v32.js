@@ -5,7 +5,7 @@
  */
 import path from 'node:path';
 import os from 'node:os';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createStudyRuntime, isSideCompanionSession, recallCard, mergeOverlap, reuseEvidence } from './lib/study-runtime.js';
@@ -85,8 +85,18 @@ export function createPresentationAssetHandler(baseDir, kind) {
 }
 
 // 每轮装配都会调用：文件没变时命中 mtime 缓存，改完设置或聊天记住偏好后下一轮立即生效。
-function learnerPrompt(store, courseId = null, opts = {}) {
-  return assembleTutorPrompt(store.get(), { courseId, isSide: Boolean(opts.isSide) });
+function learnerPrompt(store, tutor, opts = {}) {
+  const settings = store.get();
+  let course;
+  // The synchronous host section must reflect a course switch on the very next turn.
+  if (settings.memoryConfig?.teachingPreferences !== false &&
+      settings.learnedPreferences?.some(p => p.scope === 'course')) {
+    try {
+      const data = JSON.parse(readFileSync(path.join(tutor.contentDir, 'course.json'), 'utf8'));
+      if (data?.id && Array.isArray(data.chapters)) course = data;
+    } catch { /* Unknown course: global preferences only. */ }
+  }
+  return assembleTutorPrompt(settings, { courseId: course?.id, courseName: course?.title, isSide: Boolean(opts.isSide) });
 }
 
 /**
@@ -540,7 +550,7 @@ export function apply(ctx, config = {}) {
               let courseName = args.courseName || '';
               if (args.scope === 'course') {
                 const m = await tutor.manifest({ allowEmpty: true }).catch(() => null);
-                courseId = m?.id || '';
+                courseId = (!courseName || courseName === m?.title) ? m?.id || '' : '';
                 if (!courseName) courseName = m?.title || '当前课程';
               }
               try {
@@ -609,7 +619,7 @@ export function apply(ctx, config = {}) {
         prompt.section({
           name: 'course-studio/coach',
           order: 95,
-          text: () => learnerPrompt(settings, null, { isSide: sideSession }),
+          text: () => learnerPrompt(settings, tutor, { isSide: sideSession }),
           replacement: '学习模式的导师提示词、人设与讲授偏好已更新。',
           retirement: '学习模式的导师补充提示词已停用。',
         });

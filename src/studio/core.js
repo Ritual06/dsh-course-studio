@@ -55,6 +55,7 @@ export function match(topic) {
   );
   const text = [...models.values()].some((m) => m.pattern.test(focused)) ? focused : full;
   const priority = [
+    [/双缝/, 'diffraction'],
     [/图像频谱|图像频域/, 'art'],
     [/卷积/, 'convolution'],
     [/滴定曲线/, 'titration'],
