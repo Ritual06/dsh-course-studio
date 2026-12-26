@@ -4637,7 +4637,7 @@ function createPlugin(require) {
 
   const UPDATE_STATE = { loaded: false, promise: null, data: null };
   function getClientVersion() {
-    return typeof PKG_VERSION === 'string' && PKG_VERSION ? PKG_VERSION : '4.0.1';
+    return typeof PKG_VERSION === 'string' && PKG_VERSION ? PKG_VERSION : '4.0.2';
   }
   function fetchUpdateStatus(force = false) {
     if (typeof fetch !== 'function') return Promise.resolve(null);
