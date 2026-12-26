@@ -1,5 +1,6 @@
 import {
   add,
+  frameCache,
   pi,
   tau,
   sin,
@@ -24,7 +25,7 @@ const abc = [...'abc'].map((c, i) => [c, -5, 5, i === 2 ? 0 : 1, 0.1]);
 add(
   'function',
   '联动函数',
-  /参数函数|函数图像|函数图象|函数曲线|分段函数/i,
+  /正弦函数|参数函数|函数图像|函数图象|函数曲线|分段函数/i,
   [...abc, ['横轴半宽', 1, 20, 6, 0.5], ['纵轴半高', 1, 30, 5, 0.5]],
   ({ graph, text, t, f, expr, dot }, [a, b, c, r, h]) => {
     const { curve, X, Y, active } = graph(-r, r, -h, h),
@@ -76,16 +77,28 @@ add(
     ['半轴 b', 0.5, 5, 2, 0.1],
     ['椭圆 1 / 双曲线 −1', -1, 1, 1, 2],
   ],
-  ({ graph, box, expr, f, t, dot }, [a, b, k]) => {
+  ({ graph, box, expr, f, t, cache }, [a, b, k]) => {
     const { X, Y, active } = graph(-6, 6, -6, 6, [165, 26, 310, 310]);
     const F = expr.length ? (x, y) => f(0, x, y) : (x, y) => (x * x) / a / a + (k * y * y) / b / b - 1;
-    for (let i = 0; i < 160; i++)
-      for (let j = 0; j < 160; j++) {
-        const x = i * 0.075 - 6,
-          y = j * 0.075 - 6,
-          z = F(x, y);
-        if (z * F(x + 0.075, y) <= 0 || z * F(x, y + 0.075) <= 0) box(X(x), Y(y), 2.4, 2.4, 0);
+    const frame = frameCache(cache, expr);
+    if (!frame.contour) {
+      const contour = [];
+      // A rolling row shares vertices between adjacent cells without retaining the grid.
+      const row = new Float64Array(161);
+      for (let j = 0; j <= 160; j++) row[j] = F(-6, j * 0.075 - 6);
+      for (let i = 0; i < 160; i++) {
+        const x = i * 0.075 - 6, next = (i + 1) * 0.075 - 6;
+        for (let j = 0; j < 160; j++) {
+          const y = j * 0.075 - 6, z = row[j];
+          row[j] = F(next, y);
+          if (z * row[j] <= 0 || z * row[j + 1] <= 0) contour.push(x, y);
+        }
+        row[160] = F(next, 6);
       }
+      frame.contour = contour;
+    }
+    const points = frame.contour;
+    for (let i = 0; i < points.length; i += 2) box(X(points[i]), Y(points[i + 1]), 2.4, 2.4, 0);
     if (!expr.length && k === 1) active(X(a * cos(tau * t)), Y(b * sin(tau * t)), 5, 1);
     return (expr[0] || 'x²/a² + (' + k + ') y²/b² − 1') + ' = 0 · 网格近似';
   },
@@ -104,27 +117,32 @@ add(
   '三维曲面',
   /曲面|二元函数|多重积分|二重积分|三重积分|偏导数/,
   [...abc, ['截面 y', -3, 3, 0, 0.1]],
-  ({ path, rot, f, expr, arrow, t, badge }, [a, b, c, y]) => {
+  ({ path, rot, f, expr, arrow, t, badge, cache, dot }, [a, b, c, y]) => {
     const P = project(rot, 33),
       F = expr.length ? (x, y) => f(0, x, y) : (x, y) => a * sin(b * x) * cos(y) + c;
-    const points = Array.from({ length: 31 }, (_, i) =>
-      Array.from({ length: 31 }, (_, j) => {
-        const x = i / 5 - 3,
-          y = j / 5 - 3,
-          z = F(x, y);
-        return [...P(x, y, z), z];
-      }),
-    );
-    let sum = 0;
-    const faces = [];
-    for (let i = 0; i < 30; i++)
-      for (let j = 0; j < 30; j++) {
-        sum += F(i / 5 - 2.9, j / 5 - 2.9) * 0.04;
-        const face = [points[i][j], points[i + 1][j], points[i + 1][j + 1], points[i][j + 1]];
-        const mean = (k) => face.reduce((s, p) => s + p[k] / 4, 0);
-        if (Number.isFinite(mean(2))) faces.push({ face, depth: mean(2), z: mean(3) });
-      }
-    for (const { face, z } of faces.sort((a, b) => a.depth - b.depth)) {
+    const frame = frameCache(cache, expr);
+    if (!frame.mesh) {
+      const points = Array.from({ length: 31 }, (_, i) =>
+        Array.from({ length: 31 }, (_, j) => {
+          const x = i / 5 - 3,
+            y = j / 5 - 3,
+            z = F(x, y);
+          return [...P(x, y, z), z];
+        }),
+      );
+      let sum = 0;
+      const faces = [];
+      for (let i = 0; i < 30; i++)
+        for (let j = 0; j < 30; j++) {
+          sum += F(i / 5 - 2.9, j / 5 - 2.9) * 0.04;
+          const face = [points[i][j], points[i + 1][j], points[i + 1][j + 1], points[i][j + 1]];
+          const mean = (k) => face.reduce((s, p) => s + p[k] / 4, 0);
+          if (Number.isFinite(mean(2))) faces.push({ face, depth: mean(2), z: mean(3) });
+        }
+      frame.mesh = { sum, faces: faces.sort((a, b) => a.depth - b.depth) };
+    }
+    const { sum, faces } = frame.mesh;
+    for (const { face, z } of faces) {
       path(face, 'hsla(' + (201 - 43 * Math.tanh(z)) + ',58%,' + (50 + 9 * Math.tanh(z)) + '%,.94)', 1, true);
       path([...face, face[0]], '#10385768', 0.85);
     }
@@ -142,6 +160,11 @@ add(
       1,
       4,
     );
+    const x = 6 * t - 3, z = F(x, y);
+    if (Number.isFinite(z)) {
+      const [px, py] = P(x, y, z);
+      dot(px, py, 6, 3);
+    }
     return '拖动旋转 · z = ' + (expr[0] || 'a sin(bx) cos(y)+c') + ' · [−3,3]² 中点二重积分 ≈ ' + fmt(sum);
   },
 );

@@ -5,6 +5,12 @@ export const fmt = (v) => (Number.isFinite(v) ? String(+v.toPrecision(5)) : '未
 export const colors = ['#119f97', '#e48c33', '#9081ef', '#dd5777', '#448fec', '#80ac46'];
 export const models = new Map();
 
+// Panel creates a fresh cache on changes to the model, parameters, rotation or theme.
+// A time-dependent expression must only share intermediate values within one frame.
+export function frameCache(cache, expr) {
+  return cache && !expr.some(source => /\bt\b/.test(source)) ? cache : {};
+}
+
 function parameter([label, min, max, value, step = 1]) {
   const binary = min === 0 && max === 1 && step === 1;
   const names = label.split(' / ').map((s) => s.replace(/ [−-]?\d+$/, ''));
@@ -56,6 +62,8 @@ export function match(topic) {
   const text = [...models.values()].some((m) => m.pattern.test(focused)) ? focused : full;
   const priority = [
     [/双缝/, 'diffraction'],
+    [/(?:丁烷|苯|C6H6|C4H10)的?分子结构/, 'structure'],
+    [/^(?:二氧化碳|CO2|NH3|H2O|CH4)$/, 'molecule'],
     [/图像频谱|图像频域/, 'art'],
     [/卷积/, 'convolution'],
     [/滴定曲线/, 'titration'],
@@ -243,7 +251,7 @@ export function pen(c, ink, light = false, tall = false) {
       dot(x, y, r + 1.7, paper);
       dot(x, y, r, i);
     }
-    function curve(fn, i = 0, a = x0, b = x1, area = false, n = 900, jumps = []) {
+    function curve(fn, i = 0, a = x0, b = x1, area = false, n = 900, jumps = [], until = Infinity) {
       c.save();
       c.beginPath();
       c.rect(l, t, w, h);
@@ -251,7 +259,7 @@ export function pen(c, ink, light = false, tall = false) {
       const pts = [];
       const cuts = jumps.filter((x) => x >= a && x <= b).sort((a, b) => a - b);
       for (let k = 0; k <= n; k++) {
-        const x = a + ((b - a) * k) / n,
+        const x = min(until, a + ((b - a) * k) / n),
           y = fn(x);
         while (cuts.length && cuts[0] <= x) {
           const u = cuts.shift(),
@@ -260,6 +268,7 @@ export function pen(c, ink, light = false, tall = false) {
         }
         if (jumps.includes(x)) continue;
         pts.push([X(x), abs(y) > 1e8 ? NaN : Y(y)]);
+        if (x === until) break;
       }
       if (area) {
         const fill = linear(0, t, 0, t + h, col(i) + '52', col(i) + '38');

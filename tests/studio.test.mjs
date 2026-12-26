@@ -221,3 +221,61 @@ test('4.0.1 根据教学主题检查模型和实际读数', () => {
   assert.ok(normalizeStudio({topic:'双缝干涉'}).params[1]>0);
   assert.equal(normalizeStudio({topic:'凹透镜',p:[3]}).params[0],3);
 });
+
+test('教学主题匹配兼容化学式、轨道、英文门名和波形，未支持的分子不显示甲烷', () => {
+  for (const [topic, mode, index, value] of [
+    ['水的分子结构', 'molecule', 0, 2], ['NH₃分子结构', 'molecule', 0, 4],
+    ['二氧化碳', 'molecule', 0, 3], ['苯分子结构', 'structure', 0, 3],
+    ['丁烷键线式', 'structure', 0, 4], ['氢原子1s电子云', 'cloud', 0, 1],
+    ['氢原子2p轨道', 'cloud', 0, 2], ['锯齿波傅里叶级数', 'fourier', 1, 2],
+    ['XOR真值表', 'logic', 0, 3], ['NAND 门', 'logic', 0, 4],
+    ['OR 门', 'logic', 0, 2], ['正弦波', 'signal', 0, 1],
+  ]) {
+    const v = normalizeStudio({ topic });
+    assert.equal(v.mode, mode, topic);
+    assert.equal(v.params[index], value, topic);
+  }
+  for (const topic of ['一氧化碳分子结构', 'HCl分子结构', '氧气分子结构', '同或门真值表', 'NOR真值表'])
+    assert.equal(normalizeStudio({ topic }).type, 'invalid', topic);
+  assert.equal(normalizeStudio({ mode: 'molecule', topic: '演示分子模型', p: [4] }).params[0], 4);
+  assert.equal(normalizeStudio({ topic: '二氧化碳通入石灰水' }).mode, 'lab3');
+});
+
+test('回放、拖动和倒退后，静态缓存与独立绘制读数一致，动态表达式每帧更新', () => {
+  for (const id of ['convolution', 'fft', 'implicit', 'surface', 'sample']) {
+    const model = models.get(id);
+    for (const dynamic of [true, false]) {
+      const shared = {};
+      const expr = [dynamic ? 'x*x+y*y-t' : 'x*x+y*y-1'];
+      const { params } = normalizeStudio({ mode: id });
+      const frame = (t, cache) => {
+        let calls = 0, count = 0;
+        const info = model.draw({
+          ...pen(ctx, '#000'), rot: [0, 0], t, expr, cache,
+          box() { count++; },
+          f(i, x, y = 0) { calls++; return x*x + y*y - (dynamic ? t : 1); },
+        }, params);
+        return { info, count, calls };
+      };
+      const first = frame(1, shared);
+      for (const t of [0.23, 0, 0.57, 0.119, 1]) {
+        const reused = frame(t, shared), fresh = frame(t, {});
+        assert.equal(reused.info, fresh.info, id);
+        assert.equal(reused.count, fresh.count, id);
+        if (dynamic) assert.equal(reused.calls, fresh.calls, id);
+        else if (t === 1 && first.calls) assert.ok(reused.calls < first.calls, id);
+      }
+    }
+  }
+});
+
+test('自定义卷积使用完整精度的当前时刻，固定网格不改变游标读数', () => {
+  const cache = {}, model = models.get('convolution');
+  for (const t of [0.7139, 1, 0.31, 0.001, 0]) {
+    const result = model.draw({
+      ...pen(ctx, '#000'), cache, t, expr: ['1', 'x'], f: (i, x) => i ? x : 1,
+    }, [2,1]);
+    const actual = Number(result.match(/卷积 = (\S+)/)[1]);
+    near(actual, 12 * (8*t - 2), 0.001);
+  }
+});

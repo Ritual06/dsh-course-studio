@@ -22,6 +22,8 @@ const str = (v, n = 100) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 const array = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
 function presets(id, s) {
   const rules = {
+    cloud: [[/1s/i, [1]], [/2p/i, [2]]],
+    fourier: [[/锯齿/, [2, 2]]],
     distribution: [
       [/泊松/, [2]],
       [/指数/, [3]],
@@ -48,15 +50,16 @@ function presets(id, s) {
     lens: [[/凹透镜|发散透镜/, [-4]]],
     optics: [[/全反射/, [50, 1.5, 1]]],
     molecule: [
-      [/二氧化碳|CO2/i, [3]],
-      [/水分子|H2O/i, [2]],
-      [/氨|NH3/i, [4]],
+      [/二氧化碳|\bCO2\b/, [3]],
+      [/甲烷|\bCH4\b/, [1]],
+      [/水的?分子|水的?键角|\bH2O\b/, [2]],
+      [/氨的?分子|氨的?键角|^氨$|\bNH3\b/, [4]],
       [/异构|手性/, [5]],
     ],
     structure: [
-      [/苯|键线/, [3]],
-      [/二氧化碳|CO2/i, [2]],
-      [/丁烷/, [4]],
+      [/丁烷|C4H10/, [4]],
+      [/苯|C6H6|键线/, [3]],
+      [/二氧化碳|CO2/, [2]],
     ],
     electronics: [
       [/三极管|晶体管/, [2]],
@@ -69,9 +72,9 @@ function presets(id, s) {
     filter: [[/高通/, [100, 1, 2]]],
     poles: [[/z\s*变换/i, [-0.6, 0.6, 0, 2]]],
     logic: [
-      [/异或/, [3]],
-      [/与非/, [4]],
-      [/或门/, [2]],
+      [/异或|\bXOR\b/i, [3]],
+      [/与非|\bNAND\b/i, [4]],
+      [/或门|\bOR\b/i, [2]],
     ],
     climate: [[/地形/, [2]]],
     plates: [
@@ -102,6 +105,16 @@ export function normalizeStudio(raw, context = '') {
     .map((row) => array(row, 6).map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : str(v, 180))))
     .filter((row) => row.length);
   const defaults = presets(model.id, normalizedTopic);
+  // A named substance must not silently inherit the methane example.
+  if (model.id === 'molecule' && !defaults.length && !Number.isFinite(raw.p?.[0]) &&
+      /分子(?:模型|结构)|键角/.test(normalizedTopic) &&
+      !/^(?:三维)?(?:分子结构|分子模型|键角)$/.test(normalizedTopic)) {
+    return {type:'invalid', title:'分子结构', lead:'未识别该分子。请选择甲烷、水、二氧化碳、氨或手性中心，其他分子请提供原图或原子坐标。'};
+  }
+  if (model.id === 'logic' && !Number.isFinite(raw.p?.[0]) &&
+      /或非门|同或门|(?<!与)非门|\b(?:NOR|NOT|XNOR)\b/i.test(normalizedTopic)) {
+    return {type:'invalid', title:'逻辑门', lead:'当前支持与、或、异或和与非门。其他门请使用真值表。'};
+  }
   const params = model.params.map(({ min, max, value, step }, i) => {
     const v = raw.p?.[i] ?? defaults[i];
     return typeof v === 'number' && Number.isFinite(v)
@@ -461,7 +474,10 @@ export function studioKit(R, { header, compile }) {
       );
     const row = { className: 'csl-studio-row' };
     const change = (i, n) =>
-      set((old) => old.map((x, k) => (i === k ? clamp(n, m.params[i].min, m.params[i].max) : x)));
+      set((old) => {
+        const value = clamp(n, m.params[i].min, m.params[i].max);
+        return old[i] === value ? old : old.map((x, k) => (i === k ? value : x));
+      });
     const lab = /^lab\d+$|^chem$/.test(m.id);
     const glass = lab || m.id === 'customLab';
     const stage = lab ? labs[m.id === 'chem' ? p[0] - 1 : +m.id.slice(3) - 1] : null;

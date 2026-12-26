@@ -1,5 +1,6 @@
 import {
   add,
+  frameCache,
   pi,
   tau,
   sin,
@@ -26,7 +27,7 @@ const band = (g, i, n, x, y, label, a = 0, b = 1) =>
 add(
   'signal',
   '信号变换与采样',
-  /连续信号|离散信号|正弦信号|波形|平移|翻转|伸缩|采样|混叠|奈奎斯特|信号与系统/,
+  /连续信号|离散信号|正弦波|正弦信号|波形|平移|翻转|伸缩|采样|混叠|奈奎斯特|信号与系统/,
   [
     ['振幅', 0.1, 2, 1, 0.1],
     ['频率 Hz', 1, 30, 5],
@@ -61,13 +62,20 @@ add(
     );
   },
 );
-export function convolution(f, g, t, L = 6, n = 300) {
-  let s = 0;
+function prepareConvolution(f, g, L = 6, n = 300) {
+  const grid = new Float64Array(n), left = new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    const x = L * ((2 * i + 1) / n - 1);
-    s += f(x) * g(t - x);
+    grid[i] = L * ((2 * i + 1) / n - 1);
+    left[i] = f(grid[i]);
   }
-  return (s * 2 * L) / n;
+  return t => {
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += left[i] * g(t - grid[i]);
+    return (sum * 2 * L) / n;
+  };
+}
+export function convolution(f, g, t, L = 6, n = 300) {
+  return prepareConvolution(f, g, L, n)(t);
 }
 add(
   'convolution',
@@ -77,11 +85,23 @@ add(
     ['脉宽 a', 0.2, 3, 2, 0.1],
     ['脉宽 b', 0.2, 3, 1, 0.1],
   ],
-  ({ graph, t, expr, f, line, dot }, [a, b]) => {
+  ({ graph, t, expr, f, cache }, [a, b]) => {
     const F = expr[0] ? (x) => f(0, x) : (x) => +(x >= 0 && x < a),
       G = expr[1] ? (x) => f(1, x) : (x) => +(x >= 0 && x < b),
       z = 8 * t - 2;
-    const H = (x) => (expr.length ? convolution(F, G, x) : max(0, min(a, x) - max(0, x - b)));
+    const frame = frameCache(cache, expr);
+    const H = expr.length
+      ? (frame.integral ??= prepareConvolution(F, G))
+      : (x) => max(0, min(a, x) - max(0, x - b));
+    const resolution = 250;
+    const current = H(z);
+    // Use fixed abscissas for the trace, but always integrate the exact playhead separately.
+    const trace = (x) => {
+      if (x === z) return current;
+      const values = (frame.trace ??= []);
+      const index = round(((x + 2) * resolution) / 8);
+      return (values[index] ??= H(x));
+    };
     const fs = [F, (x) => G(z - x), (x) => F(x) * G(z - x), H];
     fs.forEach((fn, i) => {
       const { curve, X, Y, base, active } = graph(
@@ -94,14 +114,15 @@ add(
         ['x(τ)', 'h(t−τ)', '乘积', 'y(t)'][i],
       );
       const jumps = expr.length ? [] : [[0, a], [z - b, z], [0, a, z - b, z], []][i];
-      curve(fn, i === 2 ? 1 : i, -2, i === 3 ? z : 6, i === 2, expr.length ? 250 : 800, jumps);
-      if (i === 3) active(X(z), Y(H(z)), 4, 3);
+      if (i === 3 && expr.length) curve(trace, i, -2, 6, false, resolution, [], z);
+      else curve(fn, i === 2 ? 1 : i, -2, i === 3 ? z : 6, i === 2, expr.length ? resolution : 800, jumps);
+      if (i === 3) active(X(z), Y(current), 4, 3);
     });
     return (
       't = ' +
       fmt(z) +
       ' · 卷积 = ' +
-      fmt(H(z)) +
+      fmt(current) +
       (expr.length ? ' · 自定义信号在 [−6,6] 数值积分，图示局部区间' : ' · 单位矩形脉冲重叠长度')
     );
   },
@@ -109,7 +130,7 @@ add(
 add(
   'fourier',
   '傅里叶级数',
-  /傅里叶级数|谐波|方波逼近/,
+  /傅里叶级数|谐波|方波|锯齿波/,
   [
     ['初始项数', 1, 30, 2],
     ['方波 1 / 锯齿 2', 1, 2, 1],
@@ -151,13 +172,14 @@ add(
     ['振幅 c', 0, 2, 0.5, 0.05],
     ['采样率 2ⁿ', 4, 8, 7],
   ],
-  ({ graph, t, f, expr, box, dot }, [a, b, c, k]) => {
+  ({ graph, t, f, expr, box, dot, cache }, [a, b, c, k]) => {
     const n = 2 ** k,
       F = expr.length ? (x) => f(0, x) : (x) => sin(tau * a * x) + c * sin(tau * b * x);
-    const data = Array.from({ length: n }, (_, i) => F(i / n)),
-      s = fft(data)
-        .slice(0, n / 2 + 1)
-        .map(([x, y], i) => (Math.hypot(x, y) * (i && i < n / 2 ? 2 : 1)) / n);
+    const frame = frameCache(cache, expr);
+    const data = (frame.samples ??= Array.from({ length: n }, (_, i) => F(i / n)));
+    const s = (frame.spectrum ??= fft(data)
+      .slice(0, n / 2 + 1)
+      .map(([x, y], i) => (Math.hypot(x, y) * (i && i < n / 2 ? 2 : 1)) / n));
     const g = band(graph, 0, 2, '时间 s', 3, '波形');
     g.curve(F);
     data.forEach((y, i) => dot(g.X(i / n), g.Y(y), 1.8, 1));
@@ -495,7 +517,7 @@ add(
 add(
   'logic',
   '逻辑门与真值表',
-  /逻辑门|真值表|异或|与非门|与门|或门/,
+  /逻辑门|真值表|异或|与非门|与门|或门|\b(?:XOR|NAND|AND|OR)\s*门/i,
   [
     ['与 / 或 / 异或 / 与非', 1, 4, 1],
     ['A', 0, 1, 1],

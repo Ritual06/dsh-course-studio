@@ -114,6 +114,24 @@ try {
       }
       if (id === 'art') {
         const png = await page.screenshot();
+        // A failed second decode must release the first bitmap without replacing the active pair.
+        await page.evaluate(() => {
+          window.originalClose = ImageBitmap.prototype.close;
+          window.released = 0;
+          ImageBitmap.prototype.close = function () {
+            window.released++;
+            return window.originalClose.call(this);
+          };
+        });
+        await section.locator('input[type=file]').setInputFiles([
+          { name: 'valid.png', mimeType: 'image/png', buffer: png },
+          { name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('bad image') },
+        ]);
+        await section.getByText(/请选择每张不超过/).waitFor({timeout:3500});
+        assert.equal(await page.evaluate(() => {
+          ImageBitmap.prototype.close = window.originalClose;
+          return window.released;
+        }), 1);
         await section
           .locator('input[type=file]')
           .setInputFiles({ name: 'sample.png', mimeType: 'image/png', buffer: png });
@@ -344,6 +362,20 @@ try {
         ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent === ' '),
     ),
   );
+  await page.evaluate(() => show({ type:'studio', mode:'convolution', expr:['a','1'] }));
+  const convolution = page.locator('[data-mode=convolution]');
+  const readout = convolution.locator('canvas');
+  await readout.waitFor();
+  await convolution.locator('[aria-label=演示进度]').press('End');
+  assert.match(await readout.getAttribute('aria-label'), /卷积 = 24 /);
+  await convolution.locator('input[type=range]').first().press('Home');
+  assert.match(await readout.getAttribute('aria-label'), /卷积 = 2\.4 /);
+  await convolution.getByText('重置', {exact:true}).click();
+  assert.match(await readout.getAttribute('aria-label'), /卷积 = 24 /);
+  await page.evaluate(() => show({ type:'studio', mode:'convolution', expr:['t','1'] }));
+  await page.waitForFunction(() => document.querySelector('canvas')?.ariaLabel.includes('卷积 = 0 '));
+  await convolution.locator('[aria-label=演示进度]').press('End');
+  assert.match(await readout.getAttribute('aria-label'), /卷积 = 12 /);
   assert.deepEqual(errors, []);
   console.log('Chrome OK', models.size, 'models, mhchem, stages, autoplay, mobile, lesson integration');
 } finally {

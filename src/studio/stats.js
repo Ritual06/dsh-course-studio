@@ -114,8 +114,9 @@ add(
     ['样本容量 n', 1, 100, 10],
     ['均匀 1 / 指数 2', 1, 2, 1],
   ],
-  ({ graph, t, box, path }, [n, k]) => {
-    const rand = rng(),
+  ({ graph, t, box, path, cache = {} }, [n, k]) => {
+    const rand = (cache.random ??= rng()),
+      means = (cache.means ??= []),
       N = 20 + floor(t * 980),
       bins = Array(32).fill(0),
       mu = k === 1 ? 0.5 : 1,
@@ -123,12 +124,17 @@ add(
     const h = graph(0, N, 0, 2, [50, 219, 565, 100], '组数', '累计均值'),
       pts = [];
     let sum = 0;
-    for (let i = 1; i <= N; i++) {
+    // Extend only the unseen part of this fixed-seed series, even after a backward seek.
+    while (means.length < N) {
       let v = 0;
       for (let j = 0; j < n; j++) v += k === 1 ? rand() : -log(1 - rand());
-      sum += v / n;
+      means.push(v / n);
+    }
+    for (let i = 1; i <= N; i++) {
+      const mean = means[i - 1];
+      sum += mean;
       pts.push([h.X(i), h.Y(sum / i)]);
-      const b = floor(16 + (4 * (v / n - mu) * sqrt(n)) / s);
+      const b = floor(16 + (4 * (mean - mu) * sqrt(n)) / s);
       if (b >= 0 && b < 32) bins[b]++;
     }
     path(pts, 1);

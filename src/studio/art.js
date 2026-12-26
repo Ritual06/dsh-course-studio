@@ -117,23 +117,19 @@ export function artKit(R) {
         onChange: async (e) => {
           const files = Array.from(e.target.files).slice(0, 2);
           const token = ++generation.current;
-          try {
-            const next = await Promise.all(
-              files.map(async (f) => {
-                if (f.size > 20 * 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(f.type))
-                  throw Error();
-                return createImageBitmap(f);
-              }),
-            );
-            if (token !== generation.current) {
-              next.forEach((image) => image.close());
-              return;
-            }
-            set(next);
-            report('');
-          } catch {
-            report('请选择每张不超过 20 MB 的 PNG、JPEG 或 WebP。');
+          const decoded = await Promise.allSettled(files.map(async (f) => {
+            if (f.size > 20 * 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(f.type))
+              throw Error();
+            return createImageBitmap(f);
+          }));
+          const next = decoded.filter(r => r.status === 'fulfilled').map(r => r.value);
+          if (token !== generation.current || next.length !== files.length) {
+            next.forEach(image => image.close());
+            if (token === generation.current) report('请选择每张不超过 20 MB 的 PNG、JPEG 或 WebP。');
+            return;
           }
+          set(next);
+          report('');
         },
       }),
       h('canvas', {

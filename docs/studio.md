@@ -37,6 +37,12 @@
 
 在仓库根目录依次运行 `npm ci`、`npm run build`、`npm test`、`npm run test:browser`。浏览器测试需要已安装 Chrome 或指定 CHROME_PATH。用 `node scripts/studio-preview.mjs path/to/preview.html` 生成单文件离线预览。预览使用打包客户端，不能替代真实 DSH 会话验收。
 
+## 动画计算与验证
+
+同一张演示卡会复用静态卷积采样、隐函数轮廓、曲面网格和频谱。表达式包含变量 `t` 时按当前帧计算。拖动参数、旋转视角、切换模型或重置时刷新相关数据。卷积曲线采用固定间隔取点，游标处对当前时刻单独积分。抽样演示倒退后仍沿用相同的随机序列。
+
+运行 `node tests/studio-benchmark.mjs` 可在 Chrome 中测量每次调用模型绘制函数的平均用时和表达式求值次数。每个场景预热 4 帧，随后计时 35 帧。计时不含 React、合成或屏幕刷新，不能直接换算成用户看到的帧率。
+
 ## 模型与参数
 
 表内紧跟各参数的是范围与默认值。
